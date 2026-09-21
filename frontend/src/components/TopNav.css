@@ -1,0 +1,227 @@
+/*
+  TOP NAVIGATION — see the note at the top of TopNav.tsx for why it is two rows.
+
+  Every measurement here is from the brief: 42px buttons, 18px horizontal
+  padding, 9px gaps, 12px radius. They are written out rather than derived from
+  the radius scale because the brief is explicit about each one, and a shared
+  token would let a later change to --r-md quietly resize them.
+
+  The header carries NO bottom border. Header and hero are one canvas.
+*/
+
+.tnav {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;                    /* navigation top spacing */
+  padding: 22px 32px 8px;       /* header horizontal padding */
+  /*
+    NO BORDER, no shadow, no gradient.
+
+    A hairline here cut the page in two and made the header read as a separate
+    bar bolted above the content. Header and hero are one dark canvas; the
+    spacing does the separating.
+  */
+  background: var(--ground);
+}
+
+.tnav__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.tnav__grow { flex: 1 1 auto; }
+
+/* ------------------------------------------------------------------- brand */
+
+.tnav__brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 44px;
+  padding: 0 12px 0 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.tnav__mark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  color: var(--accent);
+}
+.tnav__mark svg { width: 100%; height: 100%; display: block; }
+.tnav__word {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: .34em;
+  color: var(--ink);
+}
+
+/* ------------------------------------------------------------------ search */
+
+.tnav__search {
+  flex: 0 1 320px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  height: 46px;
+  padding: 0 16px;
+  border-radius: 23px;
+  border: 1px solid var(--line);
+  background: var(--fill-faint);
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+.tnav__search svg { flex: none; width: 18px; height: 18px; color: var(--ink-soft); }
+.tnav__search input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 14px;
+  outline: none;
+  cursor: pointer;
+}
+.tnav__search input::placeholder { color: var(--ink-soft); }
+.tnav__search:focus-within {
+  border-color: rgba(218, 169, 42, .45);
+  box-shadow: 0 0 0 3px rgba(218, 169, 42, .06);
+}
+
+/* ------------------------------------------------------ utility buttons */
+
+.tnav__utils { display: flex; align-items: center; gap: 9px; }
+
+.tnav__round {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--fill-faint);
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: background .2s ease, border-color .2s ease, color .2s ease;
+}
+.tnav__round svg { width: 20px; height: 20px; display: block; }
+.tnav__round:hover {
+  background: var(--fill-hover);
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+/* A count, when there is something in there worth going back to. */
+.tnav__round em {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --------------------------------------------------------- the nav buttons */
+
+.tnav__nav {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  /* Nothing is hidden when the row runs out of width — it scrolls. A "More"
+     menu buries half the app behind a second tap on the one screen whose job
+     is to show what the app contains. */
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.tnav__nav::-webkit-scrollbar { display: none; }
+
+.tnavbtn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 10px 18px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--fill-faint);
+  backdrop-filter: blur(8px);
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: .1px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .18s ease, border-color .18s ease, color .18s ease, transform .18s ease, box-shadow .18s ease;
+}
+/* The one coloured thing on the button. The label stays neutral so the row
+   reads as controls rather than as a paint chart. */
+.tnavbtn__i { display: grid; place-items: center; width: 17px; height: 17px; color: var(--icon, #8F9B96); }
+.tnavbtn__i svg { width: 100%; height: 100%; display: block; }
+
+.tnavbtn:hover {
+  background: var(--fill-hover);
+  border-color: var(--line-strong);
+  color: var(--ink);
+  transform: translateY(-1px);
+}
+.tnavbtn:active {
+  transform: translateY(0);
+  background: var(--fill-hover);
+}
+
+/* Where you are. The only gold on the row. */
+.tnavbtn.is-on {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 65%, transparent);
+  color: var(--accent-bright);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--accent) 7%, transparent);
+}
+/* Where you are overrides the studio hue — one gold button, unmistakably. */
+.tnavbtn.is-on .tnavbtn__i { color: var(--accent-bright); }
+.tnavbtn.is-on:hover { color: var(--accent-bright); background: color-mix(in srgb, var(--accent) 14%, transparent); transform: translateY(-1px); }
+
+/* ------------------------------------------------------------- responsive */
+
+@media (max-width: 1180px) {
+  .tnav { padding: 18px 22px 6px; gap: 15px; }
+  .tnavbtn { padding: 10px 16px; }   /* the brief's minimum, not below it */
+  .tnav__search { flex-basis: 300px; }
+}
+
+/*
+  Below a tablet the labels go and the icons stay. The alternative — shrinking
+  the text until it is unreadable — fails the brief's own rule that these must
+  stay comfortable to hit.
+*/
+@media (max-width: 900px) {
+  .tnavbtn { padding: 10px; width: 42px; justify-content: center; }
+  .tnavbtn__t { display: none; }
+  .tnav__word { display: none; }
+  .tnav__search { flex-basis: 200px; }
+}
+
+/*
+  On a short desktop display the header gives up padding before the page gives
+  up content. 138px becomes ~122px, still comfortably inside the 135–150px the
+  brief asks for at normal heights.
+*/
+@media (max-height: 800px) {
+  .tnav { padding: 14px 32px 6px; gap: 14px; }
+  .tnav__brand,
+  .tnav__round { height: 42px; }
+  .tnav__round { width: 42px; }
+  .tnav__search { height: 44px; }
+}

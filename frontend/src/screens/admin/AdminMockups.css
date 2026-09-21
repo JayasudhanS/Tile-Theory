@@ -1,0 +1,289 @@
+/*
+  Admin → TTMockup. The editor itself borrows the tile editor's side sheet
+  (AdminTiles.css, .ted*) so both editors in the portal behave the same; only
+  what is particular to a mockup lives here.
+*/
+
+/* ------------------------------------------------------------ categories */
+
+.mocks__cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0 18px;
+}
+.mocks__cats button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line);
+  background: var(--ground-raised);
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.mocks__cats button em { font-style: normal; font-size: 11px; font-weight: 500; color: var(--ink-faint); }
+.mocks__cats button:hover { border-color: var(--line-strong); }
+.mocks__cats button.is-on { border-color: var(--accent); background: var(--accent-wash); color: var(--accent); }
+.mocks__cats button.is-on em { color: var(--accent); }
+.mocks__caticon { display: block; width: 22px; height: 17px; }
+.mocks__caticon svg { width: 100%; height: 100%; display: block; }
+
+/* ------------------------------------------------------------------ grid */
+
+.mocks__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(236px, 1fr));
+  gap: 16px;
+}
+
+/* ---- the + ---- */
+
+.mocks__add {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 250px;
+  padding: 20px;
+  border-radius: var(--r-md);
+  border: 1.5px dashed color-mix(in srgb, var(--accent) 50%, transparent);
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+}
+.mocks__add:hover { border-color: var(--accent); background: var(--accent-wash); }
+.mocks__add:active { transform: scale(.985); }
+.mocks__add.is-over { border-style: solid; border-color: var(--accent); background: var(--accent-wash); }
+.mocks__add:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.mocks__plus {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 8px;
+  border-radius: 50%;
+  background: var(--grad-gold);
+  color: var(--accent-ink);
+  font-size: 38px;
+  font-weight: 300;
+  line-height: 1;
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+.mocks__add strong { font-size: 16px; font-weight: 600; }
+.mocks__add em { font-style: normal; font-size: 12.5px; color: var(--ink-faint); }
+
+/* ---- a mockup ---- */
+
+.mcard {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background: var(--ground-raised);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+}
+.mcard:hover { border-color: var(--line-strong); }
+.mcard:active { transform: scale(.985); }
+.mcard:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.mcard.is-bare { border-style: dashed; }
+.mcard--ghost { min-height: 250px; animation: askel 1.5s var(--ease) infinite; }
+
+.mcard__pic {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 3;
+  background: var(--ground-sunken);
+  overflow: hidden;
+}
+.mcard__pic img { width: 100%; height: 100%; display: block; object-fit: cover; }
+
+.mcard__nopic {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 14px;
+  text-align: center;
+  color: var(--ink-faint);
+}
+.mcard__nopic svg { margin-bottom: 4px; color: var(--accent); }
+.mcard__nopic b { font-size: 13px; font-weight: 600; color: var(--ink-soft); }
+.mcard__nopic em { font-style: normal; font-size: 11.5px; }
+
+.mcard__cat,
+.mcard__pano {
+  position: absolute;
+  top: 9px;
+  padding: 4px 9px;
+  border-radius: 9px;
+  background: rgba(4, 10, 9, .72);
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 600;
+  backdrop-filter: blur(4px);
+}
+.mcard__cat { left: 9px; max-width: calc(100% - 70px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mcard__pano { right: 9px; color: var(--accent); }
+
+.mcard__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px 14px;
+  min-width: 0;
+}
+.mcard__meta strong {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mcard__meta em {
+  font-style: normal;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ink-soft);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.mcard__meta em.is-empty { color: var(--ink-faint); font-style: italic; }
+
+.mocks__foot {
+  margin: 22px 0 0;
+  font-size: 13px;
+  color: var(--ink-faint);
+}
+.mocks__foot button {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.mocks__foot button:hover { text-decoration: underline; }
+
+/* ---------------------------------------------------------------- editor */
+
+.mked__pic {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  padding: 0;
+  border-radius: var(--r-md);
+  border: 1.5px dashed color-mix(in srgb, var(--accent) 50%, transparent);
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
+  color: var(--ink);
+  font: inherit;
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
+}
+.mked__pic:hover:not(:disabled),
+.mked__pic.is-over { border-color: var(--accent); background: var(--accent-wash); }
+.mked__pic:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.mked__pic:disabled { cursor: default; }
+/* A filled frame shows the WHOLE picture — an upright one included — on a
+   dark ground, because judging a crop is not this screen's job. */
+.mked__pic.is-filled { border-style: solid; border-color: var(--line); background: #0b0f0e; }
+/* Pinned to the frame: as a grid item its 100% height would resolve against
+   the picture itself, and an upright one would overflow the frame. */
+.mked__pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
+
+.mked__swap {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(4, 10, 9, .76);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  backdrop-filter: blur(6px);
+}
+
+.mked__drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 16px;
+  text-align: center;
+}
+.mked__drop b {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 6px;
+  border-radius: 50%;
+  background: var(--grad-gold);
+  color: var(--accent-ink);
+  font-size: 30px;
+  font-weight: 300;
+  line-height: 1;
+}
+.mked__drop strong { font-size: 15px; font-weight: 600; }
+.mked__drop em { font-style: normal; font-size: 12.5px; color: var(--ink-faint); }
+
+.mked__cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: -4px 0 14px;
+}
+.mked__cats button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px 0 9px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line);
+  background: var(--ground-sunken);
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.mked__cats button:hover { border-color: var(--line-strong); color: var(--ink); }
+.mked__cats button.is-on { border-color: var(--accent); background: var(--accent-wash); color: var(--accent); }
+.mked__caticon { display: block; width: 20px; height: 15px; }
+.mked__caticon svg { width: 100%; height: 100%; display: block; }
+
+.mked__pano { margin-top: 14px; }
+
+/* How many tiles a mockup lists, under its description. */
+.mcard__meta small { margin-top: 2px; font-size: 11.5px; font-weight: 600; color: var(--accent); }
+.mcard__meta small.is-empty { font-weight: 500; color: var(--ink-faint); }

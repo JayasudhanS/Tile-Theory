@@ -1,0 +1,328 @@
+/*
+  THE LAYING PLANNER — drawn to the recording (REFERENCE.md §9).
+
+  Three columns, no header bar. Two near-black rails on the left and a lighter
+  stage on the right; the only bright things on the screen are the selected
+  pill, the gold button and the wall itself. See the note at the top of
+  LayingPlanner.tsx for why the canvas is graph paper.
+*/
+
+.lay {
+  height: 100%;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: clamp(200px, 17vw, 268px) clamp(190px, 16vw, 250px) minmax(0, 1fr);
+  overflow: hidden;
+  background: #2B2B2B;
+}
+
+/* --------------------------------------------------------- the two rails */
+
+.lay__sizes,
+.lay__orient {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 22px;
+  background: #141414;
+}
+/* A hair of separation between the rails, as the reference has. */
+.lay__orient { background: #171717; box-shadow: -1px 0 0 rgba(255, 255, 255, .04); }
+
+.lay__back {
+  flex: none;
+  align-self: center;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+  transition: background .18s ease;
+}
+.lay__back svg { width: 24px; height: 24px; }
+.lay__back:hover { background: var(--fill-hover); }
+
+.lay__sizelist {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 8px;
+}
+
+/* ------------------------------------------------------------- the pills */
+
+/*
+  One pill, used by both rails. Fully rounded, a hairline when idle and SOLID
+  WHITE when chosen — which is the whole reason the reference reads instantly
+  even on a wall screen across a room.
+*/
+.laypill {
+  flex: none;
+  min-height: 48px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: .01em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .18s ease, color .18s ease, border-color .18s ease, transform .14s ease;
+}
+.laypill:hover { background: var(--fill-hover); color: #FFF; }
+.laypill:active { transform: scale(.97); }
+.laypill.is-on {
+  background: #FFFFFF;
+  border-color: #FFFFFF;
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+/* ---------------------------------------------------- the tiles in hand */
+
+.lay__strip {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-top: 6px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+/* Landscape stills stacked with a dark seam between them, exactly as the
+   reference shows the chosen tiles. */
+.lay__still {
+  flex: none;
+  aspect-ratio: 5 / 2;
+  padding: 0;
+  border: 0;
+  background: #0E0E0E;
+  overflow: hidden;
+  cursor: pointer;
+  transition: outline-color .18s ease;
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+}
+.lay__still > * { width: 100%; height: 100%; display: block; object-fit: cover; }
+.lay__still:hover { outline-color: #E8B94A; }
+
+.lay__none { font-size: 12.5px; line-height: 1.6; color: var(--ink-faint); text-align: center; }
+
+/* --------------------------------------------------------------- stage */
+
+.lay__stage {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px 26px 24px;
+  background: linear-gradient(160deg, #3A3A3A 0%, #2B2B2B 46%, #232323 100%);
+}
+
+.lay__tools {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+}
+.lay__acts { display: flex; gap: 14px; }
+
+.lay__act {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 0 22px;
+  border-radius: 999px;
+  border: 0;
+  background: #3F3F3F;
+  color: var(--ink);
+  font-size: 14.5px;
+  cursor: pointer;
+  transition: background .18s ease, color .18s ease, transform .14s ease;
+}
+.lay__act svg { width: 19px; height: 19px; }
+.lay__act:hover:not(:disabled) { background: #4C4C4C; color: #FFF; }
+.lay__act:active:not(:disabled) { transform: scale(.97); }
+.lay__act:disabled { opacity: .4; cursor: default; }
+
+/* The one gold thing in the controls. */
+.lay__add {
+  flex: none;
+  align-self: flex-start;
+  min-height: 50px;
+  padding: 0 46px;
+  border-radius: 999px;
+  border: 0;
+  background: #E0A824;
+  color: var(--accent-ink);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background .18s ease, transform .14s ease;
+}
+.lay__add:hover:not(:disabled) { background: #EEB934; }
+.lay__add:active:not(:disabled) { transform: scale(.98); }
+.lay__add:disabled { opacity: .45; cursor: default; }
+
+/* ------------------------------------------------------------ the grout */
+
+.lay__grouts { margin-left: auto; display: flex; flex-direction: column; gap: 7px; }
+.lay__groutrow { display: flex; align-items: center; gap: 7px; }
+
+.lay__grout {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 5px;
+  border: 1px solid var(--line-strong);
+  cursor: pointer;
+  transition: transform .16s ease, box-shadow .16s ease;
+}
+.lay__grout:hover { transform: translateY(-1px); }
+.lay__grout.is-on {
+  box-shadow: 0 0 0 2px #2B2B2B, 0 0 0 4px #E8B94A;
+  transform: translateY(-1px);
+}
+
+/* No grout: an empty ring, not a colour. */
+.lay__grout--none {
+  border-radius: 50%;
+  background: transparent;
+  border-color: var(--line-strong);
+}
+
+/* The custom picker wears the spectrum and hides the native input inside it. */
+.lay__grout--wheel {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border-color: transparent;
+  background: conic-gradient(#FF3B30, #FFCC00, #34C759, #00C7BE, #007AFF, #AF52DE, #FF2D55, #FF3B30);
+  overflow: hidden;
+}
+.lay__grout--wheel input {
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.lay__groutadd {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: #4EC16B;
+  cursor: pointer;
+  transition: transform .16s ease, color .18s ease;
+}
+.lay__groutadd svg { width: 22px; height: 22px; }
+.lay__groutadd:hover { transform: scale(1.1); color: #6BD988; }
+
+/* ---------------------------------------------------------- the hairline */
+
+.lay__hr {
+  flex: none;
+  display: block;
+  height: 1px;
+  background: rgba(255, 255, 255, .14);
+}
+
+/* ------------------------------------------------------------- the wall */
+
+.lay__wallbox {
+  flex: 1 1 auto;
+  min-height: 0;
+  /* The grid measures itself against this box. */
+  container-type: size;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+/*
+  GRAPH PAPER. The lattice is the grout showing through a 1px gap, and the pale
+  cell is what an empty wall looks like — so the canvas reads as a plan before
+  a single tile is on it, which is exactly how the reference opens.
+*/
+/*
+  FIT THE WALL INSIDE THE STAGE, whichever axis runs out first.
+
+  `aspect-ratio` alone collapsed it: the cells have no intrinsic size, so a grid
+  with a ratio and no width laid out at 8 × 5 pixels. Container units solve it
+  exactly — take the smaller of "as wide as the box" and "as wide as the box is
+  tall, times the ratio" — with no JavaScript measuring anything.
+*/
+.lay__grid {
+  display: grid;
+  width: min(100cqw, calc(100cqh * var(--a, 1.5)));
+  height: min(100cqh, calc(100cqw / var(--a, 1.5)));
+  background-color: #8C8C8C;
+  border: 1px solid rgba(0, 0, 0, .25);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, .38);
+  overflow: hidden;
+}
+.lay__cell { position: relative; background: #E4E4E4; overflow: hidden; }
+.lay__cell > * { width: 100%; height: 100%; display: block; object-fit: cover; }
+/* Tile rotate turns every other piece, which is what makes a laid wall read as
+   laid rather than printed. */
+.lay__cell.is-turned > * { transform: rotate(180deg); }
+
+/* ------------------------------------------------------------ the picker */
+
+.lay__picker { position: fixed; inset: 0; z-index: 40; }
+.lay__pickerscrim { position: absolute; inset: 0; background: rgba(0, 0, 0, .5); }
+.lay__pickerbody {
+  position: absolute;
+  top: 20px; right: 20px; bottom: 20px;
+  width: min(420px, 40vw);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 18px;
+  border: 1px solid var(--line-strong);
+  background: #1A1A1A;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .5);
+}
+.lay__pickerbody > *:first-child { flex: 1 1 auto; min-height: 0; }
+.lay__pickerdone {
+  flex: none;
+  height: 50px;
+  border-radius: 25px;
+  border: 0;
+  background: #E0A824;
+  color: var(--accent-ink);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* --------------------------------------------------------- narrower iPad */
+
+@media (max-width: 1120px) {
+  .lay { grid-template-columns: 182px 172px minmax(0, 1fr); }
+  .lay__sizes, .lay__orient { padding: 14px 16px; }
+  .laypill { min-height: 44px; padding: 0 14px; font-size: 13px; }
+  .lay__stage { padding: 16px 18px 18px; }
+  .lay__add { padding: 0 32px; }
+}

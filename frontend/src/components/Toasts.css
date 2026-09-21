@@ -1,0 +1,44 @@
+.toasts {
+  position: fixed;
+  left: 50%;
+  bottom: 34px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+  z-index: 70;
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-height: 56px;
+  padding: 0 12px 0 24px;
+  border-radius: var(--r-pill);
+  /* Confirmations are dark cards with a gold rim, not gold slabs. */
+  background: var(--charcoal);
+  border: 1px solid var(--line-strong);
+  color: var(--accent-ink);
+  box-shadow: var(--shadow-float);
+  font-size: var(--t-meta);
+  font-weight: 500;
+  pointer-events: auto;
+  animation: toastIn var(--dur) var(--ease);
+}
+@keyframes toastIn {
+  from { opacity: 0; transform: translateY(14px) scale(.96); }
+  to { opacity: 1; transform: none; }
+}
+
+.toast__action {
+  min-height: 40px;
+  padding: 0 18px;
+  border-radius: var(--r-pill);
+  background: rgba(244, 241, 236, .16);
+  color: var(--accent-ink);
+  font-weight: 600;
+  font-size: var(--t-meta);
+}

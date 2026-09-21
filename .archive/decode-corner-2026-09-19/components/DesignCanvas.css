@@ -1,0 +1,115 @@
+.dcanvas {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  /*
+    Text items size themselves in cqw so a board reads the same whether it is a
+    thumbnail or filling the cast screen. Container query units need a container
+    to resolve against — without this they fall back to something far too large
+    and long labels bleed out of preview cards ("KITCHEN" showing as "KITCHE").
+  */
+  container-type: inline-size;
+  background: var(--ground-raised);
+  overflow: hidden;
+  touch-action: none;          /* the canvas owns its gestures */
+  border-radius: var(--r-md);
+}
+
+/* Grid is a guide, not decoration — faint enough to vanish on the cast screen. */
+.dcanvas--grid {
+  background-image:
+    linear-gradient(to right, rgba(23,19,15,.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(23,19,15,.05) 1px, transparent 1px);
+  background-size: calc(100% / 24) calc(100% / 24);
+}
+
+.ditem {
+  position: absolute;
+  transform-origin: center center;
+}
+.ditem.is-editable { cursor: grab; }
+.ditem.is-editable:active { cursor: grabbing; }
+
+.ditem__surface,
+.ditem__swatch {
+  width: 100%;
+  height: 100%;
+  border-radius: 3px;
+  box-shadow: 0 2px 10px rgba(23,19,15,.10);
+}
+.ditem__swatch { border: 1px solid rgba(0,0,0,.08); }
+
+.ditem__text {
+  width: 100%; height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+}
+.ditem__text span {
+  /* The floor is small enough that a long label still fits a thumbnail. */
+  font-size: clamp(7px, 3.4cqw, 34px);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 600;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.ditem__missing {
+  width: 100%; height: 100%;
+  display: grid; place-items: center;
+  text-align: center;
+  padding: 8px;
+  font-size: var(--t-micro);
+  color: var(--accent);
+  background: var(--accent-wash);
+  border: 1px dashed var(--accent);
+  border-radius: 3px;
+}
+
+/* Selection: a clear frame plus finger-sized handles (spec §25, §26). */
+.ditem__frame {
+  position: absolute;
+  inset: -3px;
+  border: 2px solid var(--accent);
+  border-radius: 4px;
+  pointer-events: none;
+}
+
+.dhandle {
+  position: absolute;
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  background: var(--ground-raised);
+  border: 2px solid var(--accent);
+  box-shadow: var(--shadow-card);
+  touch-action: none;
+}
+.dhandle--nw { left: -15px; top: -15px; cursor: nwse-resize; }
+.dhandle--ne { right: -15px; top: -15px; cursor: nesw-resize; }
+.dhandle--se { right: -15px; bottom: -15px; cursor: nwse-resize; }
+.dhandle--sw { left: -15px; bottom: -15px; cursor: nesw-resize; }
+
+.dhandle--rot {
+  left: 50%;
+  top: -46px;
+  margin-left: -15px;
+  background: var(--accent);
+  cursor: grab;
+}
+.dhandle--rot::after {
+  content: '';
+  position: absolute;
+  left: 50%; top: 100%;
+  width: 2px; height: 16px;
+  margin-left: -1px;
+  background: var(--accent);
+}
+
+/* In Present Mode the canvas is content only. */
+.app--present .dcanvas { background: var(--stage-raised); border-radius: 0; }
+.app--present .dcanvas--grid { background-image: none; }
+.app--present .ditem__text span { color: var(--stage-ink); }

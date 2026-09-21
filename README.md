@@ -1,0 +1,98 @@
+# HYBRID
+
+Premium iPad showroom presentation system. The owner drives an iPad cast to a
+large display; the client watches, and leaves by scanning a QR code that gives
+them an accurate PDF of everything they were shown.
+
+Functional source of truth: `HYBRID-app-flow.md` and the app-flow diagram.
+Implementation notes and assumptions: [`ARCHITECTURE.md`](ARCHITECTURE.md).
+
+```
+Hybrid APP/
+├── frontend/     React 18 + TypeScript + Vite  (the iPad app, PWA)
+├── backend/      Node + Express                (catalogue API · share · QR · PDF)
+├── ARCHITECTURE.md
+└── README.md
+```
+
+## Running it
+
+Two terminals. **Start the backend first** — the frontend boots without it, but
+catalogues, QR codes and PDFs need it.
+
+```bash
+# 1. backend  →  http://<your-lan-ip>:4000
+cd backend
+npm install
+npm run db:push     # create tables (first run)
+npm run db:seed     # load the sample catalogue (first run)
+npm run dev
+
+# 2. frontend →  http://localhost:5173
+cd frontend
+npm install
+npm run dev
+```
+
+Backend details, API reference and deployment: [`backend/README.md`](backend/README.md).
+
+Open `http://localhost:5173`. For the real thing, open the **Network** URL Vite
+prints on the iPad, and add it to the home screen to run it fullscreen.
+
+### Why the LAN address matters
+
+The QR code is scanned by the **client's own phone**, so the URL inside it must
+be reachable from another device. The backend detects your LAN address and mints
+QR codes against it automatically. Both devices must be on the same Wi-Fi. For a
+real deployment set the public origin explicitly:
+
+```bash
+PUBLIC_URL=https://share.yourcompany.com npm start
+```
+
+## The catalogue is written down once
+
+The **database** is authoritative (`backend/.data/hybrid.db`). The files in
+`backend/src/data/` are now seed data only — they populate a fresh environment
+and are not read at runtime.
+
+The frontend does not keep its own copy either. It boots from a generated
+snapshot so the app opens instantly and keeps working on weak showroom Wi-Fi,
+then refreshes from the API when reachable:
+
+```bash
+cd backend && npm run sync:catalogue
+```
+
+`frontend/src/data/catalogue.snapshot.json` is a build artifact — never edit it
+by hand.
+
+## What works today
+
+**Stage 1** — Home · iPanel (search, stacked filters, live counts) · Product
+Information Panel · iCollection · Present Mode.
+
+**Stage 2** — iShelf (in-app PDF viewer and video player) · Favourites ·
+the Share → What to Include → Preview → Generate QR flow · the client's phone
+page · PDF download.
+
+Still to come: iMockup (Stage 4), DECO COVER and iMerchandise (Stage 3),
+AI Search and IVA (Stage 5). Doors to those modules appear in the Product
+Information Panel labelled with the stage they arrive in, rather than silently
+doing nothing.
+
+## Assets still needed
+
+The app is built so real assets drop in without redesigning screens, but it will
+not look its best until they do (spec §29):
+
+| Asset | Where it goes |
+|---|---|
+| Product photography + surface close-ups | replaces `frontend/src/components/TileImage.tsx` output |
+| Catalogue videos | `backend/assets/videos/` (filenames listed in `catalogue.js`) |
+| 360° room photographs + surface masks | Stage 4, iMockup |
+| Panel composition images | Stage 3, iMerchandise |
+
+Tile faces are currently generated procedurally from fractal noise so the
+showroom never looks empty. Catalogue PDFs are generated from catalogue data, so
+every brochure is accurate by construction.

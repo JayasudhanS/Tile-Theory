@@ -1,0 +1,72 @@
+/*
+  THE ROOM — the showroom's own walls, behind the app.
+
+  The owner's design sheets are all one place: a lime-plaster wall in
+  afternoon sun, leaf shadows moving across it, oak and travertine below. Each
+  screen gets the photograph that was drawn for it, so walking from the
+  portfolio to a moodboard feels like turning round in the same room rather
+  than opening a different app.
+
+    wall            a plain sunlit wall           moodboards, the builders
+    wall-ledge      the same wall, stone ledge    the TT Moodboards deck
+    wall-gallery    wall and a low oak table      the mockup galleries
+    wall-portfolio  wall, plant and side table    the Product Portfolio
+    wall-shelf      wall and a travertine step    iShelf
+
+  LIGHT MODE ONLY. Dark mode is for casting to a display across the room,
+  where a lit photograph behind the interface would be the brightest thing in
+  it; there the ground stays near-black.
+
+  Everything that carries words — panels, cards, sheets — is opaque Warm
+  Cream, so nothing is read against a moving shadow.
+*/
+
+:root[data-theme="light"] :is(.ttm, .bb2, .mkg, .ip, .shelf, .cols) {
+  background-color: var(--ground);
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-position: 50% 50%;
+}
+
+/* Moodboards, and every builder: the plain wall. */
+:root[data-theme="light"] .ttm { background-image: url('../assets/scene/wall.webp'); background-position: 50% 0; }
+:root[data-theme="light"] .bb2 { background-image: url('../assets/scene/wall.webp'); background-position: 50% 0; }
+
+/* The deck stands on the ledge, so the picture is anchored to the floor. */
+:root[data-theme="light"] .ttm--deck {
+  background-image: url('../assets/scene/wall-ledge.webp');
+  background-position: 50% 100%;
+}
+
+/* The galleries: use the TTCollection background. */
+:root[data-theme="light"] .mkg { background-image: url('../assets/scene/wall-ttcollection.webp'); }
+
+/* The portfolio's boards hang on this one; the shelf's catalogues on that. */
+:root[data-theme="light"] .ip { background-image: url('../assets/scene/wall-portfolio.webp'); }
+:root[data-theme="light"] .shelf { background-image: url('../assets/scene/wall-shelf.webp'); }
+
+/* Collections: the TTCollection wall. */
+:root[data-theme="light"] .cols { background-image: url('../assets/scene/wall-ttcollection.webp'); }
+
+/*
+  A screen that fills with panels (the builder, the portfolio's filter
+  drawer) keeps only a margin of wall showing, which is the point: the
+  photograph is the room the furniture stands in, not wallpaper.
+*/
+
+/* The builder drew its own gradient ground; the wall replaces it. */
+:root[data-theme="light"] .bb2 { background-blend-mode: normal; }
+
+/* Present mode is cast to a display: the stage stays dark, walls and all. */
+:root[data-theme="light"] .app--present :is(.ttm, .bb2, .mkg, .ip, .shelf, .cols) {
+  background-image: none;
+  background-color: var(--stage);
+}
+
+/*
+  The module header is part of the wall, not a band laid over it: it paints
+  the canvas colour, which on these screens would cut a flat strip across the
+  photograph. Its own controls keep their cream, so nothing is read against
+  a moving shadow.
+*/
+:root[data-theme="light"] :is(.ttm, .bb2, .ip, .shelf, .mkg, .cols) .mhead { background: transparent; }

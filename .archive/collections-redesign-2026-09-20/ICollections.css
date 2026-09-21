@@ -1,0 +1,919 @@
+/*
+  iCOLLECTION — Concept Based Studio.
+
+  Three scroll directions on one screen, on purpose: the collections go
+  sideways, the page goes down, and the drawer goes down on its own. See the
+  note at the top of ICollections.tsx for why.
+*/
+
+.cols { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+
+.cols__body { flex: 1 1 auto; min-height: 0; display: flex; gap: 0; }
+
+.cols__main {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-y: auto;
+  padding: 0 var(--edge) var(--edge);
+}
+
+/* ------------------------------------------------------------------ toolbar */
+
+.cols__toolbar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 2px 0 16px;
+}
+
+.cols__count { display: flex; align-items: baseline; gap: 8px; }
+/*
+  lining-nums is not optional on the display serif.
+
+  Cormorant defaults to OLD-STYLE figures, where 1 has no serifs and sits at
+  x-height — so "11 collections" rendered as "I I collections". A count that
+  reads as letters is not a count.
+*/
+.cols__count strong {
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--ink);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.cols__count span { font-size: 15px; color: var(--ink-soft); }
+
+.cols__tools { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+
+/* ---------------------------------------------------------------- carousel */
+
+.cols__stage { position: relative; }
+
+.cols__rail {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 4px 0 6px;
+  /* Proximity, not mandatory: a salesperson often wants to rest between two
+     cards while talking, and mandatory snapping fights that. */
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.cols__rail::-webkit-scrollbar { display: none; }
+
+/* The list view drops the carousel entirely — a vertical list of collections is
+   a different question ("which one is called what?") and wants no swiping. */
+.cols__rail--list {
+  flex-direction: column;
+  overflow-x: visible;
+  scroll-snap-type: none;
+}
+
+.cols__nudge {
+  position: absolute;
+  z-index: 4;
+  top: 50%;
+  transform: translateY(-50%);
+  width: var(--touch);
+  height: var(--touch);
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: rgba(9, 21, 20, .88);
+  color: var(--ink-soft);
+  font-size: 19px;
+  line-height: 1;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  opacity: 0;
+  transition: opacity .2s ease, border-color .18s ease, color .18s ease;
+}
+.cols__stage:hover .cols__nudge,
+.cols__nudge:focus-visible { opacity: 1; }
+.cols__nudge:hover { border-color: var(--accent); color: var(--accent); }
+.cols__nudge--l { left: -14px; }
+.cols__nudge--r { right: -14px; }
+.cols__rail--list ~ .cols__nudge { display: none; }
+
+/* Position indicator — where you are in the rail, without a scrollbar. */
+.cols__ticks { display: flex; gap: 6px; padding: 12px 0 4px; }
+.cols__ticks span {
+  width: 26px;
+  height: 3px;
+  border-radius: 2px;
+  background: #334541;
+  transition: background .24s ease, width .24s ease;
+}
+.cols__ticks span.is-on { width: 44px; background: var(--accent); }
+
+/* ---------------------------------------------------------- collection card */
+
+.ccard {
+  position: relative;
+  flex: 0 0 auto;
+  /*
+    Sized from the arithmetic, not from a fixed number.
+
+    At 1180 the rail is 172, the page padding 28 a side and the drawer 320 —
+    which leaves about 620 for the carousel. Three 280px cards need 900. The
+    brief asks for three full cards plus a peek at that width, so a card is
+    whatever three-and-a-bit of them divide into the space actually available,
+    with a floor for legibility and a ceiling so they do not balloon on a
+    2048px iPad Pro.
+  */
+  width: clamp(180px, calc((100% - 50px) / 3.28), 272px);
+  height: 296px;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 16px 14px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  overflow: hidden;
+  cursor: pointer;
+  scroll-snap-align: start;
+  background: var(--ground-raised);
+  animation: ccardIn .42s var(--ease-out) both;
+  transition: transform .2s var(--ease-out), border-color .2s ease, box-shadow .2s ease;
+}
+
+@keyframes ccardIn {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.ccard:hover { transform: translateY(-3px); }
+.ccard:active { transform: scale(.99); }
+
+/* Gold edge, no glow. The material is what is being judged. */
+.ccard.is-active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+/* A scene, tinted by the collection's own hue. Flat colour alone made four
+   collections read as four paint chips. */
+.ccard__scene { position: absolute; inset: 0; z-index: 0; }
+.ccard__scene > * { width: 100%; height: 100%; display: block; object-fit: cover; }
+.ccard__tone {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--tone) 72%, transparent) 0%, rgba(8, 15, 14, .93) 78%),
+    linear-gradient(0deg, rgba(8, 15, 14, .8), transparent 55%);
+}
+
+.ccard > *:not(.ccard__scene) { position: relative; z-index: 1; }
+
+.ccard__count {
+  align-self: flex-start;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, .7);
+}
+
+.ccard__fav {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: var(--touch);
+  height: var(--touch);
+  border-radius: 50%;
+  background: rgba(8, 15, 14, .58);
+  backdrop-filter: blur(6px);
+}
+
+.ccard__tick {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--ground);
+  z-index: 2;
+}
+.ccard__tick svg { width: 16px; height: 16px; }
+.ccard:hover .ccard__tick { opacity: 0; }
+
+/* The name, centred in the upper half — the hero of the card. */
+.ccard__title {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  text-align: center;
+  padding-bottom: 6px;
+}
+.ccard__title strong {
+  font-family: var(--font-display);
+  font-size: clamp(26px, 2.6vw, 33px);
+  font-weight: 600;
+  letter-spacing: .09em;
+  text-indent: .09em;
+  text-transform: uppercase;
+  color: #fff;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, .6);
+}
+.ccard__title em {
+  font-style: normal;
+  font-size: 10.5px;
+  letter-spacing: .3em;
+  text-indent: .3em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, .74);
+}
+
+/* Real product faces. */
+.ccard__swatches { display: flex; gap: 5px; margin-bottom: 11px; }
+.ccard__swatch {
+  flex: 1 1 0;
+  aspect-ratio: 1 / 1;
+  max-height: 48px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, .12);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18);
+}
+.ccard__swatch > * { width: 100%; height: 100%; display: block; object-fit: cover; }
+
+/*
+  Sentence case, no tracking, and free to wrap.
+
+  "4 SIZES · 3 COLOURS · 2 FINISHES" in uppercase at .09em runs about 210px and
+  will not fit a 190px card. Two lines is fine here; a count that reads
+  "3 COLOU…" is not.
+*/
+.ccard__meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: rgba(255, 255, 255, .8);
+}
+.ccard__go {
+  margin-left: auto;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(255, 255, 255, .16);
+  color: #fff;
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background .18s ease, transform .18s ease;
+}
+.ccard__go:hover { background: var(--accent); color: var(--ground); transform: translateX(2px); }
+
+/* ---- list variant ---- */
+
+.ccard--list {
+  width: auto;
+  height: auto;
+  flex-direction: row;
+  align-items: center;
+  gap: 18px;
+  padding: 14px 16px;
+}
+.ccard--list .ccard__title { flex: 0 0 190px; align-items: flex-start; text-align: left; padding: 0; }
+.ccard--list .ccard__title strong { font-size: 22px; }
+.ccard--list .ccard__swatches { flex: 0 0 200px; margin: 0; }
+.ccard--list .ccard__count { position: absolute; left: 16px; top: 8px; font-size: 11px; }
+.ccard--list .ccard__meta { margin-left: auto; }
+
+/* ---------------------------------------------------------------- products */
+
+.cols__products { padding-top: 26px; }
+
+.cols__sechead {
+  margin: 0 0 14px;
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.cols__filters { display: flex; flex-direction: column; gap: 9px; margin-bottom: 18px; }
+
+.chiprow { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.chiprow__label {
+  flex: 0 0 62px;
+  font-size: 10px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+.chiprow__set { display: flex; gap: 7px; overflow-x: auto; padding-bottom: 2px; }
+
+.chip {
+  flex: 0 0 auto;
+  min-height: var(--touch);
+  padding: 0 17px;
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  background: var(--ground-raised);
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color .18s ease, color .18s ease;
+}
+.chip:hover { border-color: var(--line-strong); color: var(--ink); }
+.chip.is-on { border-color: var(--accent); color: var(--accent); }
+
+.cols__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(196px, 1fr));
+  gap: 14px;
+}
+
+.pcard {
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--ground-raised);
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color .18s ease, transform .18s var(--ease-out);
+}
+.pcard:hover { border-color: var(--line-strong); transform: translateY(-2px); }
+.pcard:active { transform: scale(.99); }
+
+.pcard__face {
+  position: relative;
+  display: block;
+  flex: none;
+  aspect-ratio: 1 / 1;
+  background: var(--ground-sunken);
+  overflow: hidden;
+}
+.pcard__face > * { width: 100%; height: 100%; display: block; object-fit: cover; }
+
+.pcard__fav {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: rgba(8, 15, 14, .6);
+  backdrop-filter: blur(6px);
+}
+
+.pcard__meta { display: flex; flex-direction: column; gap: 3px; padding: 11px 12px 12px; }
+.pcard__top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.pcard__top strong {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pcard__top em { font-style: normal; font-size: 11px; color: var(--accent); flex: none; }
+.pcard__spec { font-size: 11.5px; color: var(--ink-faint); }
+
+.cols__noproducts {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0;
+  padding: 26px 20px;
+  border-radius: 14px;
+  border: 1px dashed var(--line-strong);
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+.cols__noproducts button {
+  margin-left: auto;
+  min-height: var(--touch);
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid var(--accent);
+  background: transparent;
+  color: var(--accent);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+/* ------------------------------------------------------------------ drawer */
+
+.cdrw {
+  flex: 0 0 clamp(300px, 27vw, 344px);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin: 0 14px 14px 0;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: var(--ground-raised);
+  overflow: hidden;
+  animation: cdrwIn .28s var(--ease-out) both;
+}
+
+@keyframes cdrwIn {
+  from { opacity: 0; transform: translateX(18px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.cdrw__hero {
+  position: relative;
+  flex: none;
+  height: 214px;
+  background: var(--ground-sunken);
+}
+/*
+  Target the MEDIA by class, not every div in the hero.
+
+  `.cdrw__hero > div` was meant for the generated-scene fallback and also
+  caught the title block, which is a div in the same box — so the title
+  inherited height:100%, became 214px tall, and with bottom:14px its top landed
+  14px ABOVE the drawer and was clipped. A selector that describes a position
+  rather than a role will eventually catch something that merely shares the
+  position.
+*/
+.cdrw__heroart { width: 100%; height: 100%; display: block; object-fit: cover; }
+
+.cdrw__herotone {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(0deg, var(--ground-raised) 2%, rgba(8, 15, 14, .5) 46%, transparent 76%),
+    linear-gradient(180deg, color-mix(in srgb, var(--tone) 36%, transparent), transparent 58%);
+}
+
+
+.cdrw__title { position: absolute; left: 18px; bottom: 14px; }
+.cdrw__title strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  color: #fff;
+}
+.cdrw__title em {
+  font-style: normal;
+  font-size: 9.5px;
+  letter-spacing: .28em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, .7);
+}
+
+/* Independently scrollable — the page behind must not move. */
+.cdrw__scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 14px 16px 18px; }
+
+.cdrw__story { margin: 0 0 16px; font-size: 13px; line-height: 1.66; color: var(--ink-soft); }
+
+.cdrw__stats {
+  margin: 0 0 18px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  padding: 13px 0;
+  border-top: 1px solid var(--line-divider);
+  border-bottom: 1px solid var(--line-divider);
+}
+.cdrw__stats div { display: flex; flex-direction: column-reverse; align-items: center; gap: 2px; }
+.cdrw__stats dd {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.cdrw__stats dt {
+  font-size: 10px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.cdrw__sec {
+  margin: 0 0 10px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: .15em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+.cdrw__sec--row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.cdrw__sec--row button {
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: 11px;
+  letter-spacing: .04em;
+  text-transform: none;
+  cursor: pointer;
+  padding: 6px 0;
+}
+
+.cdrw__pills { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 20px; }
+.cdrw__pill {
+  padding: 9px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--ground-tint);
+  font-size: 12px;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.cdrw__colours { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+.cdrw__colour {
+  position: relative;
+  width: 58px;
+  height: 58px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--ground-sunken);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1);
+}
+.cdrw__colour > * { width: 100%; height: 100%; display: block; object-fit: cover; }
+.cdrw__colour em {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 2px 4px;
+  font-style: normal;
+  font-size: 8.5px;
+  letter-spacing: .05em;
+  text-align: center;
+  background: rgba(8, 15, 14, .74);
+  color: var(--ink);
+}
+
+.cdrw__top { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.cdrw__prod {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  min-width: 0;
+}
+.cdrw__prodface {
+  display: block;
+  aspect-ratio: 1 / 1;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--ground-sunken);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08);
+}
+.cdrw__prodface > * { width: 100%; height: 100%; display: block; object-fit: cover; }
+.cdrw__prod strong {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cdrw__prod em { font-style: normal; font-size: 9.5px; color: var(--ink-faint); }
+.cdrw__prod:hover strong { color: var(--accent); }
+
+/* Fixed at the foot: the three things a collection is FOR. */
+.cdrw__acts {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 7px;
+  padding: 11px 12px max(11px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line-divider);
+}
+.cdrw__acts button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 58px;
+  padding: 8px 6px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color .18s ease, color .18s ease, background .18s ease;
+}
+.cdrw__acts button svg { width: 18px; height: 18px; }
+.cdrw__acts button:hover { border-color: var(--line-strong); color: var(--ink); }
+
+.cdrw__primary {
+  background: var(--accent) !important;
+  border-color: var(--accent) !important;
+  color: var(--ground) !important;
+}
+.cdrw__primary:hover { background: var(--soft-gold) !important; }
+
+/* -------------------------------------------------------------- zero state */
+
+.cols__zero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 60px 24px;
+  text-align: center;
+}
+.cols__zero strong { font-size: 17px; color: var(--ink); }
+.cols__zero button {
+  min-height: var(--touch);
+  padding: 0 22px;
+  border-radius: 999px;
+  border: 1px solid var(--accent);
+  background: transparent;
+  color: var(--accent);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+/* -------------------------------------------------------------- responsive */
+
+@media (max-width: 1080px) {
+  .cdrw { flex-basis: 292px; }
+  .ccard { width: clamp(172px, calc((100% - 42px) / 2.6), 250px); }
+  .cols__grid { grid-template-columns: repeat(auto-fill, minmax(164px, 1fr)); }
+  .cdrw__top { grid-template-columns: repeat(4, 1fr); }
+}
+
+/*
+  Below 940 the drawer stops being a column and becomes an overlay.
+
+  At 800px wide it was taking 44% of the screen, which left the carousel with
+  less than two cards and the product grid with one. A drawer that crowds out
+  the thing it describes is worse than a drawer you have to dismiss.
+*/
+@media (max-width: 940px) {
+  .cdrw {
+    position: absolute;
+    z-index: 30;
+    top: 8px;
+    right: 8px;
+    bottom: 8px;
+    width: min(360px, calc(100% - 16px));
+    flex-basis: auto;
+    margin: 0;
+    box-shadow: var(--shadow-float);
+  }
+  .cols__body { position: relative; }
+}
+
+/* ============================================================
+   iCOLLECTION WORKSPACE — the refinement pass.
+
+   Last in the file: `.cols__main` is declared three times above from earlier
+   passes, so anything written higher would be shadowed by a later copy.
+   ============================================================ */
+
+/* --------------------------------------------------------- the workspace */
+
+.cols { height: 100%; min-height: 0; overflow: hidden; }
+
+/*
+  A fixed column. Only the products region scrolls vertically, and only inside
+  itself — the page never does.
+*/
+.cols__main {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0 var(--edge) 0;
+}
+.cols__toolbar,
+.cols__stage,
+.cols__ticks { flex: none; }
+
+/* The workspace header now lives once, in ModuleHeader.css. */
+
+/* ------------------------------------------------------------ count / sort */
+
+.cols__toolbar { padding: 2px 0 14px; }
+.cols__count strong { font-size: 32px; font-weight: 500; color: var(--ink); }
+.cols__count span { font-size: 14px; color: var(--ink-soft); }
+
+.cols .sortsel {
+  height: 44px;
+  min-width: 245px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--fill-faint);
+  color: var(--ink);
+}
+.cols .sortsel__label { color: var(--ink-faint); }
+
+/* ----------------------------------------------------------------- cards */
+
+/* 18px, because the card width divides the row assuming exactly that. A gap
+   and a width that disagree put the fourth card past the edge. */
+.cols__rail { gap: 18px; }
+/*
+  THE CARD WIDTH IS A FRACTION OF THE ROW, NOT A FIXED NUMBER.
+
+  A fixed 305px could not know that the row loses 396px the moment a collection
+  is selected, so the fourth card ended up half under the detail panel. Four
+  cards and three 18px gaps divide whatever width the row actually has, and the
+  row now sits in its own column beside the panel rather than underneath it.
+
+  Fewer cards at narrower widths, never a fraction of one.
+*/
+.ccard {
+  flex: 0 0 calc((100% - 54px) / 4);
+  height: 340px;
+  border-radius: 18px;
+}
+@media (max-width: 1400px) { .ccard { flex-basis: calc((100% - 36px) / 3); } }
+@media (max-width: 1040px) { .ccard { flex-basis: calc((100% - 18px) / 2); } }
+@media (max-width: 720px)  { .ccard { flex-basis: 100%; } }
+/* Short displays give up card height so the products below keep a usable
+   region; every card still matches every other. */
+@media (max-height: 800px) { .ccard { height: 300px; } }
+/* Selected, without the card turning into a gold slab. */
+.ccard.is-on {
+  border: 1.5px solid var(--accent);
+  box-shadow: 0 0 20px color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.ccard__count { font-size: 16px; font-weight: 600; color: #F1F2EF; }
+.ccard__fav {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  background: rgba(5, 15, 13, .80);
+}
+.ccard__swatch { width: 35px; height: 35px; border-radius: 6px; }
+.ccard__swatches { gap: 6px; }
+.ccard__meta { font-size: 11px; color: #E4E7E3; }
+.ccard__go {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .10);
+}
+
+/* The rail says there is more to the right. */
+.cols__ticks span { background: rgba(255, 255, 255, .15); height: 3px; border-radius: 3px; }
+.cols__ticks span.is-on { background: var(--accent); }
+
+/* -------------------------------------------------------------- products */
+
+/*
+  The one vertically scrolling region on the screen, and it scrolls inside
+  itself. The filters and the grid live here together, so a short display
+  reaches the products by scrolling this block rather than the page.
+*/
+.cols__products {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-bottom: var(--edge);
+}
+.cols__sechead { font-size: 21px; color: var(--ink); margin: 16px 0 14px; }
+
+.chiprow { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
+.chiprow__label {
+  flex: 0 0 70px;
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+.chiprow .chip {
+  height: 40px;
+  /* min-height is set elsewhere at 44 and would win over height alone. */
+  min-height: 40px;
+  padding: 0 17px;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: var(--fill-faint);
+  color: var(--ink-soft);
+}
+.chiprow .chip.is-on {
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+  border-color: var(--accent);
+  color: var(--accent-bright);
+}
+
+/* --------------------------------------------------------- detail panel */
+
+/*
+  Floating, not docked.
+
+  As a flex sibling it pushed the card rail narrower every time a collection
+  was selected. It floats over the rail now, which is why the reference shows
+  the fourth card continuing underneath it.
+*/
+/*
+  A COLUMN, NOT AN OVERLAY.
+
+  Floating it over the rail was my own doing and it is what buried CAVA: the
+  cards kept their full width and the panel simply landed on top of the fourth
+  one. It is a flex sibling again, so the row and the panel occupy separate
+  regions and the cards size themselves from what is actually left.
+*/
+.cols__body { gap: 16px; padding-right: 20px; }
+.cdrw {
+  position: static;
+  flex: 0 0 380px;
+  width: auto;
+  margin: 0 0 var(--edge);
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: var(--ground-raised);
+  box-shadow: var(--shadow-float);
+}
+
+.cdrw__hero { flex: none; height: 200px; border-radius: 14px 14px 0 0; overflow: hidden; }
+.cdrw__scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; }
+
+.cdrw__story { font-size: 13px; line-height: 1.6; color: var(--ink-soft); }
+.cdrw__pill { height: 36px; border-radius: 18px; }
+
+.cdrw__acts { flex: none; }
+.cdrw__acts button { height: 56px; }
+.cdrw__acts .cdrw__primary { background: var(--accent-bright); color: var(--accent-ink); }
+
+@media (max-width: 1100px) { .cdrw { flex-basis: 340px; } }
+
+/*
+  The statistics row is FOUR EQUAL COLUMNS.
+
+  It was sizing its columns to their content — 139 + 72 + 122 + 117 = 450px in
+  a 388px panel — so "FINISHES" ran off the right edge and the scroll area
+  clipped it. `overflow-x: hidden` hid the symptom; `minmax(0, 1fr)` is the fix,
+  and the `min-width: 0` is what actually lets a grid item shrink below the
+  width of its own text.
+*/
+.cdrw__stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+}
+.cdrw__stats > * {
+  min-width: 0;
+  text-align: center;
+}
+/* The label is the long word here, not the number. */
+.cdrw__stats dt { white-space: nowrap; letter-spacing: .05em; }
+
+/*
+  A 44px TARGET on a 34px BUTTON.
+
+  The card arrow was specified at 34×34 and it stays 34×34; what grows is the
+  area that accepts the tap. A pseudo-element does that without touching the
+  layout, so nothing moves and nothing else has to be re-measured.
+*/
+.ccard__go { position: relative; }
+.ccard__go::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
+}
+
+/* The last two undersized targets on this screen. "View all" keeps its text
+   size and gains a 44px band; the view toggle simply grows. */
+.cdrw__sec--row button { position: relative; }
+.cdrw__sec--row button::after {
+  content: '';
+  position: absolute;
+  top: 50%; left: 50%;
+  width: 100%; height: 44px;
+  min-width: 44px;
+  transform: translate(-50%, -50%);
+}

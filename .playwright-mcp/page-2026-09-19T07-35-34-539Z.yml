@@ -1,0 +1,95 @@
+- generic [ref=e3]:
+  - banner [ref=e4]:
+    - generic [ref=e5]:
+      - button "HYBRID home" [ref=e6] [cursor=pointer]:
+        - generic [ref=e11]: HYBRID
+      - button "SpiderGrid" [ref=e12] [cursor=pointer]
+      - textbox "Search the catalogue" [ref=e21] [cursor=pointer]:
+        - /placeholder: Search products, collections…
+      - generic [ref=e22]:
+        - button "Switch to light mode" [ref=e23] [cursor=pointer]
+        - button "Favourites" [ref=e27] [cursor=pointer]
+        - button "Share tray" [ref=e30] [cursor=pointer]
+        - button "Account" [ref=e34] [cursor=pointer]
+    - navigation "Modules" [ref=e38]:
+      - button "HOME" [ref=e39] [cursor=pointer]
+      - button "Product Portfolio" [ref=e46] [cursor=pointer]
+      - button "iCollection" [ref=e54] [cursor=pointer]
+      - button "TTMockup" [ref=e61] [cursor=pointer]
+      - button "iShelf" [ref=e68] [cursor=pointer]
+      - button "TT Moodboards" [ref=e74] [cursor=pointer]
+      - button "iMeta" [ref=e82] [cursor=pointer]
+  - generic [ref=e90]:
+    - generic [ref=e91]:
+      - generic [ref=e92]:
+        - generic [ref=e93]: Welcome to
+        - heading "Hybrid" [level=1] [ref=e94]:
+          - generic [ref=e95]: H
+          - generic [ref=e96]: "y"
+          - generic [ref=e97]: b
+          - generic [ref=e98]: r
+          - generic [ref=e99]: i
+          - generic [ref=e100]: d
+        - paragraph [ref=e101]: The digital tile experience centre
+        - paragraph [ref=e103]: Explore. Visualise. Create.Everything you need to design beautiful spaces.
+        - generic [ref=e104]:
+          - button "Explore now" [ref=e105] [cursor=pointer]
+          - button "Showroom mode" [ref=e108] [cursor=pointer]
+        - group "Featured studio" [ref=e109]:
+          - button "Product Portfolio" [ref=e110] [cursor=pointer]
+          - button "iCollection" [ref=e111] [cursor=pointer]
+          - button "TTMockup" [ref=e112] [cursor=pointer]
+          - button "iShelf" [ref=e113] [cursor=pointer]
+          - button "TT Moodboards" [ref=e114] [cursor=pointer]
+          - button "iMeta" [ref=e115] [cursor=pointer]
+      - button [ref=e117] [cursor=pointer]:
+        - text: Product Portfolio
+        - emphasis [ref=e119]: 235 products
+    - generic [ref=e120]:
+      - button "Previous studios" [ref=e121] [cursor=pointer]: ‹
+      - generic [ref=e122]:
+        - button "Product Portfolio Digital Tile Studio Explore the complete range of premium tiles. 235 products" [ref=e123] [cursor=pointer]:
+          - generic [ref=e132]:
+            - strong [ref=e133]: Product Portfolio
+            - emphasis [ref=e134]: Digital Tile Studio
+            - generic [ref=e135]: Explore the complete range of premium tiles.
+            - generic [ref=e136]: 235 products
+        - button "iCollection Concept Based Studio Curated collections for every style and space. 11 collections" [ref=e139] [cursor=pointer]:
+          - generic [ref=e147]:
+            - strong [ref=e148]: iCollection
+            - emphasis [ref=e149]: Concept Based Studio
+            - generic [ref=e150]: Curated collections for every style and space.
+            - generic [ref=e151]: 11 collections
+        - button "TTMockup Digital Mockup Studio Finished rooms, by category, to show a client. 2 mockups" [ref=e154] [cursor=pointer]:
+          - generic [ref=e162]:
+            - strong [ref=e163]: TTMockup
+            - emphasis [ref=e164]: Digital Mockup Studio
+            - generic [ref=e165]: Finished rooms, by category, to show a client.
+            - generic [ref=e166]: 2 mockups
+        - button "iShelf PDF & Video Brochures, catalogues and product films. 12 brochures · 4 films" [ref=e169] [cursor=pointer]:
+          - generic [ref=e176]:
+            - strong [ref=e177]: iShelf
+            - emphasis [ref=e178]: PDF & Video
+            - generic [ref=e179]: Brochures, catalogues and product films.
+            - generic [ref=e180]: 12 brochures · 4 films
+        - button "TT Moodboards Boards & AI Mockups Tile boards, AI mockups, and the client's own room. 8 moodboards" [ref=e183] [cursor=pointer]:
+          - generic [ref=e192]:
+            - strong [ref=e193]: TT Moodboards
+            - emphasis [ref=e194]: Boards & AI Mockups
+            - generic [ref=e195]: Tile boards, AI mockups, and the client's own room.
+            - generic [ref=e196]: 8 moodboards
+        - button "iMeta Virtual Showroom Walk Walk the showroom without leaving the table. 6 studios inside" [ref=e199] [cursor=pointer]:
+          - generic [ref=e206]:
+            - strong [ref=e207]: iMeta
+            - emphasis [ref=e208]: Virtual Showroom Walk
+            - generic [ref=e209]: Walk the showroom without leaving the table.
+            - generic [ref=e210]: 6 studios inside
+      - button "More studios" [ref=e213] [cursor=pointer]: ›
+    - contentinfo [ref=e214]:
+      - generic [ref=e215]: 235 products loaded
+      - generic [ref=e218]: Not signed in
+      - generic [ref=e220]: 6 of 6 studios built
+      - generic [ref=e221]:
+        - button "Free Style" [ref=e222] [cursor=pointer]
+        - button "All studios" [ref=e224] [cursor=pointer]
+        - generic [ref=e230]: v0.1.0

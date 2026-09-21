@@ -1,0 +1,74 @@
+import { AVAILABILITY_LABEL, type Product } from '../data/types'
+import { TileImage } from './TileImage'
+import './ProductBoard.css'
+
+/*
+  A PRODUCT BOARD, as the iPad recording actually draws one (REFERENCE.md §9).
+
+  This supersedes CatalogueBoard for iPanel. That component was built from the
+  older wall-display footage, where a board is a PAGE of a sample book showing a
+  whole family. The iPad recording — a direct capture of the real app, every
+  label readable — shows something different and simpler:
+
+    · one board per PRODUCT, tall and narrow, hanging from the rail
+    · the brand masthead (VARMORA TILES in the recording), then a rule
+    · the product name
+    · SURFACE on its own line
+    · SIZE · THICKNESS · FINISH in small type
+    · the tile itself filling everything below
+    · a selection checkbox in the bottom-left corner
+
+  CatalogueBoard is left in the tree, not deleted — it is the correct drawing of
+  the OTHER reference, and iCollection may yet want it.
+
+  The reference prints "RANDOM 5" in the spec line, meaning how many different
+  faces exist in the run. Our catalogue does not record that, so the line shows
+  FINISH instead — a real field rather than an invented number.
+*/
+
+export function ProductBoard({ product, index, onOpen }: {
+  product: Product
+  index: number
+  onOpen: () => void
+}) {
+  return (
+    <article
+      className="pboard"
+      style={{ animationDelay: `${Math.min(index, 8) * 45}ms` }}
+    >
+      {/* The bolts that fix it to the rail, top and bottom. */}
+      <span className="pboard__bolt pboard__bolt--tl" aria-hidden />
+      <span className="pboard__bolt pboard__bolt--tr" aria-hidden />
+      <span className="pboard__bolt pboard__bolt--bl" aria-hidden />
+      <span className="pboard__bolt pboard__bolt--br" aria-hidden />
+
+      <button className="pboard__sheet" onClick={onOpen} aria-label={`Open ${product.name}`}>
+        <span className="pboard__masthead">
+          {/* The tile's own brand — Bathware went with the Bathware module. */}
+          <strong>{(product.brand || 'Varmora').toUpperCase()}</strong>
+          <em>TILES</em>
+        </span>
+
+        <span className="pboard__name">{product.name}</span>
+
+        <span className="pboard__surface">
+          Finish <b>{product.finish}</b>
+        </span>
+
+        <span className="pboard__spec">
+          <span>{product.size.replace('x', '×')}MM</span>
+          <span>Thickness <b>{product.thickness}</b></span>
+        </span>
+
+        <span className="pboard__face">
+          <TileImage product={product} />
+          {product.availability && (
+            <span className={`stock stock--${product.availability} pboard__stock`}>
+              {AVAILABILITY_LABEL[product.availability]}
+            </span>
+          )}
+        </span>
+      </button>
+    </article>
+  )
+}

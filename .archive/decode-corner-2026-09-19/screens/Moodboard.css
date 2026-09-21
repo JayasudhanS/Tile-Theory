@@ -1,0 +1,383 @@
+.mb { height: 100%; display: flex; flex-direction: column; min-height: 0; }
+
+/* ---------- shared buttons ---------- */
+.btn {
+  min-height: var(--touch);
+  padding: 0 24px;
+  border-radius: var(--r-pill);
+  font-size: var(--t-meta);
+  font-weight: 600;
+  transition: transform var(--dur-fast) var(--ease), opacity var(--dur-fast) var(--ease);
+}
+.btn:active:not(:disabled) { transform: scale(.97); }
+.btn:disabled { opacity: .35; cursor: default; }
+.btn--primary { background: var(--accent); color: var(--accent-ink); }
+.btn--ghost { background: var(--ground-raised); border: 1px solid var(--line-strong); color: var(--ink); }
+.btn--tiny {
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: var(--t-micro);
+  background: var(--ground-raised);
+  border: 1px solid var(--line);
+  color: var(--ink-soft);
+  flex: 1 1 auto;
+}
+.btn--danger { color: var(--accent); border-color: var(--accent); }
+
+.tbtn {
+  min-height: 46px;
+  padding: 0 16px;
+  border-radius: var(--r-sm);
+  background: var(--ground-raised);
+  border: 1px solid var(--line);
+  font-size: var(--t-micro);
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.tbtn.is-on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.tbtn:disabled { opacity: .35; cursor: default; }
+
+/* ---------- browse ---------- */
+.mb__browsebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px var(--edge) 12px;
+}
+.mb__hint { font-size: var(--t-meta); color: var(--ink-soft); }
+
+.mb__row {
+  flex: 1 1 auto;
+  display: flex;
+  gap: 22px;
+  padding: 8px var(--edge) var(--edge);
+  align-items: stretch;
+  min-height: 0;
+}
+
+/* Exactly three across; the fourth begins to show, which is what invites the
+   sideways scroll (spec §16). */
+.mb__card {
+  flex: 0 0 calc((100% - 44px) / 3);
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  background: var(--ground-raised);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-card);
+  text-align: left;
+  transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+  animation: fadeUp var(--dur-slow) var(--ease) both;
+}
+.mb__card:active { transform: scale(.985); box-shadow: var(--shadow-float); }
+
+.mb__cardcanvas {
+  flex: 1 1 auto;
+  min-height: 0;
+  background: var(--ground-sunken);
+  position: relative;
+}
+.mb__cardcanvas .dcanvas { border-radius: 0; }
+
+.mb__cardfoot { flex: 0 0 auto; padding: 16px 20px 18px; }
+.mb__cardname { font-size: var(--t-heading); font-weight: 600; letter-spacing: -0.01em; }
+.mb__cardmeta { margin-top: 3px; font-size: var(--t-micro); color: var(--ink-soft); }
+
+.mb__nozero {
+  margin: auto;
+  text-align: center;
+  color: var(--ink-soft);
+}
+.mb__nozero p { font-size: var(--t-heading); margin-bottom: 16px; }
+
+/* ---------- fullscreen view ---------- */
+.mb__viewbody { flex: 1 1 auto; display: flex; min-height: 0; }
+.mb__viewcanvas {
+  flex: 1 1 auto;
+  display: grid;
+  place-items: center;
+  padding: 24px var(--edge);
+  min-width: 0;
+}
+.mb__canvas--view { box-shadow: var(--shadow-float); }
+
+.mb__used {
+  flex: 0 0 330px;
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--line);
+  padding: 22px 20px;
+  min-height: 0;
+}
+.mb__usedhead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.mb__usedcount { font-size: var(--t-heading); font-weight: 600; }
+.mb__usedlist { flex: 1 1 auto; display: flex; flex-direction: column; gap: 10px; }
+.mb__useditem {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 8px;
+  border-radius: var(--r-md);
+  background: var(--ground-raised);
+  border: 1px solid var(--line);
+  text-align: left;
+}
+.mb__useditem:active { background: var(--accent-wash); }
+.mb__usedimg {
+  width: 60px; height: 60px;
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  flex: 0 0 auto;
+}
+.mb__usedmeta { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.mb__usedmeta strong { font-size: var(--t-meta); font-weight: 600; }
+.mb__usedmeta em {
+  font-style: normal;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .09em;
+  color: var(--accent);
+  font-weight: 600;
+}
+.mb__usedmeta span { font-size: var(--t-micro); color: var(--ink-soft); }
+
+.mb__viewactions { display: flex; gap: 10px; margin-top: 16px; }
+.mb__viewactions .btn { flex: 1 1 auto; padding: 0 12px; }
+
+/* ---------- edit ---------- */
+.mb__work { flex: 1 1 auto; display: flex; min-height: 0; }
+
+.mb__stage {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--ground-sunken);
+}
+
+.mb__toolbar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 14px 24px;
+  background: var(--ground);
+  border-bottom: 1px solid var(--line);
+}
+.mb__tools { display: flex; gap: 8px; }
+
+.mb__adders { display: flex; align-items: center; gap: 12px; }
+.mb__swatchrow { display: flex; gap: 6px; }
+.mb__addswatch {
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  border: 2px solid var(--ground-raised);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.mb__addswatch:active { transform: scale(.9); }
+.mb__addtext {
+  min-height: 46px;
+  padding: 0 16px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: var(--ground-raised);
+  font-size: var(--t-micro);
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.mb__canvaswrap {
+  flex: 1 1 auto;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  min-height: 0;
+}
+
+/* Boards are portrait 4:5 — three fit a landscape cast screen comfortably. */
+.mb__canvas {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  height: 100%;
+  max-height: 100%;
+  max-width: 100%;
+  background: var(--ground-raised);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-card);
+  container-type: inline-size;
+}
+
+.mb__empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  padding: 40px;
+  pointer-events: none;
+}
+.mb__empty p { font-size: var(--t-title); font-weight: 600; color: var(--ink-faint); }
+.mb__empty span {
+  display: block;
+  margin-top: 8px;
+  font-size: var(--t-meta);
+  color: var(--ink-faint);
+  max-width: 34ch;
+}
+
+/* right rail */
+.mb__side {
+  flex: 0 0 300px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border-left: 1px solid var(--line);
+  padding: 20px;
+  background: var(--ground);
+  min-height: 0;
+}
+.mb__props { display: flex; flex-direction: column; gap: 12px; }
+.mb__props--empty p { font-size: var(--t-meta); color: var(--ink-faint); line-height: 1.5; }
+.mb__propname { font-size: var(--t-heading); font-weight: 600; letter-spacing: -0.01em; }
+
+.mb__roles { display: flex; gap: 6px; }
+.mb__role {
+  flex: 1 1 auto;
+  min-height: 44px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: var(--ground-raised);
+  font-size: var(--t-micro);
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.mb__role.is-on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+
+.mb__proprow { display: flex; gap: 8px; }
+
+.mb__save { display: flex; flex-direction: column; gap: 10px; }
+.mb__nameinput {
+  width: 100%;
+  height: 50px;
+  padding: 0 16px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: var(--ground-raised);
+  font-size: var(--t-meta);
+  font-family: inherit;
+  color: var(--ink);
+  outline: none;
+}
+.mb__nameinput:focus { border-color: var(--accent); }
+
+/* sliders */
+.mslider { display: block; }
+.mslider__top {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--t-micro);
+  color: var(--ink-soft);
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+.mslider__top em { font-style: normal; color: var(--ink); font-variant-numeric: tabular-nums; }
+.mslider input[type="range"] {
+  width: 100%;
+  height: 34px;
+  accent-color: var(--accent);
+}
+
+@media (max-width: 1180px) {
+  .mb__card { flex-basis: calc((100% - 22px) / 2); }
+}
+
+/* ==========================================================================
+   THE BOARD PLATE — nameplate and QR, composited into the board itself
+   (REFERENCE.md §8)
+   ========================================================================== */
+
+.mb__canvas--view { position: relative; }
+
+.bplate {
+  position: absolute;
+  right: 18px;
+  bottom: 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 12px 9px 16px;
+  border: 0;
+  border-radius: 3px;
+  cursor: pointer;
+  text-align: left;
+
+  /* Brass, lit from above, same as every other engraved plate in the app. */
+  background: linear-gradient(180deg, #d8c091 0%, #c2a679 42%, #a98d5e 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 244, 218, .6),
+    0 8px 18px -8px rgba(0, 0, 0, .9);
+  transition: transform .2s cubic-bezier(.2, .8, .3, 1), box-shadow .2s ease;
+}
+
+.bplate:hover,
+.bplate:focus-visible {
+  transform: translateY(-2px);
+  box-shadow: inset 0 1px 0 rgba(255, 244, 218, .6), 0 14px 24px -10px rgba(0, 0, 0, .95);
+}
+
+.bplate__text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+
+.bplate__text strong {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #4e3c1c;
+  text-shadow: 0 1px 0 rgba(255, 246, 222, .55);
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bplate__text em {
+  font-style: normal;
+  font-size: 8.5px;
+  letter-spacing: .11em;
+  text-transform: uppercase;
+  color: #6b5427;
+  text-shadow: 0 1px 0 rgba(255, 246, 222, .4);
+}
+
+/* The code sits on a dark tile, the way a printed QR sits in a white patch. */
+.bplate__qr {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 2px;
+  background: #221b12;
+  color: #e2cd9d;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .45);
+}
+.bplate__qr svg { width: 24px; height: 24px; display: block; }
+
+.bplate__cta {
+  font-size: 8.5px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: #6b5427;
+  writing-mode: vertical-rl;
+  text-shadow: 0 1px 0 rgba(255, 246, 222, .4);
+}
+
+@media (max-width: 760px) {
+  .bplate { right: 10px; bottom: 10px; padding: 7px 9px 7px 12px; }
+  .bplate__cta { display: none; }
+}

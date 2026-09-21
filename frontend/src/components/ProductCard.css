@@ -1,0 +1,52 @@
+.pcard {
+  display: block;
+  text-align: left;
+  width: 100%;
+  border-radius: var(--r-md);
+  overflow: hidden;
+  background: var(--ground-raised);
+  border: 1px solid var(--line);
+  transition: transform var(--dur-fast) var(--ease),
+              box-shadow var(--dur-fast) var(--ease),
+              border-color var(--dur-fast) var(--ease);
+  animation: fadeUp var(--dur) var(--ease) both;
+}
+.pcard:active { transform: scale(.975); }
+
+/* Selected state must be obvious from across the room (spec §26). */
+.pcard--active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-wash), var(--shadow-card);
+}
+
+.pcard__img {
+  aspect-ratio: 1 / 1;
+  background: var(--ground-sunken);
+}
+
+.pcard__meta { padding: 12px 14px 14px; }
+.pcard__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.pcard__name {
+  font-size: var(--t-meta);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pcard__code {
+  font-size: var(--t-micro);
+  color: var(--ink-faint);
+  font-variant-numeric: tabular-nums;
+  flex: 0 0 auto;
+}
+.pcard__sub {
+  margin-top: 2px;
+  font-size: var(--t-micro);
+  color: var(--ink-soft);
+}

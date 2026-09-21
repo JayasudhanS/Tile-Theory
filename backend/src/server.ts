@@ -1,0 +1,523 @@
+import express from 'express'
+import { mailer } from './auth/mailer.js'
+import cors from 'cors'
+import QRCode from 'qrcode'
+import { existsSync, statSync, createReadStream } from 'node:fs'
+import { join, extname } from 'node:path'
+
+import { PORT, PUBLIC_URL, ASSETS_DIR, REQUIRE_AUTH_FOR_READS, META_TOUR_URL } from './config.js'
+import { route, param, parseBody, errorHandler, requestLog, notFound, ApiError } from './http.js'
+import * as cache from './repo/cache.js'
+import { createBundle, getBundle, recordOpen, listBundles, revokeBundle } from './repo/shares.js'
+import { studioRouter } from './routes/studio.js'
+import { rendersRouter } from './routes/renders.js'
+import { adminRouter } from './routes/admin.js'
+import { assetsRouter, assetFileRouter } from './routes/assets.js'
+import { authRouter } from './routes/auth.js'
+import { shareInputSchema } from './share/sections.js'
+import { attachUser, requireAuth } from './auth/middleware.js'
+import { countUsers } from './auth/users.js'
+import { rateLimit } from './auth/rateLimit.js'
+import { purgeExpiredSessions } from './auth/sessions.js'
+
+import { withCache as pdfCache, pruneStale } from './pdf/cache.js'
+
+import { renderSharePdf } from './pdf/generate.js'
+import { renderLandingPage } from './pages/landing.js'
+import { attachRenders, renderSectionProblem } from './share/renders.js'
+import { documentKey } from './assets/documents.js'
+import { storage, verifyStorage } from './storage/index.js'
+
+const app = express()
+app.use(cors())
+app.use(express.json({ limit: '2mb' }))
+app.use(requestLog)
+
+/* Resolves a bearer token into req.user when one is present. Never rejects —
+   individual routes decide what they require. */
+app.use(attachUser)
+
+/*
+  Catalogue reads are brochure material, not secrets, and the iPad app has no
+  login screen yet — so they are open by default and close with one environment
+  variable (see config.ts). Writes and admin endpoints are always protected.
+*/
+const readGuard = REQUIRE_AUTH_FOR_READS ? [requireAuth] : []
+
+/* ------------------------------------------------ accounts */
+
+app.use('/api/auth', authRouter)
+
+/* ------------------------------------------------ catalogue: one source of truth */
+
+/*
+  App-level settings the client needs before it can draw anything. Kept apart
+  from the catalogue payload because it is configuration rather than content —
+  it changes when an operator edits .env, not when someone edits a product.
+*/
+app.get('/api/config', route((_req, res) => {
+  res.json({ metaTourUrl: META_TOUR_URL })
+}))
+
+/* Everything the iPad needs to run offline, in one payload. */
+app.get('/api/catalogue', ...readGuard, route((_req, res) => {
+  res.json(cache.catalogueSnapshot())
+}))
+
+app.get('/api/products/:id', ...readGuard, route((req, res) => {
+  const p = cache.getProduct(param(req, 'id'))
+  if (!p) throw notFound('Product not found')
+  res.json({
+    ...p,
+    collection: cache.getCollection(p.collectionId) ?? null,
+    catalogues: cache.cataloguesForProduct(p.id),
+    videos: cache.videosForProduct(p.id),
+  })
+}))
+
+/* ------------------------------------------------ admin: maintaining the catalogue */
+
+/* Every route inside is admin-only; see routes/admin.ts. */
+app.use('/api/admin', adminRouter)
+
+/* Uploading and managing real photography (admin-only inside). */
+app.use('/api/assets', assetsRouter)
+
+/*
+  Serving asset bytes is PUBLIC: product photography reaches the client's own
+  phone through a share page, so a session requirement here would break the
+  closing ritual exactly as it would on the share page itself.
+*/
+app.use('/assets', assetFileRouter)
+
+/* ------------------------------------------------ the owner's work */
+
+/*
+  Designs and favourites — see routes/studio.ts.
+  All of it is the showroom's own work, so all of it requires an account; the
+  router applies requireAuth to its OWN routes internally.
+
+  Note it is mounted without middleware here on purpose. `app.use('/api', mw,
+  router)` would run `mw` for every later /api route too, which quietly put
+  health checks, catalogue PDFs and video streaming behind a login.
+*/
+app.use('/api', studioRouter)
+
+/* TT Moodboards: AI mockups from a board, and Rendered Mockups. The router
+   applies requireAuth to its own routes, like studioRouter. */
+app.use('/api', rendersRouter)
+
+/* ------------------------------------------------ iShelf: catalogue PDFs and video */
+
+/* Brochures are generated from catalogue data, so they cannot drift from it. */
+app.get('/api/catalogues/:id/file', ...readGuard, route(async (req, res) => {
+  const cat = cache.getCatalogue(param(req, 'id'))
+  if (!cat) throw notFound('Catalogue not found')
+
+  /*
+    A REAL BROCHURE WINS.
+
+    When a PDF has been uploaded for this catalogue, those bytes are what the
+    owner meant to show — the generated version is a stand-in for a brochure
+    that does not exist yet, not a preferred rendering. Without this the upload
+    would be stored, recorded, attached, and never once served.
+  */
+  if (cat.fileKey) {
+    const key = documentKey(cat.fileKey, 'application/pdf')
+
+    /* On a bucket behind a CDN, get out of the way: the redirect is what
+       collects R2's free egress instead of paying for this process to relay
+       every byte of every brochure. */
+    const direct = storage.publicUrl(key)
+    if (direct) {
+      res.redirect(302, direct)
+      return
+    }
+
+    const bytes = await storage.get(key)
+    if (bytes) {
+      res.type('application/pdf')
+         .set('Content-Disposition', `inline; filename="${slug(cat.title)}.pdf"`)
+         .set('Cache-Control', 'public, max-age=31536000, immutable')
+         .send(bytes)
+      return
+    }
+    /* Attached but the bytes are gone: fall through and generate, so the owner
+       gets a brochure rather than a 404 in front of a client. */
+  }
+
+  /*
+    The cover carries a date, so it is stamped to the DAY rather than the
+    instant. A timestamp would differ on every request and no two renders would
+    ever share a cache key — the brochure would be redrawn for every tap.
+  */
+  const day = new Date().toISOString().slice(0, 10)
+
+  const { body, hit } = await pdfCache(
+    { kind: 'brochure', id: cat.id, day },
+    () => renderSharePdf({
+      title: cat.title,
+      subtitle: cat.kind === 'collection' ? 'Collection catalogue' : 'Full product range',
+      sections: [{ kind: 'catalogue', catalogueId: cat.id }],
+      createdAt: `${day}T00:00:00.000Z`,
+      clientName: '', projectName: '',
+    }, `${PUBLIC_URL}/api/catalogues/${cat.id}/file`),
+  )
+
+  res.type('application/pdf')
+     .set('Content-Disposition', `inline; filename="${slug(cat.title)}.pdf"`)
+     .set('X-Cache', hit ? 'hit' : 'miss')
+     .send(body)
+}))
+
+/*
+  Video files live under assets/videos. Range requests are honoured so the
+  in-app player can seek. A missing file returns 404 and the player shows a
+  clearly-marked "asset pending" state rather than a broken control (spec §29).
+*/
+app.get('/api/videos/:id/file', ...readGuard, route(async (req, res) => {
+  const v = cache.getVideo(param(req, 'id'))
+  if (!v) throw notFound('Video not found')
+
+  /*
+    An UPLOADED video lives in the storage adapter under a generated key, not
+    on disk under assets/videos. The two are told apart by shape: an uploaded
+    key always begins "video/", a seeded placeholder is a bare filename such as
+    "terra.mp4". Without this branch an uploaded file resolves to
+    assets/videos/video/2026-08/… — a path that cannot exist — and every
+    upload reads as "asset pending" forever.
+
+    Served whole rather than by range: the adapter's contract is get-the-object,
+    and a bucket driver will hand this off to a CDN that does ranges properly.
+    Local disk below keeps range support, which is what the seeded files use.
+  */
+  if (v.file?.startsWith('video/')) {
+    const mime = v.file.endsWith('.webm') ? 'video/webm' : 'video/mp4'
+    const key = documentKey(v.file, mime)
+
+    /*
+      REDIRECT WHEN THERE IS A CDN. This is the single most valuable line for a
+      video: the CDN serves the bytes, honours range requests so the player can
+      seek, and costs nothing in egress — while this process stays out of a
+      transfer it has no reason to be in.
+    */
+    const direct = storage.publicUrl(key)
+    if (direct) {
+      res.redirect(302, direct)
+      return
+    }
+
+    /*
+      No CDN: stream rather than buffer. storage.get() would pull an entire
+      300MB film into memory for every concurrent viewer, which is how one
+      showroom video becomes an out-of-memory crash.
+    */
+    if (storage.getStream) {
+      const stream = await storage.getStream(key)
+      if (!stream) throw notFound('asset pending')
+      const meta = await storage.head(key)
+      res.writeHead(200, {
+        ...(meta ? { 'Content-Length': meta.bytes } : {}),
+        'Content-Type': mime,
+        'Accept-Ranges': 'none',
+        'Cache-Control': 'public, max-age=31536000, immutable',
+      })
+      stream.pipe(res)
+      return
+    }
+
+    const bytes = await storage.get(key)
+    if (!bytes) throw notFound('asset pending')
+    res.writeHead(200, {
+      'Content-Length': bytes.length,
+      'Content-Type': mime,
+      'Accept-Ranges': 'none',
+      'Cache-Control': 'public, max-age=31536000, immutable',
+    })
+    res.end(bytes)
+    return
+  }
+
+  const path = join(ASSETS_DIR, 'videos', v.file)
+  if (!existsSync(path)) throw notFound('asset pending')
+
+  const size = statSync(path).size
+  const range = req.headers.range
+  const type = extname(path) === '.webm' ? 'video/webm' : 'video/mp4'
+
+  if (range) {
+    const parsed = parseRange(range, size)
+    if (!parsed) {
+      res.status(416).set('Content-Range', `bytes */${size}`).end()
+      return
+    }
+    const { start, end } = parsed
+    res.writeHead(206, {
+      'Content-Range': `bytes ${start}-${end}/${size}`,
+      'Accept-Ranges': 'bytes',
+      'Content-Length': end - start + 1,
+      'Content-Type': type,
+    })
+    createReadStream(path, { start, end }).pipe(res)
+    return
+  }
+  res.writeHead(200, { 'Content-Length': size, 'Content-Type': type })
+  createReadStream(path).pipe(res)
+}))
+
+/* ------------------------------------------------ share: bundle → QR → page → PDF */
+
+/*
+  Step 4 of the diagram: freeze the selection and mint the QR.
+
+  Requires an account — a share link is published content carrying the company's
+  branding, so it must not be mintable by anyone who can reach the API. Sections
+  are validated per-kind here so a malformed one fails now, with a usable
+  message, rather than at PDF time in front of the client.
+*/
+app.post('/api/share', requireAuth, route(async (req, res) => {
+  const input = parseBody(shareInputSchema, req.body)
+  const renderProblem = await renderSectionProblem(input.sections)
+  if (renderProblem) throw new ApiError(400, renderProblem)
+
+  /* A runaway client must not be able to fill the database with share links. */
+  const quota = rateLimit(`share:${req.user!.id}`, 120, 60 * 60_000)
+  if (!quota.allowed) {
+    res.set('Retry-After', String(quota.retryAfterSeconds))
+    throw new ApiError(429, 'Too many shares created in the last hour.')
+  }
+
+  const bundle = await createBundle(input)
+  const url = `${PUBLIC_URL}/s/${bundle.id}`
+  const qr = await QRCode.toDataURL(url, {
+    margin: 1, width: 900, errorCorrectionLevel: 'M',
+    color: { dark: '#17130f', light: '#ffffff' },
+  })
+  res.json({ id: bundle.id, url, qr, createdAt: bundle.createdAt })
+}))
+
+/*
+  Steps 6 and 7 are PUBLIC and must stay that way. The client scans a QR with
+  their own phone; meeting a login screen there would break the closing ritual
+  the whole app builds toward (spec §11). The link's secrecy is its 8-character
+  random id, plus optional expiry and revocation.
+*/
+
+/* Step 6: the page that opens on the client's phone. */
+app.get('/s/:id', route(async (req, res) => {
+  const bundle = await getBundle(param(req, 'id'))
+  if (!bundle) {
+    res.status(404).type('html').send(expiredPage())
+    return
+  }
+  recordOpen(bundle.id)
+  await attachRenders(bundle.sections as never[], { withImages: false })
+  res.type('html').send(renderLandingPage(bundle, {
+    pdfUrl: `${PUBLIC_URL}/s/${bundle.id}/pdf`,
+    shareUrl: `${PUBLIC_URL}/s/${bundle.id}`,
+  }))
+}))
+
+/* Step 7: the download. */
+app.get('/s/:id/pdf', route(async (req, res) => {
+  const bundle = await getBundle(param(req, 'id'))
+  if (!bundle) throw notFound('This link is no longer available')
+
+  const { body, hit, key } = await pdfCache(
+    {
+      kind: 'share', id: bundle.id, title: bundle.title, subtitle: bundle.subtitle,
+      clientName: bundle.clientName, projectName: bundle.projectName,
+      createdAt: bundle.createdAt, sections: bundle.sections,
+    },
+    async () => {
+      await attachRenders(bundle.sections as never[], { withImages: true })
+      return renderSharePdf(bundle, `${PUBLIC_URL}/s/${bundle.id}`)
+    },
+  )
+
+  /*
+    The cache key already encodes the catalogue fingerprint, so it doubles as a
+    correct ETag: a client re-opening their link on a phone re-downloads only
+    when the document has genuinely changed.
+  */
+  const etag = `"${key.split('/').pop()?.replace('.pdf', '')}"`
+  if (req.headers['if-none-match'] === etag) {
+    res.status(304).end()
+    return
+  }
+
+  res.type('application/pdf')
+     .set('Content-Disposition', `attachment; filename="${slug(bundle.title)}.pdf"`)
+     .set('ETag', etag)
+     .set('X-Cache', hit ? 'hit' : 'miss')
+     .send(body)
+}))
+
+/* Owner-facing: what has been sent out, and did the client open it? */
+app.get('/api/shares', requireAuth, route(async (_req, res) => {
+  res.json(await listBundles())
+}))
+
+app.post('/api/shares/:id/revoke', requireAuth, route(async (req, res) => {
+  const ok = await revokeBundle(param(req, 'id'))
+  if (!ok) throw notFound('Share not found')
+  res.json({ revoked: true })
+}))
+
+/* ------------------------------------------------ health */
+
+app.get('/api/health', route(async (_req, res) => {
+  const snap = cache.catalogueSnapshot()
+  const accounts = await countUsers()
+  res.json({
+    ok: true,
+    publicUrl: PUBLIC_URL,
+    auth: {
+      accounts,
+      readsRequireAuth: REQUIRE_AUTH_FOR_READS,
+      /* Surfaced rather than buried: with no accounts, nobody can sign in, so
+         no one can create a share or edit anything. */
+      needsSetup: accounts === 0,
+    },
+    catalogue: {
+      products: snap.products.length,
+      collections: snap.collections.length,
+      rooms: snap.rooms.length,
+    },
+  })
+}))
+
+app.use(() => { throw notFound('No such endpoint') })
+app.use(errorHandler)
+
+/* ------------------------------------------------ boot */
+
+/*
+  The catalogue cache is warmed before the port opens, so the first request of
+  the day is as fast as the thousandth and never races an empty snapshot.
+*/
+await cache.warm()
+
+/* Report a broken bucket at boot, not on the first upload. */
+await verifyStorage()
+
+/*
+  Sessions that expired a week ago are of no use to anyone.
+
+  Repeated daily, not only at boot: a showroom server is started once and left
+  running for months, so a boot-only sweep would let dead rows accumulate for
+  the whole of that time. unref() keeps the timer from holding the process
+  open when the server is asked to shut down.
+*/
+const DAILY = 24 * 60 * 60 * 1000
+const sweep = () => void purgeExpiredSessions()
+  .catch(() => { /* housekeeping is best-effort */ })
+sweep()
+setInterval(sweep, DAILY).unref()
+
+/* Cached PDFs from older catalogue versions are already unreachable — their
+   keys can never be regenerated — so this only reclaims disk. */
+void pruneStale()
+  .then((n) => { if (n > 0) console.log(`  pdf cache : cleared ${n} stale version(s)`) })
+  .catch(() => { /* housekeeping is best-effort */ })
+
+/*
+  Exported so tests can drive the real routing table — the same middleware
+  order, the same guards, the same error handler — instead of a stand-in that
+  would drift from it. Everything above has already run by this point, so an
+  importer gets a fully warmed app.
+*/
+export { app }
+
+/*
+  Under test the port stays shut. Binding 4000 would collide with a dev server
+  the owner already has running, and supertest gives each test an ephemeral
+  port of its own anyway.
+*/
+if (process.env.NODE_ENV === 'test') {
+  console.log('[test] listener suppressed')
+} else {
+
+app.listen(PORT, '0.0.0.0', async () => {
+  const snap = cache.catalogueSnapshot()
+  console.log(`HYBRID backend on ${PUBLIC_URL}`)
+  console.log(`  catalogue : ${snap.products.length} products · ${snap.collections.length} collections`)
+  console.log(`  shelf     : ${snap.catalogues.length} catalogues · ${snap.videos.length} videos`)
+  console.log(`  studio    : ${snap.rooms.length} rooms · ${snap.moodboards.length} boards`)
+
+  const accounts = await countUsers().catch(() => 0)
+  if (accounts === 0) {
+    console.log('')
+    console.log('  NO ACCOUNTS YET — nobody can sign in, so nothing can be created or edited.')
+    console.log('  Create the first administrator:')
+    console.log('    npm run auth:create-admin -- you@example.com')
+  } else {
+    console.log(`  accounts  : ${accounts} · reads ${REQUIRE_AUTH_FOR_READS ? 'require sign-in' : 'are open'}`)
+  }
+
+  /*
+    Whether an invitation will actually reach anyone.
+
+    The console driver is a legitimate way to run — but it is silent about it,
+    and an admin who clicks "invite" and hears nothing back from the recipient
+    has no way to tell which half failed. Stated on every boot, like storage.
+  */
+  console.log(
+    mailer.name === 'console'
+      ? '  email     : NOT SENT — links are logged for an admin to relay by hand'
+      : `  email     : ${mailer.name} · from ${process.env.MAIL_FROM}`,
+  )
+
+  /* How someone new gets in, stated on every boot. */
+  console.log('  sign-up   : requests wait for an admin to approve them (Admin → Users)')
+})
+
+}
+
+/* ------------------------------------------------ helpers */
+
+const slug = (s: string) =>
+  String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'hybrid'
+
+/*
+  Parses a single byte range (RFC 7233). Returns null when unsatisfiable, so the
+  caller can answer 416.
+
+  The suffix form — "bytes=-500", meaning the LAST 500 bytes — matters here and
+  is easy to get wrong: iOS media players use it to fetch the moov atom at the
+  end of an MP4 before they will play anything. Treating it as "0 to 500" hands
+  back the wrong bytes and the video never starts.
+*/
+function parseRange(header: string, size: number): { start: number; end: number } | null {
+  const match = /^bytes=(\d*)-(\d*)$/.exec(header.trim())
+  if (!match) return null
+  const [, rawStart = '', rawEnd = ''] = match
+
+  let start: number
+  let end: number
+
+  if (rawStart === '') {
+    if (rawEnd === '') return null           // "bytes=-" is meaningless
+    const suffixLength = Number.parseInt(rawEnd, 10)
+    if (suffixLength <= 0) return null
+    start = Math.max(0, size - suffixLength) // last N bytes
+    end = size - 1
+  } else {
+    start = Number.parseInt(rawStart, 10)
+    end = rawEnd === '' ? size - 1 : Number.parseInt(rawEnd, 10)
+  }
+
+  if (!Number.isFinite(start) || !Number.isFinite(end)) return null
+  if (start >= size || start < 0 || end < start) return null
+  return { start, end: Math.min(end, size - 1) }
+}
+
+function expiredPage() {
+  return `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
+  <div style="font-family:-apple-system,system-ui,sans-serif;background:#f4f1ec;color:#17130f;min-height:100vh;display:grid;place-items:center;text-align:center;padding:24px">
+    <div><div style="font-size:12px;font-weight:700;letter-spacing:.28em">H Y B R I D</div>
+    <h1 style="margin-top:18px;font-size:22px">This link is no longer available</h1>
+    <p style="color:#6d655c;margin-top:10px;font-size:15px">Ask for a new QR code in the showroom.</p></div>
+  </div>`
+}
+

@@ -1,0 +1,22 @@
+- generic [ref=f3e16]:
+  - generic [ref=f3e18]:
+    - strong [ref=f3e19]: No rendered mockups yet
+    - generic [ref=f3e20]: Make a board in Free Style or Try IVA Custom, create a mockup, and approve it — it lands here.
+    - button "Open Free Style" [ref=f3e21] [cursor=pointer]
+  - generic:
+    - button "Back to TT Moodboards" [ref=f3e22] [cursor=pointer]
+    - generic [ref=f3e25]: "0"
+    - textbox "Search rendered mockups" [ref=f3e30]:
+      - /placeholder: Search rendered mockups…
+    - group "Which mockups" [ref=f3e31]:
+      - button "All" [pressed] [ref=f3e32] [cursor=pointer]
+      - button "Free Style" [ref=f3e33] [cursor=pointer]
+      - button "Try IVA Custom" [ref=f3e34] [cursor=pointer]
+  - navigation "Studios" [ref=f3e35]:
+    - button "Home" [ref=f3e36] [cursor=pointer]
+    - button "Product Portfolio" [ref=f3e42] [cursor=pointer]
+    - button "iCollection" [ref=f3e49] [cursor=pointer]
+    - button "TTMockup" [ref=f3e55] [cursor=pointer]
+    - button "iShelf" [ref=f3e61] [cursor=pointer]
+    - button "TT Moodboards" [ref=f3e66] [cursor=pointer]
+    - button "iMeta" [ref=f3e73] [cursor=pointer]

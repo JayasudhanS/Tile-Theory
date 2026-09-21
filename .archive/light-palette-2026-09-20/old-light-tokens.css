@@ -1,0 +1,82 @@
+/*
+  LIGHT MODE — the owner's palette for daylight showrooms.
+
+    Pure Alabaster  #F9F8F6  the canvas (90% of the screen): a soft cream-ivory
+                             instead of blinding white, easier on an iPad
+    Studio White    #FFFFFF  cards, filters, sidebars — a step above the canvas
+    Terracotta Clay #D97452  THE accent: active states, selected filters,
+                             primary buttons
+    Sage Leaf       #7A8F75  positive states: In stock, AI ready, "Wanna try AI?"
+    Soft Charcoal   #2B2D2F  text and borders — never pure black
+    Linen Gray      #8C8E90  muted meta text and unavailable options
+
+  Only the tokens change. Every screen that draws with tokens follows at once;
+  photographs keep their dark glass overlays, because those sit on pictures,
+  not on the canvas.
+
+  Tones between the six (hover, sunken wells, hairlines) are the same six
+  mixed by opacity — no new hues.
+*/
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --ground: #F9F8F6;
+  --ground-raised: #FFFFFF;
+  --ground-surface: #FFFFFF;
+  --ground-sunken: #F2F0EC;
+  --ground-second: #F4F2EF;
+  --ground-tint: #F4F2EF;
+  --ground-hover: #F1EEEA;
+  --ground-green: #FFFFFF;
+
+  --ink: #2B2D2F;
+  --ink-body: #2B2D2F;
+  /* Charcoal at 75% — secondary text that still reads at arm's length. */
+  --ink-soft: #5F6164;
+  --ink-faint: #8C8E90;
+
+  /* Edges in Soft Charcoal, the palette's border colour: every card, pill and
+     panel outlined dark and clear against Alabaster. Row dividers inside a
+     table or a list use --line-divider, a step lighter, so a list does not
+     turn into a spreadsheet. */
+  --line: #3A3C3F;
+  --line-soft: rgba(43, 45, 47, .24);
+  --line-strong: #2B2D2F;
+  --line-divider: rgba(43, 45, 47, .30);
+  --line-gold: rgba(217, 116, 82, .38);
+  --line-plain: rgba(43, 45, 47, .30);
+  --fill-faint: #FFFFFF;
+  --fill-hover: rgba(43, 45, 47, .05);
+
+  --accent: #D97452;
+  --accent-deep: #C2603F;
+  --accent-soft: #E89B80;
+  --accent-bright: #E3805E;
+  --accent-ink: #FFFFFF;
+  --accent-wash: rgba(217, 116, 82, .10);
+  --accent-glow: rgba(217, 116, 82, .24);
+  --soft-gold: #E89B80;
+  --charcoal: #2B2D2F;
+
+  --sage: #7A8F75;
+  --sage-deep: #647A5F;
+  --positive: #7A8F75;
+  --positive-wash: rgba(122, 143, 117, .14);
+  --caution: #B7862A;
+  --caution-wash: rgba(183, 134, 42, .12);
+  --negative: #B5473A;
+  --negative-wash: rgba(181, 71, 58, .10);
+  --alert: #B5473A;
+  --alert-wash: rgba(181, 71, 58, .10);
+
+  --grad-primary: linear-gradient(155deg, #FFFFFF 0%, #F9F8F6 100%);
+  --grad-gold: linear-gradient(135deg, #E3805E 0%, #D97452 55%, #C8653F 100%);
+  --grad-surface: linear-gradient(160deg, #FFFFFF 0%, #FBFAF8 100%);
+
+  --shadow-xs: 0 1px 2px rgba(43, 45, 47, .08);
+  --shadow-card: 0 1px 3px rgba(43, 45, 47, .06), 0 8px 24px rgba(43, 45, 47, .06);
+  --shadow-raised: 0 4px 14px rgba(43, 45, 47, .08), 0 18px 44px rgba(43, 45, 47, .08);
+  --shadow-float: 0 10px 30px rgba(43, 45, 47, .12), 0 30px 70px rgba(43, 45, 47, .10);
+  --shadow-panel: -12px 0 40px rgba(43, 45, 47, .10);
+  --shadow-gold: 0 0 0 1px rgba(217, 116, 82, .35), 0 8px 24px rgba(217, 116, 82, .16);
+}

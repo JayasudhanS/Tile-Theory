@@ -1,0 +1,860 @@
+/*
+  TTMOCKUP — one mockup per screen, scrolled sideways.
+
+  The picture fills the screen; everything else floats on it in its own layer.
+  Rewritten when the thumbnail deck went: the old sheet had grown one override
+  per deck adjustment, and a layout without a deck needed none of them.
+
+  THE BANDS
+    top    — the glass bar (back, position, search, Picture | 360°, filter, you)
+    foot   — the title bottom left, Details bottom right, the position pills
+             and arrows centred beneath them
+*/
+
+.mkg {
+  --bar-band: 100px;
+  /* Where the title and Details sit, measured from the bottom edge. */
+  --foot: 78px;
+  --gold: #E8B94A;
+  --gold-hi: #F6D27A;
+  --gold-ink: #1C1406;
+  --glass: rgba(28, 24, 20, .55);
+  --glass-hi: rgba(40, 35, 29, .74);
+  --glass-line: rgba(255, 255, 255, .12);
+  --paper: #F0EDE8;
+
+  position: relative;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background: #14110E;
+}
+
+/* ------------------------------------------------------------- the stage */
+
+/* The pictures and nothing else — every control sits above in its own layer. */
+.mkg__stage { position: absolute; inset: 0; z-index: 0; overflow: hidden; }
+
+.mkg__track {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.mkg__track::-webkit-scrollbar { display: none; }
+/* In 360° a drag turns the room, so the page must not scroll under it. */
+.mkg__track.is-locked { overflow-x: hidden; scroll-snap-type: none; }
+
+.mkg__slide {
+  position: relative;
+  flex: 0 0 100%;
+  height: 100%;
+  overflow: hidden;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  background: #14110E;
+}
+
+.mkpic { position: absolute; inset: 0; overflow: hidden; background: #14110E; }
+/* What the picture is seen THROUGH. On the dark stage it is the whole screen;
+   in light mode it shrinks to the opening in the oak frame, and clips the
+   blurred fill an upright picture sits on. */
+.mkpic__window { position: absolute; inset: 0; overflow: hidden; }
+/* The frame is a daylight fitting — see the light-mode section at the foot. */
+.mkpic__frame { display: none; }
+.mkpic__img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+/* An upright picture is shown whole, over a blurred copy of itself, so the
+   frame reads as one image rather than a picture pasted onto black bars. */
+.mkpic.is-upright .mkpic__img { position: relative; object-fit: contain; }
+.mkpic__fill {
+  position: absolute;
+  inset: -40px;
+  width: calc(100% + 80px);
+  height: calc(100% + 80px);
+  object-fit: cover;
+  filter: blur(34px) brightness(.46) saturate(1.15);
+}
+
+/*
+  Two gradients, not a wash: the top buys the glass bar its contrast, the foot
+  carries the title. The middle of the picture — the part worth looking at —
+  is left alone. Lighter at the foot than before, now nothing sits there but
+  the title.
+*/
+.mkg__veil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(14, 11, 9, .6) 0%, rgba(14, 11, 9, .08) 16%, transparent 28%),
+    linear-gradient(0deg, rgba(12, 10, 8, .86) 0%, rgba(12, 10, 8, .42) 20%, transparent 40%);
+}
+
+.mkg__loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #14110E;
+  color: rgba(240, 237, 232, .7);
+  font-size: 14px;
+}
+
+.mkg__zero {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  text-align: center;
+  color: rgba(246, 242, 235, .7);
+}
+.mkg__zero strong { font-size: 19px; color: #F5F2ED; }
+.mkg__zero span { max-width: 380px; font-size: 14px; line-height: 1.55; }
+.mkg__zero button {
+  min-height: 48px;
+  padding: 0 26px;
+  border-radius: 24px;
+  border: 1px solid rgba(232, 185, 74, .6);
+  background: transparent;
+  color: var(--gold);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+/* --------------------------------------------------------------- top bar */
+
+.mkg__top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: max(20px, env(safe-area-inset-top)) 24px 16px;
+  pointer-events: none;
+}
+.mkg__top > * { pointer-events: auto; }
+
+/* Every floating control carries its own ground — what is behind it is a
+   picture nobody controls. */
+.mkg__btn {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 26px;
+  border: 1px solid var(--glass-line);
+  background: var(--glass);
+  color: var(--paper);
+  cursor: pointer;
+  backdrop-filter: blur(18px) saturate(140%);
+  transition: background .22s ease, border-color .22s ease, color .22s ease;
+}
+.mkg__btn svg { width: 21px; height: 21px; }
+.mkg__btn:hover { background: var(--glass-hi); border-color: rgba(255, 255, 255, .22); }
+.mkg__btn.is-on { background: rgba(232, 185, 74, .18); border-color: rgba(232, 185, 74, .6); color: var(--gold); }
+.mkg__btn.is-set:not(.is-on) { border-color: rgba(232, 185, 74, .45); }
+
+.mkg__count {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  height: 52px;
+  padding: 0 20px;
+  border-radius: 26px;
+  border: 1px solid var(--glass-line);
+  background: var(--glass);
+  color: var(--paper);
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  backdrop-filter: blur(18px) saturate(140%);
+}
+.mkg__count svg { width: 19px; height: 19px; opacity: .7; }
+
+.mkg__search {
+  flex: 1 1 auto;
+  max-width: 520px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  height: 52px;
+  padding: 0 10px 0 20px;
+  border-radius: 26px;
+  border: 1px solid var(--glass-line);
+  background: var(--glass);
+  backdrop-filter: blur(18px) saturate(140%);
+  transition: border-color .22s ease;
+}
+.mkg__search:focus-within { border-color: rgba(232, 185, 74, .5); }
+.mkg__search svg { flex: none; width: 19px; height: 19px; color: rgba(240, 237, 232, .55); }
+.mkg__search input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  background: none;
+  color: #F5F2ED;
+  font-size: 15px;
+  outline: none;
+}
+.mkg__search input::placeholder { color: rgba(240, 237, 232, .48); }
+.mkg__search > button {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .1);
+  color: var(--paper);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* Picture | 360° — only for a mockup that has a panorama. */
+.mkg__view {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 52px;
+  padding: 5px;
+  border-radius: 26px;
+  border: 1px solid var(--glass-line);
+  background: var(--glass);
+  backdrop-filter: blur(18px) saturate(140%);
+}
+.mkg__view button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 100%;
+  padding: 0 16px;
+  border: none;
+  border-radius: 21px;
+  background: none;
+  color: rgba(240, 237, 232, .72);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .22s ease, color .22s ease;
+}
+.mkg__view button svg { width: 18px; height: 18px; }
+.mkg__view button:hover:not(.is-on) { color: var(--paper); }
+.mkg__view button.is-on { background: rgba(232, 185, 74, .2); color: var(--gold); }
+
+
+/* ------------------------------------------------------ the title, left */
+
+.mkg__title {
+  position: absolute;
+  left: 40px;
+  bottom: var(--foot);
+  z-index: 11;
+  max-width: min(52%, 620px);
+  pointer-events: none;
+  animation: mkgTitle .45s cubic-bezier(.22, .61, .36, 1) both .05s;
+}
+@keyframes mkgTitle {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: none; }
+}
+.mkg__rule {
+  display: block;
+  width: 46px;
+  height: 2px;
+  margin-bottom: 18px;
+  background: var(--gold);
+}
+.mkg__title h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(34px, 4.2vw, 56px);
+  font-weight: 400;
+  line-height: 1.04;
+  letter-spacing: -.01em;
+  color: #FBF8F3;
+  text-shadow: 0 2px 30px rgba(0, 0, 0, .55);
+}
+.mkg__title p {
+  margin: 12px 0 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: .19em;
+  text-transform: uppercase;
+  color: rgba(246, 242, 235, .72);
+}
+
+/* ----------------------------------------------------- Details, right */
+
+/*
+  The one filled control on the screen: gold on the picture, dark ink on the
+  gold. It sits on the title's line so the name and "tell me about it" read as
+  one row. Hover lifts it into a lighter gold; open, it steps back to a gold
+  outline and hands the fill to More details inside the card.
+*/
+.mkg__details {
+  position: absolute;
+  right: 32px;
+  bottom: var(--foot);
+  z-index: 13;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 54px;
+  padding: 0 26px 0 20px;
+  border-radius: 27px;
+  border: 1px solid transparent;
+  background: linear-gradient(180deg, #F2C866 0%, var(--gold) 100%);
+  color: var(--gold-ink);
+  font: inherit;
+  font-size: 15.5px;
+  font-weight: 700;
+  letter-spacing: .01em;
+  cursor: pointer;
+  box-shadow: 0 12px 30px rgba(232, 185, 74, .28), 0 2px 6px rgba(0, 0, 0, .3);
+  transition: background .2s ease, box-shadow .2s ease, transform .16s ease, color .2s ease, border-color .2s ease;
+}
+.mkg__details svg { width: 21px; height: 21px; }
+.mkg__details:hover {
+  background: linear-gradient(180deg, #FFE3A1 0%, var(--gold-hi) 100%);
+  box-shadow: 0 16px 40px rgba(246, 210, 122, .42), 0 2px 6px rgba(0, 0, 0, .3);
+  transform: translateY(-2px);
+}
+.mkg__details:active { transform: translateY(0) scale(.97); }
+.mkg__details:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 4px; }
+
+.mkg__details.is-open {
+  background: rgba(20, 16, 12, .72);
+  border-color: rgba(232, 185, 74, .7);
+  color: var(--gold);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .4);
+  backdrop-filter: blur(18px);
+}
+.mkg__details.is-open:hover {
+  background: rgba(232, 185, 74, .16);
+  border-color: var(--gold-hi);
+  color: var(--gold-hi);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .4);
+}
+
+/* ------------------------------------------------------- the Details card */
+
+/* Grows out of the corner its button is in, so it reads as the button's answer. */
+.mkdet {
+  position: absolute;
+  right: 32px;
+  bottom: calc(var(--foot) + 68px);
+  z-index: 13;
+  display: flex;
+  flex-direction: column;
+  width: min(420px, 42vw);
+  max-height: calc(100% - var(--bar-band) - var(--foot) - 88px);
+  border-radius: 22px;
+  border: 1px solid rgba(255, 255, 255, .13);
+  background:
+    linear-gradient(180deg, rgba(232, 185, 74, .07), transparent 34%),
+    rgba(18, 15, 12, .8);
+  color: #F4F1EC;
+  backdrop-filter: blur(24px) saturate(150%);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .06);
+  overflow: hidden;
+  transform-origin: 100% 100%;
+  animation: mkdetIn .32s cubic-bezier(.22, .61, .36, 1) both;
+}
+@keyframes mkdetIn {
+  from { opacity: 0; transform: translateY(10px) scale(.96); }
+  to   { opacity: 1; transform: none; }
+}
+
+.mkdet__scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 22px 24px 18px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.mkdet__cat {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px 5px 8px;
+  border-radius: 999px;
+  background: rgba(232, 185, 74, .12);
+  color: var(--gold);
+  font-size: 13px;
+  font-weight: 600;
+}
+.mkdet__caticon { display: block; width: 26px; height: 20px; }
+.mkdet__caticon svg { width: 100%; height: 100%; display: block; }
+
+.mkdet h2 {
+  margin: 14px 0 0;
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 400;
+  line-height: 1.08;
+  letter-spacing: -.01em;
+  color: #FBF8F3;
+}
+
+.mkdet__text {
+  margin: 12px 0 0;
+  font-size: 15px;
+  line-height: 1.62;
+  color: rgba(246, 242, 235, .84);
+  /* The admin's own line breaks are part of what they wrote. */
+  white-space: pre-line;
+}
+.mkdet__text.is-empty { color: rgba(246, 242, 235, .5); font-style: italic; }
+
+/* ---- the tiles used ---- */
+
+.mkdet__tilesect { margin-top: 18px; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, .09); }
+.mkdet__tilesect h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: rgba(246, 242, 235, .9);
+}
+.mkdet__tilesect h3 em { font-style: normal; font-weight: 600; color: var(--gold); }
+
+.mkdet__tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(82px, 1fr));
+  gap: 12px 10px;
+}
+.mkdet__tile {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.mkdet__tileface {
+  display: block;
+  aspect-ratio: 1;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, .12);
+  overflow: hidden;
+  background: #221d18;
+  transition: border-color .18s ease, transform .18s ease, box-shadow .18s ease;
+}
+.mkdet__tileface > * { width: 100%; height: 100%; display: block; object-fit: cover; }
+.mkdet__tile:hover .mkdet__tileface {
+  border-color: var(--gold);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, .4);
+}
+.mkdet__tile:focus-visible { outline: none; }
+.mkdet__tile:focus-visible .mkdet__tileface { outline: 2px solid var(--gold); outline-offset: 2px; }
+.mkdet__tilename {
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: rgba(246, 242, 235, .82);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.mkdet__pano {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 0 0;
+  font-size: 13px;
+  color: rgba(246, 242, 235, .66);
+}
+.mkdet__pano svg { width: 17px; height: 17px; flex: none; color: var(--gold); }
+
+/* The way into the Portfolio — the card's one filled control. */
+.mkdet__more {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  margin: 0 16px 16px;
+  padding: 12px 18px;
+  border: 0;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #F2C866 0%, var(--gold) 100%);
+  color: var(--gold-ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 10px 24px rgba(232, 185, 74, .22);
+  transition: background .2s ease, box-shadow .2s ease, transform .16s ease;
+}
+.mkdet__more span { font-size: 12px; font-weight: 600; opacity: .72; }
+.mkdet__more:hover {
+  background: linear-gradient(180deg, #FFE3A1 0%, var(--gold-hi) 100%);
+  box-shadow: 0 14px 32px rgba(246, 210, 122, .36);
+  transform: translateY(-1px);
+}
+.mkdet__more:active { transform: scale(.98); }
+.mkdet__more:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 3px; }
+
+/* With the card open, the title gives it the right-hand side. */
+.mkg.is-reading .mkg__title { max-width: calc(100% - 140px - 500px); }
+
+/* ------------------------------------------- the pills and arrows */
+
+.mkg__pager {
+  position: absolute;
+  left: 50%;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transform: translateX(-50%);
+}
+
+.mkg__arrow {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 20px;
+  border: 1px solid var(--glass-line);
+  background: var(--glass);
+  color: var(--paper);
+  cursor: pointer;
+  backdrop-filter: blur(16px);
+  transition: background .2s ease, border-color .2s ease, opacity .2s ease, transform .16s ease;
+}
+.mkg__arrow svg { width: 18px; height: 18px; }
+.mkg__arrow:hover:not(:disabled) { background: var(--glass-hi); border-color: rgba(232, 185, 74, .5); color: var(--gold); }
+.mkg__arrow:active:not(:disabled) { transform: scale(.92); }
+.mkg__arrow:disabled { opacity: .3; cursor: default; }
+
+/* Equal dark pills, the current one gold and wider. A WIDTH rather than a
+   flex-basis: the pager sizes itself to its content, and a basis alone let it
+   collapse every pill to its minimum. They still shrink, rather than
+   overflow, once a long set reaches the max-width. */
+.mkg__pills { display: flex; align-items: center; gap: 4px; max-width: min(420px, 50vw); }
+.mkg__pills button {
+  flex: 0 1 auto;
+  width: 44px;
+  min-width: 10px;
+  box-sizing: content-box;
+  height: 5px;
+  padding: 13px 3px;
+  border: 0;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, .24);
+  background-clip: content-box;
+  cursor: pointer;
+  transition: width .34s cubic-bezier(.22, .61, .36, 1), background-color .34s ease;
+}
+.mkg__pills button:hover { background-color: rgba(255, 255, 255, .42); }
+.mkg__pills button.is-on { width: 56px; background-color: var(--gold); }
+
+/* ------------------------------------------------------------ the filter */
+
+/*
+  THE FILTER FLOATS; IT DOES NOT COVER. No scrim and no sheet: each category
+  carries its own translucent tile, so the picture shows between them and a
+  swipe is never eaten by a layer nobody can see.
+*/
+.mkg__sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 15;
+  padding: 16px 20px max(18px, env(safe-area-inset-bottom));
+  pointer-events: none;
+  transform: translateY(calc(100% + 12px));
+  opacity: 0;
+  transition: transform .3s var(--ease-out), opacity .2s ease;
+}
+.mkg__sheet.is-open { transform: none; opacity: 1; }
+/* The foot makes way while the categories are up. */
+.mkg.is-filtering .mkg__pager,
+.mkg.is-filtering .mkg__details,
+.mkg.is-filtering .mkg__title { opacity: 0; pointer-events: none; }
+
+.mkg__cats {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 4px 4px 2px;
+  pointer-events: auto;
+  scrollbar-width: none;
+}
+.mkg__cats::-webkit-scrollbar { display: none; }
+
+.mkg__cat {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 100px;
+  min-height: 88px;
+  padding: 12px 14px 10px;
+  border-radius: 16px;
+  border: 1px solid var(--glass-line);
+  background: rgba(28, 24, 20, .72);
+  backdrop-filter: blur(16px);
+  color: #E9E5DE;
+  cursor: pointer;
+  transition: border-color .18s ease, color .18s ease, background .18s ease;
+}
+.mkg__cat:hover { border-color: rgba(255, 255, 255, .34); background: rgba(28, 24, 20, .86); }
+.mkg__cat.is-on { background: rgba(232, 185, 74, .92); border-color: rgba(232, 185, 74, .92); color: #17130C; }
+.mkg__caticon { display: block; width: 34px; height: 26px; }
+.mkg__caticon svg { width: 100%; height: 100%; display: block; }
+.mkg__catname { font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.mkg__catn { font-size: 11px; opacity: .7; }
+
+/* ---------------------------------------------------------------- sizes */
+
+@media (max-width: 1100px) {
+  .mkg__title { left: 40px; }
+  .mkg.is-reading .mkg__title { max-width: calc(100% - 120px - 470px); }
+}
+
+@media (max-height: 800px) {
+  .mkg { --bar-band: 96px; --foot: 72px; }
+}
+
+@media (max-width: 820px) {
+  .mkg__search { max-width: none; }
+  .mkg__title { left: 24px; bottom: calc(var(--foot) + 60px); max-width: calc(100% - 48px); }
+  .mkg.is-reading .mkg__title { opacity: 0; }
+  .mkg__details { right: 20px; }
+  .mkdet { right: 16px; left: 16px; width: auto; }
+}
+
+/* Someone who asked for less motion gets the colour and none of the travel. */
+@media (prefers-reduced-motion: reduce) {
+  .mkg__track { scroll-behavior: auto; }
+  .srail__btn.is-on::before { animation: none; }
+  .mkg__title, .mkdet { animation: none; }
+  .mkg__details:hover, .mkdet__more:hover, .mkdet__tile:hover .mkdet__tileface { transform: none; }
+}
+
+/* ------------------------------------------- Rendered Mockups' extras */
+
+/* More details and Share side by side at the foot of the card. */
+.rm__acts { display: flex; gap: 8px; margin: 0 16px 16px; }
+.rm__acts .mkdet__more { margin: 0; }
+.rm__half { flex: 1 1 0; min-width: 0; }
+.rm__share { background: rgba(255, 255, 255, .06); color: #F4F1EC; border: 1px solid rgba(255, 255, 255, .16); box-shadow: none; }
+.rm__share:hover { background: rgba(232, 185, 74, .16); color: var(--gold-hi); border-color: var(--gold); box-shadow: none; }
+.rm__link { border: 0; background: none; padding: 0; color: var(--gold); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.rm__link--danger { color: #E8957E; }
+.rm__danger { border: 0; border-radius: 999px; padding: 6px 14px; background: #B4553C; color: #fff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+
+
+/* ============================================================
+   LIGHT MODE — the mockup is hung, not projected
+   ============================================================
+
+   On the dark stage a mockup fills the screen edge to edge: the room IS the
+   interface. In daylight the same picture on a bright iPad reads as a poster
+   pasted over the app, so here it hangs on the showroom wall in the oak frame
+   from the design sheets, and everything floating over it swaps its smoked
+   glass for warm cream.
+
+   The frame photograph is 2.0734 : 1, and its opening sits 6.53% in from the
+   sides and 11.77% from top and bottom. The picture is laid a shade larger
+   than that — about 1% — so its edges tuck UNDER the wood and no line of wall
+   shows between the two. The opening rounds its own corners: they are cut
+   into the frame transparency, so the picture needs no radius of its own.
+   ============================================================ */
+
+:root[data-theme="light"] .mkg {
+  --gold: var(--accent);
+  --gold-hi: var(--accent-bright);
+  --gold-ink: var(--accent-ink);
+  --glass: rgba(251, 245, 234, .94);
+  --glass-hi: var(--ground-raised);
+  --glass-line: var(--line-strong);
+  --paper: var(--ink);
+}
+
+/* ---- the wall, the frame, the picture ---- */
+
+:root[data-theme="light"] .mkg__slide {
+  container-type: size;
+  display: grid;
+  place-items: center;
+  padding: calc(var(--bar-band) + 8px) 40px calc(var(--foot) + 54px);
+  background: none;
+}
+/* A 360 view is walked into, not looked at: it keeps the whole slide. */
+:root[data-theme="light"] .mkg__track.is-locked .mkg__slide { display: block; }
+
+:root[data-theme="light"] .mkpic {
+  position: relative;
+  inset: auto;
+  width: min(100cqw, 100cqh * 1.9854);
+  aspect-ratio: 1.9854;
+  overflow: visible;
+  background: none;
+  animation: mkpicHang .5s var(--ease-out) both;
+}
+@keyframes mkpicHang {
+  from { opacity: 0; transform: translateY(-10px) scale(.985); }
+  to   { opacity: 1; transform: none; }
+}
+:root[data-theme="light"] .mkpic__window { inset: 11.8% 5.35%; border-radius: 8px; }
+:root[data-theme="light"] .mkpic__frame {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  user-select: none;
+  filter: drop-shadow(0 22px 28px rgba(62, 46, 28, .28));
+}
+
+/* Nothing dark is laid over a daylight wall. */
+:root[data-theme="light"] .mkg__veil { display: none; }
+:root[data-theme="light"] .mkg__loading { background: var(--ground-sunken); color: var(--ink-soft); }
+:root[data-theme="light"] .mkg__zero { color: var(--ink-soft); }
+:root[data-theme="light"] .mkg__zero strong { color: var(--ink); }
+:root[data-theme="light"] .mkg__zero button {
+  border-color: var(--accent);
+  background: var(--ground-raised);
+  color: var(--accent);
+}
+
+/* ---- the floating controls ---- */
+
+:root[data-theme="light"] :is(.mkg__btn, .mkg__count, .mkg__search, .mkg__view, .mkg__arrow) {
+  border-width: 1.5px;
+  backdrop-filter: none;
+  box-shadow: var(--shadow-xs);
+}
+:root[data-theme="light"] .mkg__btn:hover { background: var(--ground-raised); border-color: var(--accent); color: var(--accent); }
+:root[data-theme="light"] .mkg__btn.is-on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+:root[data-theme="light"] .mkg__btn.is-set:not(.is-on) { border-color: var(--accent); }
+:root[data-theme="light"] .mkg__search input { color: var(--ink); }
+:root[data-theme="light"] .mkg__search input::placeholder { color: var(--ink-faint); }
+:root[data-theme="light"] .mkg__search svg { color: var(--ink-soft); }
+:root[data-theme="light"] .mkg__search > button { background: var(--fill-hover); color: var(--ink); }
+:root[data-theme="light"] .mkg__search:focus-within { border-color: var(--accent); }
+:root[data-theme="light"] .mkg__view button { color: var(--ink-soft); }
+:root[data-theme="light"] .mkg__view button:hover:not(.is-on) { color: var(--ink); }
+:root[data-theme="light"] .mkg__view button.is-on { background: var(--accent-wash); color: var(--accent); }
+:root[data-theme="light"] .mkg__arrow:hover:not(:disabled) { background: var(--ground-raised); border-color: var(--accent); color: var(--accent); }
+
+
+/* ---- the title and Details ---- */
+
+:root[data-theme="light"] .mkg__title h1 { color: var(--ink); text-shadow: none; }
+:root[data-theme="light"] .mkg__title p { color: var(--ink-soft); }
+
+:root[data-theme="light"] .mkg__details {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: 0 12px 26px -12px var(--accent-glow), var(--shadow-xs);
+}
+:root[data-theme="light"] .mkg__details:hover {
+  background: var(--accent-deep);
+  border-color: var(--accent-deep);
+  box-shadow: 0 16px 32px -14px var(--accent-glow), var(--shadow-xs);
+}
+:root[data-theme="light"] .mkg__details.is-open {
+  background: var(--ground-raised);
+  border-color: var(--accent);
+  color: var(--accent);
+  backdrop-filter: none;
+  box-shadow: var(--shadow-card);
+}
+:root[data-theme="light"] .mkg__details.is-open:hover { background: var(--accent-wash); color: var(--accent-deep); }
+
+/* ---- the Details card ---- */
+
+:root[data-theme="light"] .mkdet {
+  border: 1.5px solid var(--line-strong);
+  background: var(--ground-raised);
+  color: var(--ink);
+  backdrop-filter: none;
+  box-shadow: var(--shadow-float);
+}
+:root[data-theme="light"] .mkdet h2 { color: var(--ink); }
+:root[data-theme="light"] .mkdet__cat { background: var(--accent-wash); color: var(--accent); }
+:root[data-theme="light"] .mkdet__text { color: var(--ink-body); }
+:root[data-theme="light"] .mkdet__text.is-empty { color: var(--ink-faint); }
+:root[data-theme="light"] .mkdet__tilesect { border-top-color: var(--line-soft); }
+:root[data-theme="light"] .mkdet__tilesect h3 { color: var(--ink); }
+:root[data-theme="light"] .mkdet__tileface { border-color: var(--line-soft); background: var(--ground-sunken); }
+:root[data-theme="light"] .mkdet__tilename { color: var(--ink-soft); }
+:root[data-theme="light"] .mkdet__pano { color: var(--ink-soft); }
+:root[data-theme="light"] .mkdet__more {
+  background: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: 0 10px 22px -12px var(--accent-glow);
+}
+:root[data-theme="light"] .mkdet__more:hover { background: var(--accent-deep); }
+
+/* ---- the pager and the categories ---- */
+
+:root[data-theme="light"] .mkg__pills button { background-color: rgba(46, 39, 32, .24); }
+:root[data-theme="light"] .mkg__pills button:hover { background-color: rgba(46, 39, 32, .42); }
+:root[data-theme="light"] .mkg__pills button.is-on { background-color: var(--accent); }
+
+:root[data-theme="light"] .mkg__cat {
+  border: 1.5px solid var(--line-strong);
+  background: var(--ground-raised);
+  color: var(--ink);
+  backdrop-filter: none;
+  box-shadow: var(--shadow-xs);
+}
+:root[data-theme="light"] .mkg__cat:hover { border-color: var(--accent); background: var(--ground-raised); }
+:root[data-theme="light"] .mkg__cat.is-on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+
+/* ---- Rendered Mockups' own controls ---- */
+
+:root[data-theme="light"] .rm__share { border: 1.5px solid var(--line-strong); background: var(--ground-raised); color: var(--ink); }
+:root[data-theme="light"] .rm__share:hover { background: var(--accent-wash); border-color: var(--accent); color: var(--accent); }
+:root[data-theme="light"] .rm__link { color: var(--accent); }
+:root[data-theme="light"] .rm__link--danger { color: var(--negative); }
+:root[data-theme="light"] .rm__danger { background: var(--negative); color: #FFF8EC; }

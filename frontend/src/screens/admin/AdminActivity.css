@@ -1,0 +1,134 @@
+/* ACTIVITY — a day-by-day list of who did what, and why. */
+
+.act__filters {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.act__select {
+  min-height: var(--touch);
+  padding: 0 14px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line);
+  background: var(--ground-raised);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--t-micro);
+}
+.act__select:focus-visible { outline: none; border-color: var(--accent); }
+.act__clear {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: var(--t-micro);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.act__day { margin-top: 22px; }
+.act__dayname {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0 0 6px;
+  padding: 8px 0;
+  background: var(--ground);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+.act__list { list-style: none; margin: 0; padding: 0; }
+
+.act__more {
+  display: block;
+  margin: 18px auto 8px;
+  min-height: 44px;
+  padding: 0 22px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line-strong);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--t-micro);
+  font-weight: 600;
+  cursor: pointer;
+}
+.act__more:disabled { opacity: .5; }
+
+/* ---- one line ---- */
+.actl {
+  --tone: var(--accent);
+  position: relative;
+  display: grid;
+  grid-template-columns: 56px 14px 1fr;
+  gap: 0 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line-divider);
+}
+.actl--added { --tone: var(--positive); }
+.actl--removed { --tone: var(--negative); }
+
+.actl__time {
+  padding-top: 2px;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-faint);
+  text-align: right;
+}
+.actl__dot {
+  width: 10px;
+  height: 10px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--tone);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--tone) 18%, transparent);
+}
+.actl__body { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.actl__what { margin: 0; font-size: 15px; line-height: 1.45; color: var(--ink-body, var(--ink)); }
+.actl__what b { font-weight: 650; color: var(--ink); }
+.actl__who { color: var(--ink); }
+
+.actl__reason {
+  align-self: flex-start;
+  max-width: 64ch;
+  padding: 6px 12px;
+  border-left: 3px solid var(--tone);
+  border-radius: 0 8px 8px 0;
+  background: var(--ground-raised);
+  font-size: 14px;
+  font-style: italic;
+  line-height: 1.45;
+  color: var(--ink);
+  quotes: '“' '”';
+}
+
+.actl__changes {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 14px;
+  margin: 2px 0 0;
+  font-size: 13px;
+}
+.actl__changes > div { display: contents; }
+.actl__changes dt { color: var(--ink-soft); font-weight: 600; }
+.actl__changes dd { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; min-width: 0; }
+.actl__changes s { color: var(--ink-faint); text-decoration-thickness: 1px; }
+.actl__changes dd > span { color: var(--ink-faint); }
+.actl__changes ins { text-decoration: none; color: var(--ink); font-weight: 600; }
+
+/* In the Overview: the sentence and the reason, no changes. */
+.actl--compact { grid-template-columns: 34px 12px 1fr; padding: 10px 0; }
+.actl--compact .actl__what { font-size: 14px; }
+.actl--compact .actl__reason { font-size: 13px; padding: 4px 10px; }
+.actl--compact .actl__dot { width: 8px; height: 8px; }
+
+@media (max-width: 700px) {
+  .actl { grid-template-columns: 44px 12px 1fr; gap: 0 8px; }
+  .actl__changes { grid-template-columns: 1fr; }
+  .actl__changes dt { margin-top: 4px; }
+}

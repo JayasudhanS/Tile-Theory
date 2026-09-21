@@ -1,0 +1,280 @@
+/*
+  SPIDERGRID — three columns, left to right, each one narrowing the last.
+
+  The reference colours the chosen root purple and the chosen value pink. Those
+  two hues are kept because they are the only thing distinguishing "the root you
+  are exploring" from "the value you picked inside it", and on this screen that
+  distinction is the whole navigation.
+*/
+
+.sg {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--ground);
+}
+
+/* --------------------------------------------------------------- the bar */
+
+.sg__bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px var(--edge);
+}
+.sg__back {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 23px;
+  border: 1px solid var(--line);
+  background: var(--fill-faint);
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+.sg__back svg { width: 20px; height: 20px; }
+.sg__back:hover { background: var(--fill-hover); color: var(--ink); }
+
+.sg__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: .01em;
+  color: var(--ink);
+}
+.sg__brand svg { width: 26px; height: 26px; color: var(--accent); }
+
+.sg__count {
+  margin-left: auto;
+  font-size: 22px;
+  font-weight: 500;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.sg__count em {
+  font-style: normal;
+  font-size: 11px;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+/* ---------------------------------------------------------- the columns */
+
+.sg__cols {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1.35fr);
+  gap: 14px;
+  padding: 0 var(--edge) var(--edge);
+}
+
+.sg__col {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: var(--ground-raised);
+}
+/* A column with nothing to say says so quietly rather than sitting empty. */
+.sg__col.is-idle { background: var(--fill-faint); }
+
+.sg__colhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+.sg__colhead svg { width: 17px; height: 17px; }
+
+.sg__idle,
+.sg__none {
+  margin: auto 0;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--ink-faint);
+  text-align: center;
+}
+
+.sg__list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* ------------------------------------------------------------- controls */
+
+.sg__search {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 46px;
+  padding: 0 15px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--fill-faint);
+}
+.sg__search svg { flex: none; width: 17px; height: 17px; color: var(--ink-faint); }
+.sg__search input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 13.5px;
+  outline: none;
+}
+
+/* The root you are exploring. */
+.sg__root {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--fill-faint);
+  color: var(--ink-soft);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .18s ease, border-color .18s ease, color .18s ease;
+}
+.sg__root em {
+  font-style: normal;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+.sg__root:hover { background: var(--fill-hover); color: var(--ink); }
+.sg__root.is-on {
+  background: rgba(139, 120, 255, .16);
+  border-color: rgba(139, 120, 255, .55);
+  color: #C9BEFF;
+}
+.sg__root.is-on em { color: #C9BEFF; }
+
+/* A value inside that root: its name, its depth, and a way straight out. */
+.sg__val {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  min-height: 48px;
+}
+.sg__valname {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  padding: 0 15px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--fill-faint);
+  color: var(--ink-soft);
+  font-size: 13.5px;
+  text-align: left;
+  cursor: pointer;
+  transition: background .18s ease, border-color .18s ease, color .18s ease;
+}
+.sg__valname em {
+  flex: none;
+  font-style: normal;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+.sg__valname:hover { background: var(--fill-hover); color: var(--ink); }
+.sg__val.is-on .sg__valname {
+  background: rgba(239, 108, 142, .16);
+  border-color: rgba(239, 108, 142, .55);
+  color: #FFC2D3;
+}
+.sg__val.is-on .sg__valname em { color: #FFC2D3; }
+
+.sg__go {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--fill-faint);
+  color: var(--ink-faint);
+  cursor: pointer;
+  transition: background .18s ease, color .18s ease, border-color .18s ease;
+}
+.sg__go svg { width: 17px; height: 17px; }
+.sg__go:hover {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+  color: var(--accent);
+}
+
+/* Which attribute to narrow BY. */
+.sg__branches { flex: none; display: flex; flex-wrap: wrap; gap: 7px; }
+.sg__branch {
+  min-height: 40px;
+  padding: 0 15px;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: background .18s ease, border-color .18s ease, color .18s ease;
+}
+.sg__branch:hover { background: var(--fill-hover); color: var(--ink); }
+.sg__branch.is-on {
+  background: rgba(139, 120, 255, .14);
+  border-color: rgba(139, 120, 255, .5);
+  color: #C9BEFF;
+}
+
+/* The way out, always available once a value is chosen. */
+.sg__open {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 50px;
+  border-radius: 25px;
+  border: 0;
+  background: var(--accent-bright);
+  color: var(--accent-ink);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .18s ease;
+}
+.sg__open svg { width: 17px; height: 17px; }
+.sg__open:hover { background: var(--accent-bright); }
+
+@media (max-width: 900px) {
+  .sg__cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); }
+  .sg__col:last-child { grid-column: 1 / -1; }
+}

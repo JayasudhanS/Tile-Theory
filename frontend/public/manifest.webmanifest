@@ -1,0 +1,13 @@
+{
+  "name": "HYBRID",
+  "short_name": "HYBRID",
+  "description": "Premium iPad showroom presentation system",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#111011",
+  "theme_color": "#111011",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

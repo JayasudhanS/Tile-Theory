@@ -1,0 +1,107 @@
+import { api, apiUpload, getToken, type ApiResult } from './apiClient'
+import { refreshCatalogue, repository } from './repository'
+import { arrange, toItems } from './trayLayout'
+import type { Design, DesignItem, Render, RenderSource, ShareSection } from './types'
+
+/*
+  TT MOODBOARDS — the calls behind Moodboards, Free Style, Try IVA Custom and
+  Rendered Mockups, in one place so the screens stay about layout.
+
+  A BOARD is an ordered list of tiles. Order matters: the first tile is the
+  floor when the AI makes a mockup, the second the walls, the third a feature
+  wall, the rest accents. A saved Moodboard is stored as a design (kind
+  'moodboard') whose items are the tiles laid out in a grid, which is what lets
+  the share PDF and older boards keep working unchanged.
+*/
+
+export const SURFACES = ['Floor', 'Walls', 'Feature wall', 'Accents'] as const
+export const surfaceFor = (i: number) => SURFACES[Math.min(i, SURFACES.length - 1)] ?? 'Accents'
+
+/** The tiles on a design, in board order, once each. */
+export function boardTiles(design: Pick<Design, 'items'>): string[] {
+  const ids: string[] = []
+  for (const item of [...design.items].sort((a, b) => a.z - b.z)) {
+    if (item.kind === 'material' && item.productId && !ids.includes(item.productId)) ids.push(item.productId)
+  }
+  return ids
+}
+
+/*
+  A board's tiles as design items, in the standard tray arrangement — for a
+  board that has no layout of its own yet. Fractions of the tray's floor, as
+  the PDF expects.
+*/
+export function itemsFor(productIds: string[]): DesignItem[] {
+  return toItems(arrange(productIds, {}, (id) => repository.getProduct(id)?.size ?? ''))
+}
+
+/** A board as a share section — a saved Moodboard, or one being made now. */
+export function boardSection(name: string, productIds: string[], id?: string, items?: DesignItem[]): ShareSection {
+  return { kind: 'design', design: { id: id ?? `board-${Date.now()}`, kind: 'moodboard', name, items: items ?? itemsFor(productIds), createdAt: null } }
+}
+
+/* ------------------------------------------------------------- moodboards */
+
+/* Changing or deleting a saved moodboard needs a reason (Activity); making one does not. */
+export async function saveMoodboard(input: { id?: string; name: string; items: DesignItem[]; reason?: string }) {
+  const body = { kind: 'moodboard', name: input.name, items: input.items }
+  const res = input.id
+    ? await api<Design>(`/api/designs/${input.id}`, { method: 'PUT', body, reason: input.reason })
+    : await api<Design>('/api/designs', { method: 'POST', body })
+  /* Moodboards travel in the catalogue payload, so the list catches up. */
+  if (res.ok) await refreshCatalogue()
+  return res
+}
+
+export async function deleteMoodboard(id: string, reason: string) {
+  const res = await api(`/api/designs/${id}`, { method: 'DELETE', reason })
+  if (res.ok) await refreshCatalogue()
+  return res
+}
+
+/* ------------------------------------------------------------------- AI */
+
+export interface AiStatus {
+  configured: boolean
+  provider: string | null
+  model: string | null
+  sample: boolean
+  problem: string | null
+}
+
+/* Both need a signed-in person; asking without one only fills the console with 401s. */
+const signedOut = <T,>(): Promise<ApiResult<T>> =>
+  Promise.resolve({ ok: false, status: 401, error: 'Sign in to use this.', offline: false })
+
+export const aiStatus = () => (getToken() ? api<AiStatus>('/api/ai/status') : signedOut<AiStatus>())
+
+export function generateMockup(input: {
+  source: RenderSource
+  productIds: string[]
+  description: string
+  roomImageKey?: string | null
+  boardId?: string | null
+  name?: string
+  replaces?: string | null
+}) {
+  /* A model can take the best part of a minute; the server gives up at 150s. */
+  return api<Render>('/api/renders/generate', { method: 'POST', body: input, timeoutMs: 180_000 })
+}
+
+export type Approved =
+  | { destination: 'rendered'; render: Render }
+  | { destination: 'ttmockup'; mockupId: string }
+
+export async function approveMockup(id: string, body: { name?: string; category?: string; description?: string }) {
+  const res = await api<Approved>(`/api/renders/${id}/approve`, { method: 'POST', body })
+  if (res.ok && res.data.destination === 'ttmockup') await refreshCatalogue()
+  return res
+}
+
+/* A draft goes without a word; a kept mockup needs a reason. */
+export const discardMockup = (id: string, reason?: string) => api(`/api/renders/${id}`, { method: 'DELETE', reason })
+
+export const listRendered = () => (getToken() ? api<Render[]>('/api/renders') : signedOut<Render[]>())
+
+export const uploadRoomPhoto = (file: File) =>
+  apiUpload<{ storageKey: string; width: number; height: number }>('/api/renders/room-photo', file, { timeoutMs: 300_000 })

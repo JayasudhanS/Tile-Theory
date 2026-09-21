@@ -1,0 +1,325 @@
+/*
+  HYBRID design tokens — deep green, gold and ivory.
+
+  Every value below comes from the supplied palette sheet. Nothing is invented:
+  where a screen needs a tone that is not on the sheet it is derived from one of
+  these by opacity, never by picking a new hue.
+
+  The reasoning behind the scheme, so it stays coherent as screens are added:
+
+  · The ground is near-black with a green cast. It recedes under photography, so
+    a tile or a room reads as lit rather than pasted onto a page.
+  · GOLD IS THE ONLY ACCENT. It marks what is live, selected or actionable, and
+    nothing else. Used sparingly it reads as brass on dark timber; used liberally
+    it reads as a casino. Every gold surface in this file is either a hairline, a
+    small fill, or a single primary button.
+  · Ivory carries the text. Pure white on near-black vibrates on a large cast
+    display; #F3EFE6 sits calm at a distance.
+
+  Sizes are set for iPad landscape at arm's length while the same screen is cast
+  to a display across the room (spec §26).
+*/
+:root {
+  /* ---------- palette: primary ---------- */
+  --forest-green: #0E3B2E;
+  --emerald-dark: #07231D;
+  --pure-gold: #D8A72B;
+  --bright-gold: #E8B832;
+  --antique-gold: #B88A2A;
+  --jet-black: #0A0A0A;
+
+  /* ---------- palette: neutral ---------- */
+  --charcoal: #1A1D1F;
+  --dark-slate: #2A2F33;
+  --slate-gray: #3E4448;
+  --warm-gray: #9AA6A1;
+  --light-ivory: #EEF1EE;
+
+  /* ---------- palette: accent ---------- */
+  --deep-teal: #146B5B;
+  --sage-green: #6D846F;
+  --copper: #C77D2A;
+  --soft-gold: #E7C95A;
+  --burgundy: #7A1E2C;
+
+  /* ---------- status ---------- */
+  --success: #22C55E;
+  --warning: #F5C542;
+  --error: #EF4444;
+  --info: #3B82F6;
+
+  /* ---------- surfaces ---------- */
+  /* A green cast rather than neutral black — warmer under photography. */
+  --ground: #061311;
+  --ground-raised: #0C1917;   /* cards, panels, the filter rail */
+  --ground-surface: #0C1B18;  /* a surface sitting on the ground */
+  --ground-sunken: #040E0C;
+  --ground-second: #081715;   /* the secondary ground */   /* wells, inset fields, image placeholders */
+  --ground-tint: #12231F;     /* elevated panels sitting on a card */
+  --ground-hover: #11231F;
+  --ground-green: var(--forest-green);
+
+  /* ---------- ink ---------- */
+  --ink: var(--light-ivory);
+  --ink-body: #E4DFD4;
+  --ink-soft: var(--warm-gray);
+  --ink-faint: #718079;
+
+  /* ---------- lines: gold hairlines, not grey ---------- */
+  /* Borders are a dark green, not a gold tint. Gold hairlines everywhere made
+     every panel edge shout; the accent now belongs to what is LIVE, and
+     structure is drawn in the dark. --line-gold remains for the few surfaces
+     that genuinely carry a brass edge. */
+  --line: rgba(255, 255, 255, .11);
+  --line-soft: #121D1A;
+  --line-strong: rgba(255, 255, 255, .19);
+  --line-divider: rgba(255, 255, 255, .09);
+  --line-gold: rgba(217, 180, 58, .34);
+  --line-plain: rgba(243, 239, 230, .08);
+  /* Pills and buttons that sit on the canvas: a whisper of fill, then a touch more on hover. */
+  --fill-faint: rgba(255, 255, 255, .03);
+  --fill-hover: rgba(255, 255, 255, .06);
+  /* What a control does under the finger or the pointer: its edge takes the
+     accent, and a keyboard focus gets a soft ring of the same. */
+  --line-hover: color-mix(in srgb, var(--accent) 60%, transparent);
+  --ring: 0 0 0 3px color-mix(in srgb, var(--accent) 32%, transparent);
+
+  /*
+    Accent. Gold replaces the near-black that primary actions used to use, so
+    every button, active tab and selected ring inherits the change at once.
+  */
+  --accent: var(--pure-gold);
+  --accent-deep: var(--antique-gold);
+  --accent-soft: var(--soft-gold);
+  --accent-bright: var(--bright-gold);
+  --accent-ink: #14100A;               /* text sitting ON gold */
+  --accent-wash: rgba(212, 175, 55, .12);
+  --accent-glow: rgba(212, 175, 55, .28);
+
+  --alert: var(--error);
+  --alert-wash: rgba(239, 68, 68, .14);
+
+  /* States a client reads at a glance: availability, "AI ready". Sage is
+     "good"; the other two are only ever used beside their words. */
+  --positive: #8DAA86;
+  --positive-wash: rgba(141, 170, 134, .15);
+  --caution: #E3B04B;
+  --caution-wash: rgba(227, 176, 75, .14);
+  --negative: #E0846C;
+  --negative-wash: rgba(224, 132, 108, .14);
+
+  /* Retained names so existing screens keep resolving. */
+  --sage: var(--sage-green);
+  --sage-deep: var(--deep-teal);
+
+  /* ---------- presentation stage ---------- */
+  --stage: #040605;
+  --stage-raised: #0C120F;
+  --stage-ink: var(--light-ivory);
+  --stage-ink-soft: var(--warm-gray);
+
+  /* ---------- gradients from the sheet ---------- */
+  --grad-primary: linear-gradient(155deg, #10402F 0%, #07231D 55%, #050D0A 100%);
+  --grad-gold: linear-gradient(135deg, #E8C979 0%, #D4AF37 45%, #B88A2A 100%);
+  --grad-surface: linear-gradient(160deg, #141A17 0%, #0B100E 60%, #070B09 100%);
+  --grad-veil: linear-gradient(to top, rgba(5, 8, 7, .94) 0%, rgba(5, 8, 7, .55) 45%, transparent 100%);
+
+  /* ---------- elevation: depth plus a gold rim on what is raised ---------- */
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, .5);
+  --shadow-card: 0 2px 6px rgba(0, 0, 0, .45), 0 12px 32px rgba(0, 0, 0, .38);
+  --shadow-raised: 0 6px 18px rgba(0, 0, 0, .5), 0 22px 60px rgba(0, 0, 0, .45);
+  --shadow-float: 0 12px 34px rgba(0, 0, 0, .6), 0 40px 90px rgba(0, 0, 0, .5);
+  --shadow-panel: -16px 0 60px rgba(0, 0, 0, .6);
+  --shadow-gold: 0 0 0 1px rgba(212, 175, 55, .35), 0 8px 28px rgba(212, 175, 55, .18);
+
+  /* ---------- radii ---------- */
+  --r-xs: 6px;
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 18px;
+  --r-xl: 24px;
+  --r-pill: 999px;
+
+  /* ---------- type ---------- */
+  /* Serif for the wordmark and display headings — it is what makes the app read
+     as a catalogue rather than a dashboard. Sans carries everything functional. */
+  /*
+    The fallbacks matter more than usual here.
+
+    Cormorant and Inter come from a CDN, and this app is meant to keep working
+    when the showroom wifi does not. So the stacks fall back to faces that ship
+    ON THE DEVICE: Iowan Old Style and Palatino are both iPadOS system serifs
+    and are genuinely editorial, and -apple-system resolves to SF Pro, which is
+    the UI face this brief asks for anyway. An offline iPad therefore still
+    looks deliberate rather than dropping to Times.
+
+    Self-hosting both families would remove the CDN entirely and is the right
+    end state; it needs the font files committed, which is a decision about the
+    repo rather than about CSS.
+  */
+  --font-display: "Cormorant Garamond", "Iowan Old Style", "Palatino", "Palatino Linotype", Georgia, serif;
+  --font: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif;
+
+  --t-brand: 34px;
+  --t-display: 34px;
+  --t-hero: 26px;
+  --t-title: 21px;
+  --t-heading: 16px;
+  --t-body: 15px;
+  --t-meta: 13.5px;
+  --t-micro: 12.5px;
+  --t-nano: 11px;
+
+  --tracking-caps: 0.14em;
+  --tracking-brand: 0.26em;
+  --tracking-wide: 0.08em;
+  --tracking-tight: -0.01em;
+
+  /* ---------- rhythm ---------- */
+  /* Apple's minimum is 44; important controls get 48. The old 40 was a desktop
+     number and every control in the app inherited it. */
+  --touch: 44px;
+  --touch-lg: 52px;
+  --gap-xs: 8px;
+  --gap-sm: 12px;
+  --gap: 16px;
+  --gap-lg: 24px;
+  --edge: 32px;
+  --rail: 172px;
+  --panel: 258px;
+  --inspector: 320px;
+
+  /* ---------- motion ----------
+     Two curves only. `--ease` for anything the finger drives, so it tracks and
+     settles; `--ease-out` for things that arrive on their own. */
+  --ease: cubic-bezier(.22, .61, .36, 1);
+  --ease-out: cubic-bezier(.16, 1, .3, 1);
+  --ease-spring: cubic-bezier(.34, 1.4, .64, 1);
+  --dur-fast: 160ms;
+  --dur: 260ms;
+  --dur-slow: 460ms;
+  --dur-scene: 700ms;
+}
+
+/*
+  LIGHT MODE — the showroom itself.
+
+  The owner's design sheets photograph one room: a lime-plaster wall in
+  afternoon sun, leaf shadows across it, oak and walnut below. Those pictures
+  are the app's backgrounds (see styles/scenes.css); these tokens are the
+  colours taken OUT of them, so panels, type and buttons belong to the same
+  room rather than sitting on top of it.
+
+    Sunlit Plaster #E9DCC5  the wall — the canvas the photographs lie on
+    Warm Cream     #FBF5EA  panels, cards and sheets: the wall, lit
+    Oat            #F1E7D5  wells, fields, anything sunken
+    Walnut Amber   #9C6326  THE accent: primary buttons, active states,
+                            selected filters — the wood of the tray and the
+                            shelf, not a new hue
+    Olive Leaf     #74875E  positive: In stock, AI ready
+    Bark           #2E2720  text and borders — a warm near-black, never grey
+    Driftwood      #8D8175  muted meta and unavailable options
+
+  Only the tokens change. Every screen drawn with tokens follows at once;
+  photographs keep their dark glass, because those sit on pictures.
+
+  Tones between the seven (hover, hairlines, washes) are the same seven mixed
+  by opacity — no new hues.
+*/
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --ground: #E9DCC5;
+  --ground-raised: #FBF5EA;
+  --ground-surface: #FBF5EA;
+  --ground-sunken: #F1E7D5;
+  --ground-second: #F5EDDF;
+  --ground-tint: #F5EDDF;
+  --ground-hover: #EFE5D3;
+  --ground-green: #FBF5EA;
+
+  --ink: #2E2720;
+  --ink-body: #2E2720;
+  /* Bark at 75% — secondary text that still reads at arm's length. */
+  --ink-soft: #62564A;
+  --ink-faint: #8D8175;
+
+  /* Edges in Bark: every card, pill and panel outlined dark and clear against
+     the plaster. Row dividers inside a table use --line-divider, a step
+     lighter, so a list does not turn into a spreadsheet. */
+  --line: #4A3E30;
+  --line-soft: rgba(46, 39, 32, .24);
+  --line-strong: #33291F;
+  --line-divider: rgba(46, 39, 32, .28);
+  --line-gold: rgba(156, 99, 38, .40);
+  --line-plain: rgba(46, 39, 32, .28);
+  --fill-faint: #FBF5EA;
+  --fill-hover: rgba(46, 39, 32, .06);
+
+  --accent: #9C6326;
+  --accent-deep: #7E4D1B;
+  --accent-soft: #D8B07A;
+  --accent-bright: #B57A33;
+  --accent-ink: #FFF8EC;
+  --accent-wash: rgba(156, 99, 38, .10);
+  --accent-glow: rgba(156, 99, 38, .26);
+  --soft-gold: #D8B07A;
+  --charcoal: #2E2720;
+
+  --sage: #74875E;
+  --sage-deep: #5E7049;
+  --positive: #74875E;
+  --positive-wash: rgba(116, 135, 94, .16);
+  --caution: #B5842C;
+  --caution-wash: rgba(181, 132, 44, .14);
+  --negative: #A8503A;
+  --negative-wash: rgba(168, 80, 58, .12);
+  --alert: #A8503A;
+  --alert-wash: rgba(168, 80, 58, .12);
+
+  --grad-primary: linear-gradient(155deg, #FBF5EA 0%, #EFE4D2 100%);
+  --grad-gold: linear-gradient(135deg, #B57A33 0%, #9C6326 55%, #7E4D1B 100%);
+  --grad-surface: linear-gradient(160deg, #FFFCF6 0%, #F7F0E3 100%);
+
+  /* Shadows are cast by the same afternoon sun: warm brown, never grey. */
+  --shadow-xs: 0 1px 2px rgba(74, 58, 36, .10);
+  --shadow-card: 0 1px 3px rgba(74, 58, 36, .08), 0 8px 24px rgba(74, 58, 36, .10);
+  --shadow-raised: 0 4px 14px rgba(74, 58, 36, .10), 0 18px 44px rgba(74, 58, 36, .13);
+  --shadow-float: 0 10px 30px rgba(62, 46, 28, .16), 0 30px 70px rgba(62, 46, 28, .14);
+  --shadow-panel: -12px 0 40px rgba(62, 46, 28, .14);
+  --shadow-gold: 0 0 0 1px rgba(156, 99, 38, .35), 0 8px 24px rgba(156, 99, 38, .18);
+}
+
+/*
+  iPad landscape. Side panels narrow before anything reflows.
+
+  The rail NARROWS here, it does not collapse. It used to drop to 74px —
+  icons only — at exactly the width of the device this app is built for: an
+  iPad Pro landscape is 1366 or 1194 CSS pixels, both under this breakpoint.
+  So the labels vanished on the only screen that matters. They cost 94px and
+  they are what lets someone find a studio without learning a pictogram.
+*/
+@media (max-width: 1280px) {
+  :root {
+    --edge: 20px;
+    --rail: 172px;
+    --panel: 214px;
+    --inspector: 296px;
+    --t-brand: 26px;
+    --t-display: 26px;
+    --t-hero: 21px;
+  }
+}
+
+@media (max-width: 1080px) {
+  :root {
+    --edge: 16px;
+    --rail: 72px;
+    --panel: 190px;
+    --inspector: 272px;
+    --t-brand: 23px;
+    --t-display: 23px;
+    --t-hero: 19px;
+    --t-title: 17px;
+  }
+}

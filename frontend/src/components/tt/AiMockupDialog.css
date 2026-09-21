@@ -1,0 +1,278 @@
+/*
+  The AI mockup dialog. One sheet that changes step rather than a chain of
+  modals: describe → working → preview (→ name it, for a Moodboard). The
+  bottom bar is where the decisions live, so its buttons never move between
+  steps — Approve is always bottom right.
+*/
+
+.aimk { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 20px; }
+.aimk__scrim { position: absolute; inset: 0; background: rgba(4, 8, 7, .72); backdrop-filter: blur(6px); }
+
+.aimk__sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(1040px, 100%);
+  max-height: calc(100vh - 40px);
+  border-radius: var(--r-xl, 24px);
+  border: 1px solid var(--line-strong);
+  background: var(--ground-raised);
+  box-shadow: var(--shadow-panel);
+  overflow: hidden;
+  animation: aimkIn .28s var(--ease-out) both;
+}
+@keyframes aimkIn { from { opacity: 0; transform: translateY(12px) scale(.985); } to { opacity: 1; transform: none; } }
+
+.aimk__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 24px 10px;
+}
+.aimk__kicker {
+  font-size: var(--t-nano);
+  font-weight: 700;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.aimk__head h2 { margin: 4px 0 0; font-family: var(--font-display); font-size: 28px; font-weight: 400; color: var(--ink); }
+.aimk__close {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--ground-sunken);
+  color: var(--ink-soft);
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+.aimk__close:hover:not(:disabled) { color: var(--ink); border-color: var(--line-strong); }
+
+/* ---- where each tile goes ---- */
+
+.aimk__placed {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 4px 24px 14px;
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.aimk__placed::-webkit-scrollbar { display: none; }
+.aimk__placed li {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 12px 6px 6px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--ground-sunken);
+}
+.aimk__face, .aimk__room img {
+  display: block;
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  overflow: hidden;
+  object-fit: cover;
+}
+.aimk__face > * { width: 100%; height: 100%; display: block; object-fit: cover; }
+.aimk__placed span:last-child { display: flex; flex-direction: column; line-height: 1.25; }
+.aimk__placed b { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); }
+.aimk__placed em { font-style: normal; font-size: 13px; font-weight: 600; color: var(--ink); white-space: nowrap; }
+
+/* ---- body ---- */
+
+.aimk__body { flex: 1 1 auto; min-height: 0; padding: 4px 24px 12px; overflow-y: auto; }
+.aimk__label { display: block; margin-bottom: 10px; font-size: 14px; color: var(--ink-soft); }
+
+.aimk__descwrap {
+  border-radius: var(--r-lg);
+  border: 1px solid var(--line-strong);
+  background: var(--ground-sunken);
+  transition: border-color var(--dur-fast) var(--ease);
+}
+.aimk__descwrap:focus-within { border-color: var(--accent); }
+.aimk__descwrap textarea {
+  display: block;
+  width: 100%;
+  min-height: 116px;
+  padding: 16px 18px 6px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 17px;
+  line-height: 1.5;
+  resize: vertical;
+  outline: none;
+}
+.aimk__voice { display: flex; gap: 8px; padding: 8px 10px 10px; }
+.aimk__mic, .aimk__say {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line-strong);
+  background: var(--ground-raised);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.aimk__mic:hover, .aimk__say:hover { border-color: var(--accent); color: var(--accent); }
+.aimk__mic.is-on { border-color: #E4626B; background: rgba(228, 98, 107, .14); color: #F08A91; animation: aimkPulse 1.4s ease-in-out infinite; }
+@keyframes aimkPulse { 50% { box-shadow: 0 0 0 6px rgba(228, 98, 107, .12); } }
+
+.aimk__examples { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.aimk__examples button {
+  padding: 9px 14px;
+  border-radius: var(--r-pill);
+  border: 1px dashed var(--line-strong);
+  background: none;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.aimk__examples button:hover { border-style: solid; border-color: var(--accent); color: var(--ink); }
+
+.aimk__working {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  min-height: 320px;
+  text-align: center;
+  color: var(--ink-soft);
+}
+.aimk__spinner {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  border: 3px solid var(--line-strong);
+  border-top-color: var(--accent);
+  animation: aimkSpin .9s linear infinite;
+}
+@keyframes aimkSpin { to { transform: rotate(360deg); } }
+
+.aimk__preview figure { margin: 0; }
+.aimk__preview img {
+  display: block;
+  width: 100%;
+  max-height: min(56vh, 560px);
+  object-fit: contain;
+  border-radius: var(--r-lg);
+  background: #0b0f0e;
+}
+.aimk__preview figcaption { margin-top: 8px; font-size: 12.5px; color: var(--accent); text-align: center; }
+
+.aimk__approve { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+.aimk__approve label { display: flex; flex-direction: column; gap: 6px; }
+.aimk__approve label span { font-size: 12px; font-weight: 600; color: var(--ink-soft); }
+.aimk__approve input {
+  height: 46px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line-strong);
+  background: var(--ground-sunken);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+}
+.aimk__approve input:focus { outline: none; border-color: var(--accent); }
+.aimk__cats { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+.aimk__cats button {
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line);
+  background: var(--ground-sunken);
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.aimk__cats button.is-on { border-color: var(--accent); background: var(--accent-wash); color: var(--accent); }
+
+.aimk__error { margin: 0 24px 10px; padding: 10px 14px; border-radius: 12px; background: var(--alert-wash); color: var(--alert); font-size: 13.5px; line-height: 1.45; }
+
+/* ---- the bottom bar ---- */
+
+.aimk__foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 24px 18px;
+  border-top: 1px solid var(--line-divider);
+  background: var(--ground-surface, var(--ground-raised));
+}
+.aimk__grow { flex: 1 1 auto; }
+.aimk__foot button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 50px;
+  padding: 0 20px;
+  border-radius: var(--r-pill);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.aimk__foot button:disabled { opacity: .45; cursor: default; }
+.aimk__primary { border: 0; background: var(--grad-gold); color: var(--accent-ink); box-shadow: var(--shadow-gold); }
+.aimk__primary:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
+.aimk__second { border: 1px solid var(--line-strong); background: var(--ground-raised); color: var(--ink); }
+.aimk__second:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.aimk__ghost { border: 0; background: none; color: var(--ink-soft); padding: 0 12px !important; }
+.aimk__ghost:hover:not(:disabled) { color: var(--ink); }
+
+@media (max-width: 760px) {
+  .aimk { padding: 0; }
+  .aimk__sheet { max-height: 100vh; border-radius: 0; }
+  .aimk__approve { grid-template-columns: 1fr; }
+  .aimk__foot { flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aimk__sheet, .aimk__spinner, .aimk__mic.is-on { animation: none; }
+}
+
+/* The Moodboard "Add" dialog's picture slot. */
+.aimk__drop {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 42vh;
+  padding: 0;
+  border-radius: var(--r-lg);
+  border: 1.5px dashed color-mix(in srgb, var(--accent) 50%, transparent);
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
+  color: var(--ink);
+  font: inherit;
+  overflow: hidden;
+  cursor: pointer;
+}
+.aimk__drop:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-wash); }
+.aimk__drop.is-filled { border-style: solid; border-color: var(--line); background: #0b0f0e; }
+.aimk__drop img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; border-radius: 0; max-height: none; }
+.aimk__drop span { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.aimk__drop b { display: grid; place-items: center; width: 52px; height: 52px; margin-bottom: 6px; border-radius: 50%; background: var(--grad-gold); color: var(--accent-ink); font-size: 30px; font-weight: 300; }
+.aimk__drop strong { font-size: 15px; }
+.aimk__drop em { font-style: normal; font-size: 12.5px; color: var(--ink-faint); }

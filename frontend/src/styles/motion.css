@@ -1,0 +1,139 @@
+/*
+  HYBRID motion.
+
+  The rule behind all of it: motion explains, it does not decorate. The owner is
+  mid-sentence with a client watching a cast screen, so every movement either
+  says where something came from, or confirms a tap landed. Nothing loops,
+  nothing bounces for its own sake, and nothing lasts long enough to be waited on.
+
+  Cards enter in sequence rather than together, because a staggered row reads as
+  a shelf being laid out; a simultaneous fade reads as a page loading.
+*/
+
+/* ---------- entrances ---------- */
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* Used by the share flow and others; it was referenced before it existed. */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes riseIn {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* Cards: rise with a touch of scale, so they feel lifted rather than slid. */
+@keyframes cardIn {
+  from { opacity: 0; transform: translateY(18px) scale(.985); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes panelInRight {
+  from { opacity: 0; transform: translateX(28px); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes panelInLeft {
+  from { opacity: 0; transform: translateX(-24px); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(.94); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+/* A gold hairline drawing itself under a heading. */
+@keyframes drawLine {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+
+/* Slow drift for hero photography — the room breathes without distracting. */
+@keyframes kenBurns {
+  from { transform: scale(1) translate3d(0, 0, 0); }
+  to   { transform: scale(1.06) translate3d(0, -1.2%, 0); }
+}
+
+/* A single sweep of light across gold. Used once on arrival, never looped. */
+@keyframes goldSweep {
+  from { background-position: -180% 0; }
+  to   { background-position: 180% 0; }
+}
+
+@keyframes pulseGold {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 34%, transparent); }
+  50%      { box-shadow: 0 0 0 8px color-mix(in srgb, var(--accent) 0%, transparent); }
+}
+
+/* ---------- reusable classes ---------- */
+
+.anim-fade { animation: fadeIn var(--dur) var(--ease-out) both; }
+.anim-rise { animation: riseIn var(--dur) var(--ease-out) both; }
+.anim-card { animation: cardIn var(--dur-slow) var(--ease-out) both; }
+.anim-panel-r { animation: panelInRight var(--dur) var(--ease-out) both; }
+.anim-panel-l { animation: panelInLeft var(--dur) var(--ease-out) both; }
+.anim-scale { animation: scaleIn var(--dur) var(--ease-spring) both; }
+
+/*
+  Stagger. Applied to a grid or row, its children enter one after another.
+  Capped at twelve: past that the delay would outlast the owner's patience, and
+  anything below the fold does not need announcing.
+*/
+.stagger > *  { animation: cardIn var(--dur-slow) var(--ease-out) both; }
+.stagger > *:nth-child(1)  { animation-delay: 0ms; }
+.stagger > *:nth-child(2)  { animation-delay: 45ms; }
+.stagger > *:nth-child(3)  { animation-delay: 90ms; }
+.stagger > *:nth-child(4)  { animation-delay: 135ms; }
+.stagger > *:nth-child(5)  { animation-delay: 180ms; }
+.stagger > *:nth-child(6)  { animation-delay: 225ms; }
+.stagger > *:nth-child(7)  { animation-delay: 270ms; }
+.stagger > *:nth-child(8)  { animation-delay: 315ms; }
+.stagger > *:nth-child(9)  { animation-delay: 360ms; }
+.stagger > *:nth-child(10) { animation-delay: 405ms; }
+.stagger > *:nth-child(11) { animation-delay: 450ms; }
+.stagger > *:nth-child(n+12) { animation-delay: 495ms; }
+
+/* ---------- interaction ---------- */
+
+/*
+  Press feedback. On a touch screen the finger covers the control, so the
+  response has to be visible around it — a slight settle plus the gold rim.
+*/
+.press { transition: transform var(--dur-fast) var(--ease), filter var(--dur-fast) var(--ease); }
+.press:active { transform: scale(.97); }
+
+.lift {
+  transition: transform var(--dur) var(--ease-out),
+              box-shadow var(--dur) var(--ease-out),
+              border-color var(--dur) var(--ease-out);
+}
+.lift:hover { transform: translateY(-3px); box-shadow: var(--shadow-raised); }
+.lift:active { transform: translateY(-1px) scale(.995); }
+
+/* The gold sheen a primary button gets once, on arrival. */
+.gold-sheen {
+  background-image: var(--grad-gold);
+  background-size: 220% 100%;
+  animation: goldSweep 1.6s var(--ease-out) 1;
+}
+
+/* ---------- respect the system setting ----------
+   A showroom may run this all day on a wall. If the owner has asked for less
+   motion, honour it: everything still appears, it simply stops moving. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

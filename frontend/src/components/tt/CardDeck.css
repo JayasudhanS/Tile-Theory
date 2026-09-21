@@ -1,0 +1,272 @@
+/*
+  THE DECK. Paper cards, fanned. Every moving value below is driven by two
+  numbers the scroll writes on each slot:
+    --d  signed distance from the middle, in card-steps (−2.2 … 2.2)
+    --a  the same, unsigned
+*/
+
+.deck {
+  --card-w: clamp(280px, 30vw, 380px);
+  --card-h: min(590px, calc(100dvh - 240px));
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.deck__track {
+  display: flex;
+  align-items: center;
+  /* Room for the fan to rotate and lift without being clipped. */
+  padding: 34px calc(50% - var(--card-w) / 2) 44px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  perspective: 1600px;
+  outline: none;
+}
+.deck__track::-webkit-scrollbar { display: none; }
+
+.deck__slot {
+  --d: 0;
+  --a: 0;
+  position: relative;
+  flex: 0 0 var(--card-w);
+  height: var(--card-h);
+  /* The neighbours tuck under the middle card. */
+  margin-inline: calc(var(--card-w) * -0.11);
+  scroll-snap-align: center;
+  animation: deckDeal .8s var(--ease-out) both;
+  animation-delay: calc(var(--i) * 90ms + 60ms);
+}
+.deck__slot:first-child { margin-left: 0; }
+.deck__slot:last-child { margin-right: 0; }
+
+/* Dealt in from the right, turning as they land — once, on arrival. */
+@keyframes deckDeal {
+  from { opacity: 0; transform: translate3d(120px, 40px, 0) rotate(10deg); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* ---- the tones: the sheet behind, the pill, the arrow ----
+
+   Four papers from the same room: olive leaf, walnut, clay and sun. They used
+   to be a blue, a green, a pink and a yellow, which belonged to no palette in
+   particular; these are the colours of the wall the deck stands against. */
+.deck--sage   { --tone: #C3D0B0; --tone-deep: #74875E; --tone-wash: #E4EAD8; --tone-ink: #3E4F2C; }
+.deck--walnut { --tone: #DCC4A2; --tone-deep: #9C6326; --tone-wash: #F1E3CC; --tone-ink: #6B3F14; }
+.deck--clay   { --tone: #E8C8B3; --tone-deep: #B4715A; --tone-wash: #F7E6DB; --tone-ink: #86432E; }
+.deck--gold   { --tone: #E9D3A6; --tone-deep: #B5842C; --tone-wash: #F7EDD7; --tone-ink: #6B5013; }
+
+/* The tinted sheet behind the card: it slides and turns against the card as
+   the deck moves, so the two read as separate pieces of paper. */
+.deck__sheet {
+  position: absolute;
+  inset: 3% -3% 5% 4%;
+  border-radius: 26px;
+  background: var(--tone);
+  transform:
+    translate3d(calc(var(--d) * -14px + 10px), 6px, 0)
+    rotate(calc(5deg + var(--d) * 5deg))
+    scale(calc(1 - min(var(--a), 1.6) * .1));
+  box-shadow: 0 18px 40px -26px rgba(62, 46, 28, .45);
+  transition: transform .12s linear;
+}
+
+.deck__card {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  border: 1px solid rgba(62, 46, 28, .14);
+  border-radius: 26px;
+  background: #FDF8EF;
+  color: #2E2720;
+  font: inherit;
+  text-align: left;
+  overflow: hidden;
+  cursor: pointer;
+  transform-origin: 50% 90%;
+  transform:
+    translate3d(calc(var(--d) * -9%), calc(var(--a) * 34px), 0)
+    rotateY(calc(var(--d) * 16deg))
+    rotateZ(calc(var(--d) * 5deg))
+    scale(calc(1 - min(var(--a), 1.6) * .12));
+  opacity: calc(1 - max(var(--a) - 1.5, 0) * 1.4);
+  box-shadow:
+    0 2px 6px rgba(62, 46, 28, .07),
+    0 34px 60px -30px rgba(62, 46, 28, .45);
+  transition: box-shadow var(--dur) var(--ease), border-color var(--dur) var(--ease);
+  -webkit-tap-highlight-color: transparent;
+}
+/* The one in the middle: lifted a little further, edged in its own tone. */
+.deck__slot.is-on .deck__card {
+  border-color: color-mix(in srgb, var(--tone-deep) 45%, transparent);
+  box-shadow:
+    0 2px 8px rgba(62, 46, 28, .09),
+    0 44px 80px -34px rgba(62, 46, 28, .52);
+}
+.deck__slot.is-on .deck__card:hover { border-color: var(--tone-deep); }
+.deck__card:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+
+/* ---- the picture ---- */
+.deck__art {
+  position: relative;
+  flex: 0 0 60%;
+  overflow: hidden;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tone) 30%, #FDF8EF), #FDF8EF);
+}
+.deck__art img {
+  position: absolute;
+  inset: -2% -8%;
+  width: 116%;
+  height: 112%;
+  object-fit: cover;
+  object-position: 50% 8%;
+  /* Parallax: the picture drifts against its card. */
+  transform: translate3d(calc(var(--d) * -26px), 0, 0);
+  transition: transform .12s linear;
+  user-select: none;
+}
+/* The paper edge between picture and words. */
+.deck__art::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 40px;
+  background: linear-gradient(180deg, transparent, #FDF8EF);
+}
+
+/* ---- the words ---- */
+.deck__text {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 6px 26px 24px;
+  min-height: 0;
+}
+.deck__text strong {
+  font-family: var(--font-display);
+  font-size: 32px;
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -.005em;
+  color: #2A231C;
+}
+.deck__line {
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: #62564A;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.deck__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: auto;
+}
+.deck__pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 22px;
+  border-radius: var(--r-pill);
+  background: var(--tone-wash);
+  border: 1px solid color-mix(in srgb, var(--tone-deep) 30%, transparent);
+  color: var(--tone-ink);
+  font-style: normal;
+  font-size: 15px;
+  font-weight: 600;
+  transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+.deck__go {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--tone-wash);
+  border: 1px solid color-mix(in srgb, var(--tone-deep) 30%, transparent);
+  color: var(--tone-ink);
+  transition: transform var(--dur) var(--ease-spring), background var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+.deck__slot.is-on .deck__card:hover .deck__go {
+  background: var(--tone-deep);
+  color: #fff;
+  transform: translateX(4px);
+}
+.deck__slot.is-on .deck__card .deck__pill {
+  background: var(--tone-deep);
+  border-color: var(--tone-deep);
+  color: #FFF8EC;
+  box-shadow: 0 10px 22px -12px color-mix(in srgb, var(--tone-deep) 85%, transparent);
+}
+.deck__slot.is-on .deck__card:hover .deck__pill {
+  border-color: var(--tone-ink);
+  background: var(--tone-ink);
+}
+.deck__slot.is-on .deck__card:active { transition: none; }
+
+/* ---- where you are ---- */
+.deck__dots {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  padding-bottom: 18px;
+}
+.deck__dot {
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border-radius: var(--r-pill);
+  border: 1px solid color-mix(in srgb, var(--tone-deep) 60%, transparent);
+  background: transparent;
+  cursor: pointer;
+  transition: width var(--dur) var(--ease-out), background var(--dur) var(--ease);
+}
+.deck__dot.is-on { width: 34px; background: var(--tone-deep); }
+/* A generous hit area for a small mark. */
+.deck__dot { position: relative; }
+.deck__dot::before { content: ''; position: absolute; inset: -14px -6px; }
+
+/* Logo centred in the art area */
+.deck__logo {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 65% !important;
+  height: 65% !important;
+  margin: auto !important;
+  object-fit: contain !important;
+  object-position: center !important;
+  transform: none !important;
+  filter: drop-shadow(0 8px 20px rgba(62, 46, 28, .25));
+}
+
+/* Search-highlight pulse */
+.deck__slot.is-match .deck__card {
+  box-shadow: 0 0 0 3px var(--accent), var(--shadow-float);
+  animation: matchPulse .6s ease both;
+}
+@keyframes matchPulse {
+  0%, 100% { box-shadow: 0 0 0 3px var(--accent), var(--shadow-float); }
+  50% { box-shadow: 0 0 0 6px var(--accent), var(--shadow-float); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deck__slot { animation: none; }
+  .deck__card {
+    transform: scale(calc(1 - min(var(--a), 1.6) * .08));
+  }
+  .deck__sheet { transform: rotate(4deg); }
+  .deck__art img { transform: none; }
+}

@@ -1,0 +1,211 @@
+.mlib {
+  flex: 0 0 316px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--ground);
+  border-right: 1px solid var(--line);
+}
+.mlib--compact { flex-basis: 280px; }
+
+.mlib__head {
+  flex: 0 0 auto;
+  padding: 18px 18px 12px;
+  border-bottom: 1px solid var(--line-divider);
+}
+
+.mlib__titlerow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.mlib__count {
+  font-size: var(--t-micro);
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.mlib__search {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 48px;
+  padding: 0 14px;
+  border-radius: var(--r-pill);
+  background: var(--ground-raised);
+  border: 1px solid var(--line);
+  color: var(--ink-faint);
+  margin-bottom: 12px;
+}
+.mlib__search input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: none;
+  font-size: var(--t-meta);
+  color: var(--ink);
+}
+.mlib__search button {
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  background: var(--ground-sunken);
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+/* Colour swatches */
+.mlib__swatches { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.mswatch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 12px 0 7px;
+  border-radius: var(--r-pill);
+  background: var(--ground-raised);
+  border: 1px solid var(--line);
+}
+.mswatch__dot {
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  border: 1px solid rgba(0,0,0,.12);
+}
+.mswatch__name, .mswatch__all {
+  font-size: var(--t-micro);
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.mswatch__all { padding: 0 6px; }
+.mswatch.is-on { background: var(--accent); border-color: var(--accent); }
+.mswatch.is-on .mswatch__name,
+.mswatch.is-on .mswatch__all { color: var(--accent-ink); }
+
+/* Facet dropdowns */
+.mlib__facets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.mfacet { position: relative; }
+.mfacet__btn {
+  width: 100%;
+  height: 44px;
+  padding: 0 10px 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  border-radius: var(--r-sm);
+  background: var(--ground-raised);
+  border: 1px solid var(--line);
+  font-size: var(--t-micro);
+  font-weight: 600;
+  color: var(--ink-soft);
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.mfacet__btn.is-on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+
+.mfacet__menu {
+  position: absolute;
+  top: calc(100% + 5px);
+  left: 0; right: 0;
+  z-index: 20;
+  max-height: 280px;
+  overflow: auto;
+  padding: 5px;
+  border-radius: var(--r-md);
+  background: var(--ground-raised);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-float);
+  animation: fadeUp var(--dur-fast) var(--ease);
+}
+.mfacet__menu button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 11px 12px;
+  border-radius: var(--r-sm);
+  font-size: var(--t-meta);
+  color: var(--ink);
+}
+.mfacet__menu button.is-on { background: var(--accent-wash); color: var(--accent); font-weight: 600; }
+
+/* The shelf */
+.mlib__shelf {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  /*
+    Rows must size to their card, and cards must not stretch to their row.
+    Without both, the grid hands every row an equal share of the scroll
+    container's height and each card collapses to a few pixels — the tile image
+    is clipped by overflow:hidden and the library renders as a stack of thin
+    coloured bars instead of swatches.
+  */
+  grid-auto-rows: max-content;
+  align-items: start;
+  gap: 10px;
+  padding: 14px;
+  align-content: start;
+}
+.mcardx {
+  display: block;
+  text-align: left;
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  background: var(--ground-raised);
+  border: 1px solid var(--line);
+  padding-bottom: 7px;
+  transition: transform var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+.mcardx:active { transform: scale(.95); }
+.mcardx.is-on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-wash); }
+.mcardx__img {
+  display: block;
+  aspect-ratio: 1 / 1;
+  background: var(--ground-sunken);
+  margin-bottom: 6px;
+}
+.mcardx__name {
+  display: block;
+  padding: 0 8px;
+  font-size: var(--t-micro);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mcardx__meta {
+  display: block;
+  padding: 0 8px;
+  font-size: 11px;
+  color: var(--ink-soft);
+}
+
+.mlib__zero {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 40px 10px;
+  color: var(--ink-soft);
+  font-size: var(--t-meta);
+}
+.mlib__zero button {
+  margin-top: 12px;
+  height: 44px;
+  padding: 0 20px;
+  border-radius: var(--r-pill);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: var(--t-micro);
+  font-weight: 600;
+}
+
+.mlib__hint {
+  flex: 0 0 auto;
+  padding: 10px 14px;
+  border-top: 1px solid var(--line-divider);
+  font-size: 11px;
+  color: var(--ink-faint);
+  text-align: center;
+  letter-spacing: .04em;
+}

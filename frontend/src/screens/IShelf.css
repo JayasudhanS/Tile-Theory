@@ -1,0 +1,989 @@
+.shelf { height: 100%; display: flex; flex-direction: column; }
+
+.shelf__loading {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  background: var(--stage);
+  color: var(--stage-ink-soft);
+  font-size: var(--t-body);
+}
+
+/* Counts live on the tabs themselves (spec §13a) */
+.shelf__tabs {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 10px;
+  padding: 20px var(--edge) 6px;
+}
+.shelf__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--touch);
+  padding: 0 28px;
+  border-radius: var(--r-pill);
+  background: var(--ground-raised);
+  border: 1px solid var(--line);
+  font-size: var(--t-body);
+  font-weight: 600;
+  color: var(--ink-soft);
+  transition: all var(--dur-fast) var(--ease);
+}
+.shelf__tab.is-on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.shelf__tabn {
+  padding: 4px 11px;
+  border-radius: var(--r-pill);
+  background: var(--ground-sunken);
+  color: var(--ink-soft);
+  font-size: var(--t-micro);
+  font-variant-numeric: tabular-nums;
+}
+.shelf__tab.is-on .shelf__tabn { background: rgba(244,241,236,.2); color: var(--accent-ink); }
+
+.shelf__body { flex: 1 1 auto; padding: 20px var(--edge) var(--edge); }
+.shelf__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 24px;
+}
+.shelf__grid--video { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+
+/* Catalogue card — reads like a book on a shelf */
+.doc, .vid {
+  text-align: left;
+  transition: transform var(--dur-fast) var(--ease);
+  animation: fadeUp var(--dur-slow) var(--ease) both;
+}
+.doc:active, .vid:active { transform: scale(.98); }
+
+.doc__cover {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  border-radius: var(--r-md);
+  overflow: hidden;
+  background: var(--ground-sunken);
+  box-shadow: var(--shadow-card);
+}
+.doc__spine {
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 12px;
+  background: linear-gradient(to right, rgba(0,0,0,.22), rgba(0,0,0,0));
+}
+.doc__badge {
+  position: absolute;
+  right: 12px; top: 12px;
+  padding: 5px 11px;
+  border-radius: var(--r-pill);
+  background: rgba(23,19,15,.72);
+  backdrop-filter: blur(6px);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .1em;
+}
+
+.doc__meta { padding: 14px 4px 0; }
+.doc__title {
+  font-size: var(--t-body);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+.doc__sub { margin-top: 4px; font-size: var(--t-meta); color: var(--ink-soft); }
+
+/* Video card */
+.vid__thumb {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--r-md);
+  overflow: hidden;
+  background: var(--ground-sunken);
+  box-shadow: var(--shadow-card);
+}
+.vid__play {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 72px; height: 72px;
+  border-radius: 50%;
+  display: grid; place-items: center;
+  background: rgba(12, 18, 15, .72);
+  color: var(--ink);
+  box-shadow: var(--shadow-float);
+}
+.vid__dur {
+  position: absolute;
+  right: 12px; bottom: 12px;
+  padding: 5px 11px;
+  border-radius: var(--r-pill);
+  background: rgba(23,19,15,.72);
+  backdrop-filter: blur(6px);
+  color: #fff;
+  font-size: var(--t-micro);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Related products rail over a viewer */
+.relrail {
+  position: fixed;
+  left: 0; right: 0; bottom: 82px;
+  z-index: 51;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 0 var(--edge);
+  pointer-events: none;
+}
+.relrail__toggle {
+  pointer-events: auto;
+  min-height: 52px;
+  padding: 0 24px;
+  border-radius: var(--r-pill);
+  background: var(--ground);
+  color: var(--ink);
+  font-size: var(--t-meta);
+  font-weight: 600;
+  box-shadow: var(--shadow-float);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.relrail__n {
+  padding: 3px 10px;
+  border-radius: var(--r-pill);
+  background: var(--ground-sunken);
+  font-size: var(--t-micro);
+}
+.relrail__strip {
+  pointer-events: auto;
+  width: 100%;
+  margin-top: 10px;
+  padding: 16px 18px;
+  border-radius: var(--r-md);
+  background: rgba(23,19,15,.86);
+  backdrop-filter: blur(14px);
+  animation: fadeUp var(--dur-fast) var(--ease);
+}
+.relrail__label {
+  display: block;
+  font-size: var(--t-micro);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caps);
+  font-weight: 600;
+  color: var(--stage-ink-soft);
+  margin-bottom: 12px;
+}
+.relrail__items { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 4px; }
+.relrail__items::-webkit-scrollbar { display: none; }
+.relrail__item {
+  flex: 0 0 auto;
+  width: 96px;
+  color: var(--stage-ink);
+  font-size: var(--t-micro);
+  text-align: left;
+}
+.relrail__face {
+  width: 96px; height: 96px;
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  margin-bottom: 7px;
+}
+
+/* ============ redesigned shelf layout ============ */
+.shelf__body { flex: 1 1 auto; display: flex; min-height: 0; gap: 0; }
+
+.shelf__rail {
+  flex: 0 0 var(--panel);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  margin: 0 0 16px var(--edge);
+  padding: 14px;
+  border-radius: var(--r-lg);
+  background: var(--ground-raised);
+  border: 1px solid var(--line);
+  overflow: auto;
+}
+
+.shelf__tabs {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  border-radius: var(--r-sm);
+  background: var(--ground-sunken);
+}
+.shelf__tab {
+  flex: 1 1 auto;
+  min-height: 40px;
+  border-radius: 7px;
+  font-size: var(--t-micro);
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.shelf__tab.is-on { background: var(--ground-raised); color: var(--ink); box-shadow: var(--shadow-xs); }
+.shelf__tabn { display: none; }
+
+.shelf__railsec { display: flex; flex-direction: column; gap: 2px; }
+.shelf__railhead {
+  font-size: var(--t-nano);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caps);
+  color: var(--ink);
+  padding: 0 6px 8px;
+}
+.shelf__cat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: var(--touch);
+  padding: 0 12px;
+  border-radius: var(--r-sm);
+  font-size: var(--t-micro);
+  font-weight: 600;
+  color: var(--ink-soft);
+  text-align: left;
+}
+.shelf__cat em { font-style: normal; font-size: var(--t-nano); color: var(--ink-faint); font-variant-numeric: tabular-nums; }
+
+/*
+  These are filters, so they have to read as pressable.
+
+  They previously had only an .is-on rule and no hover or press state at all —
+  combined with the handlers being missing, tapping one gave no feedback
+  whatsoever and the control read as broken.
+*/
+.shelf__cat {
+  position: relative;
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease),
+              color var(--dur-fast) var(--ease);
+}
+.shelf__cat:hover { background: var(--ground-tint); color: var(--ink); }
+.shelf__cat:active { transform: scale(.985); }
+
+.shelf__cat.is-on {
+  background: var(--ground-tint);
+  color: var(--ink);
+}
+/* The gold spine marks the current selection, matching the module sidebar. */
+.shelf__cat.is-on::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 58%;
+  border-radius: 0 2px 2px 0;
+  background: var(--accent);
+}
+.shelf__cat.is-on em { color: var(--accent); }
+
+.shelf__promo {
+  position: relative;
+  margin-top: auto;
+  border-radius: var(--r-md);
+  overflow: hidden;
+  min-height: 190px;
+  display: flex;
+  align-items: flex-end;
+}
+.shelf__promoart { position: absolute; inset: 0; }
+.shelf__promoveil {
+  position: absolute; inset: 0;
+  background: linear-gradient(to top, rgba(20,18,15,.86), rgba(20,18,15,.10));
+}
+.shelf__promotext { position: relative; padding: 14px; color: #fff; }
+.shelf__promotext strong { display: block; font-size: var(--t-meta); font-weight: 600; line-height: 1.3; }
+.shelf__promotext span { display: block; margin-top: 5px; font-size: var(--t-nano); color: rgba(255,255,255,.78); line-height: 1.45; }
+
+.shelf__main { flex: 1 1 auto; min-width: 0; padding: 0 var(--edge) 16px; }
+.shelf__sechead { padding: 2px 0 14px; }
+.shelf__sechead h2 { font-size: var(--t-title); font-weight: 600; letter-spacing: -0.02em; }
+
+.shelf__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(214px, 1fr));
+  gap: 16px;
+}
+
+/* card */
+.doc, .vid {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  background: var(--ground-raised);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-card);
+  animation: fadeUp var(--dur-slow) var(--ease-out) both;
+  text-align: left;
+}
+.doc__coverbtn, .vid__thumbbtn { display: block; width: 100%; }
+
+.doc__cover { position: relative; aspect-ratio: 3 / 4; background: var(--ground-sunken); }
+.doc__coverveil {
+  position: absolute; inset: 0;
+  background: linear-gradient(to top, rgba(20,18,15,.72), rgba(20,18,15,.06) 60%);
+}
+.doc__covertext { position: absolute; left: 14px; right: 14px; bottom: 14px; color: #fff; }
+.doc__covertext span {
+  display: block;
+  font-size: var(--t-heading);
+  font-weight: 700;
+  line-height: 1.1;
+  text-transform: uppercase;
+  letter-spacing: .01em;
+}
+.doc__covertext em {
+  display: block;
+  margin-top: 3px;
+  font-style: normal;
+  font-size: var(--t-nano);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,.7);
+}
+.doc__badge {
+  position: absolute;
+  top: 10px; right: 10px;
+  padding: 4px 9px;
+  border-radius: var(--r-pill);
+  background: rgba(12, 18, 15, .72);
+  backdrop-filter: blur(8px);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .06em;
+}
+.doc__spine { display: none; }
+
+.doc__meta { padding: 12px 14px 8px; flex: 1 1 auto; }
+.doc__title {
+  font-size: var(--t-meta);
+  font-weight: 600;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.doc__sub { margin-top: 5px; font-size: var(--t-micro); color: var(--ink-soft); }
+.doc__spec { margin-top: 3px; font-size: var(--t-nano); color: var(--ink-faint); }
+
+.doc__acts {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px 10px;
+  border-top: 1px solid var(--line-divider);
+}
+.doc__acts button {
+  width: 34px; height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-xs);
+  color: var(--ink-soft);
+}
+.doc__acts button:active { background: var(--ground-tint); color: var(--ink); }
+
+/* video */
+.shelf__grid--video { grid-template-columns: repeat(auto-fill, minmax(248px, 1fr)); }
+.vid__thumb { position: relative; aspect-ratio: 16 / 10; background: var(--ground-sunken); }
+.vid__play {
+  position: absolute;
+  left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  width: 54px; height: 54px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(12, 18, 15, .72);
+  backdrop-filter: blur(8px);
+  color: var(--ink);
+  padding-left: 3px;
+  box-shadow: var(--shadow-card);
+}
+.vid__dur {
+  position: absolute;
+  right: 10px; bottom: 10px;
+  padding: 4px 9px;
+  border-radius: var(--r-pill);
+  background: rgba(20,18,15,.76);
+  backdrop-filter: blur(6px);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 1280px) {
+  .shelf__rail { flex-basis: 210px; }
+}
+
+/* ============================================================
+   Reference layout: tall covers, count head, closing action
+   ============================================================ */
+
+.shelf__sechead {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 2px 0 16px;
+}
+.shelf__sechead h2 {
+  font-size: var(--t-micro);
+  font-weight: 600;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.shelf__sechead h2 b {
+  font-size: 30px;
+  font-weight: 300;
+  letter-spacing: 0;
+  color: var(--ink);
+  margin-right: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.shelf__hint { font-size: var(--t-micro); color: var(--ink-faint); }
+
+/* Covers stand like books on a shelf — taller than they are wide. */
+.doc__cover { aspect-ratio: 2 / 3; }
+.doc__covertext span {
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: .1em;
+}
+.doc__covertext em {
+  display: block;
+  margin-top: 3px;
+  font-style: normal;
+  font-size: var(--t-nano);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.doc__badge {
+  background: rgba(10, 15, 12, .8);
+  border: 1px solid var(--line-strong);
+  color: var(--accent);
+}
+.doc__title { font-size: var(--t-micro); font-weight: 600; }
+.doc__sub, .doc__spec { font-size: var(--t-nano); }
+.doc__spec { color: var(--accent); }
+
+/* Row action, centred under the rail. */
+.shelf__viewall { display: flex; justify-content: center; padding: 18px 0 4px; }
+.shelf__viewall button {
+  height: var(--touch-lg);
+  padding: 0 32px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--accent);
+  font-size: var(--t-micro);
+  font-weight: 700;
+  letter-spacing: var(--tracking-wide);
+  transition: background var(--dur-fast) var(--ease);
+}
+.shelf__viewall button:hover { background: var(--accent-wash); }
+
+/*
+  The rail's tabs inherit padding from the wide pill treatment further up this
+  file, which overflows a 214px rail on an iPad Air and clips "Videos".
+  Inside the rail they are compact segments, so the padding is reset here.
+*/
+.shelf__rail .shelf__tab {
+  padding: 0 6px;
+  min-width: 0;
+  gap: 4px;
+}
+.shelf__rail .shelf__tabs { min-width: 0; }
+
+/*
+  The main area scrolls vertically only. With overflow:auto on both axes it
+  became a second horizontal scroller wrapping the rail's own, and the track
+  escaped the column — cards slid left underneath the categories panel.
+*/
+.shelf__main { overflow-x: hidden; min-width: 0; }
+
+/* ==========================================================================
+   THE BOOKCASE — brochures standing on wooden shelves (REFERENCE.md §6)
+   ========================================================================== */
+
+/*
+  Row pitch. Everything about the shelf geometry derives from these two, so a
+  taller cover only needs one number changed and the planks follow.
+*/
+/*
+  Row geometry, stated ONCE.
+
+  Top to bottom a row is: cover, plank, label. The first attempt anchored the
+  covers to the bottom of the row while the plank gradient measured from the
+  top, so every cover floated ten pixels above its own shelf. Deriving both
+  from the same three numbers makes that class of mistake impossible.
+*/
+.bookcase {
+  --cover-h: 196px;
+  --shelf-h: 10px;    /* the plank */
+  --label-h: 40px;    /* the card under the shelf edge */
+  --row-gap: 26px;
+  --row: calc(var(--cover-h) + var(--shelf-h) + var(--label-h) + var(--row-gap));
+
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(152px, 1fr));
+  gap: 0 18px;
+  align-content: start;
+  padding: 6px var(--edge) var(--edge);
+  overflow-y: auto;
+
+  /*
+    The planks. One repeating gradient at the row pitch, so the ledge runs
+    unbroken beneath every cover in a row INCLUDING across the column gaps —
+    which a per-cover border cannot do, and which keeps the number of covers
+    per shelf as whatever happens to fit.
+  */
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent var(--cover-h),
+    #c9a879 var(--cover-h),
+    #a8875a calc(var(--cover-h) + 4px),
+    #6f5733 calc(var(--cover-h) + var(--shelf-h)),
+    transparent calc(var(--cover-h) + var(--shelf-h)),
+    transparent var(--row)
+  );
+  /* content-box, explicitly: the gradient must be measured from the same
+     origin the grid rows start at, or the planks sit a padding-width off. */
+  background-origin: content-box;
+  background-clip: content-box;
+  background-repeat: repeat-y;
+}
+
+.book {
+  position: relative;
+  height: var(--row);
+  display: flex;
+  flex-direction: column;
+  animation: bookIn .45s both cubic-bezier(.2, .8, .3, 1);
+}
+
+@keyframes bookIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.book__coverbtn {
+  flex: none;
+  height: var(--cover-h);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  /* Stands ON the plank, so it grows upward from its foot. */
+  display: flex;
+  align-items: flex-end;
+}
+
+/* The plank occupies this gap; nothing is drawn here, the container is. */
+.book__label { margin-top: var(--shelf-h); }
+
+.book__cover {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 2px 3px 3px 2px;
+  overflow: hidden;
+  background: #121714;
+  box-shadow:
+    0 10px 16px -10px rgba(0, 0, 0, .95),
+    0 1px 0 rgba(255, 255, 255, .06) inset;
+  transform-origin: bottom center;
+  transition: transform .28s cubic-bezier(.2, .8, .3, 1), box-shadow .28s ease;
+}
+
+.book:hover .book__cover,
+.book__coverbtn:focus-visible .book__cover {
+  /* Tips forward off the shelf, the way you pull a book to look at it. */
+  transform: translateY(-6px) rotate(-1.1deg);
+  box-shadow: 0 18px 26px -12px rgba(0, 0, 0, .95);
+}
+
+.book__cover > img,
+.book__cover > canvas,
+.book__cover > div { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.book__veil {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(8, 12, 10, .18) 0%, rgba(8, 12, 10, .5) 52%, rgba(8, 12, 10, .88) 100%);
+}
+
+/* A darker strip down the left edge reads as the spine. */
+.book__spine {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 7px;
+  background: linear-gradient(90deg, rgba(0, 0, 0, .62), rgba(0, 0, 0, .12));
+  border-right: 1px solid var(--line);
+}
+
+.book__covertext {
+  position: absolute;
+  left: 14px;
+  right: 9px;
+  bottom: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+}
+.book__covertext strong {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--ink);
+}
+.book__covertext em {
+  font-style: normal;
+  font-size: 8.5px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.book__badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  font-size: 8px;
+  letter-spacing: .1em;
+  padding: 2px 5px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, .6);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  color: var(--accent);
+}
+
+/* The card slipped under the shelf edge, as a showroom labels its samples. */
+.book__label {
+  flex: none;
+  height: var(--label-h);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  padding-top: 7px;
+  text-align: center;
+}
+.book__label strong {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-soft);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.book__label em {
+  font-style: normal;
+  font-size: 9.5px;
+  color: var(--ink-faint);
+}
+
+.book__acts {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-4px);
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(10, 14, 12, .88);
+  border: 1px solid var(--line);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .18s ease, transform .18s ease;
+}
+.book:hover .book__acts,
+.book:focus-within .book__acts {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateX(-50%) translateY(0);
+}
+.book__acts button {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+.book__acts button:hover { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
+.book__acts svg { width: 14px; height: 14px; }
+
+/* ============================================================
+   iPAD: TOUCH, NOT HOVER.
+   ============================================================ */
+
+/*
+  The catalogue actions were revealed by `.book:hover`. An iPad has no hover —
+  the three controls that open, download and share a catalogue were effectively
+  unreachable by finger, and they were 26×26 besides. On a coarse pointer they
+  are simply always there, at a real touch size.
+*/
+/*
+  `(hover: none)` ONLY — not `(pointer: coarse)`.
+
+  A Windows laptop with a touchscreen reports a coarse pointer while still
+  having a mouse, so the broader query pinned these open on machines that can
+  hover perfectly well and put a control bar on all twelve cards at once.
+
+  A device that genuinely cannot hover — the iPad this is built for — still
+  gets them permanently, because there they would otherwise be unreachable.
+*/
+@media (hover: none) {
+  .book__acts {
+    opacity: 1;
+    transform: translateX(-50%);
+    pointer-events: auto;
+  }
+}
+.book__acts button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+.book__acts { gap: 6px; padding: 5px; }
+
+/* ============================================================
+   THE FILM SHELF.
+
+   The same bookcase, the same plank, the same hover-revealed controls. Only the
+   geometry changes: a film is landscape where a cover is portrait, so the row
+   pitch is shorter and the columns wider. Everything else is inherited, which
+   is the point — the two tabs are one module.
+   ============================================================ */
+
+.bookcase--film {
+  /*
+    16:9 at the usual three-column width. The plank is a repeating gradient at a
+    FIXED row pitch, so this cannot be an aspect-ratio — the ledge would move
+    with the column width and stop lining up between rows. Measured: 263px wide
+    at 132 gave 1.99:1; 148 puts it at 1.78. object-fit keeps the still itself
+    undistorted whatever the frame does.
+  */
+  --cover-h: 148px;
+  --label-h: 44px;
+  --row-gap: 30px;
+  grid-template-columns: repeat(auto-fill, minmax(236px, 1fr));
+  gap: 0 20px;
+}
+
+/* A film sits flat on the plank rather than leaning like a book, so it gets a
+   softer, evenly rounded frame and no spine. */
+.bookcase--film .book__cover {
+  border-radius: 10px;
+  box-shadow:
+    0 12px 20px -12px rgba(0, 0, 0, .95),
+    0 0 0 1px rgba(255, 255, 255, .06) inset;
+}
+.bookcase--film .book__spine { display: none; }
+
+/* ------------------------------------------------------------- the play */
+
+.book__play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  background: rgba(18, 15, 12, .58);
+  color: var(--ink);
+  backdrop-filter: blur(10px);
+  transition: transform .28s cubic-bezier(.2, .8, .3, 1), background .28s ease;
+}
+.book__play svg { width: 22px; height: 22px; margin-left: 3px; }
+
+/* The disc grows to meet the pointer; the cover behind it is already lifting,
+   so the two together read as the film coming forward. */
+.book:hover .book__play {
+  transform: translate(-50%, -50%) scale(1.12);
+  background: color-mix(in srgb, var(--accent) 92%, transparent);
+  color: var(--accent-ink);
+  border-color: transparent;
+}
+
+/* --------------------------------------------------------- the duration */
+
+.book__dur {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: rgba(12, 10, 8, .8);
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  backdrop-filter: blur(6px);
+}
+
+/* FILM rather than PDF, in the same corner and the same shape. */
+.book__badge--film { background: rgba(94, 167, 255, .9); color: var(--accent-ink); }
+
+/* ------------------------------------------------------------ the label */
+
+/*
+  A film keeps its full title under the plank. A cover can afford one word
+  because its spine carries the rest; a film has only this line.
+*/
+.bookcase--film .book__label strong {
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* ============================================================
+   THE HANGING RAIL — iShelf as the design sheet draws it.
+
+   The catalogues used to STAND on a plank, drawn as a repeating gradient at
+   the row pitch. The owner's sheet hangs them instead, from a walnut dowel
+   with one brass hook over each cover — the same fitting the Product
+   Portfolio's boards hang on, so the two modules read as one room.
+
+   Two pieces do it, both cut from the sheet (assets/scene/):
+
+     shelf-bar   a length of dowel, mirrored, tiled across the row
+     shelf-hook  one hook with its own dowel, laid over the middle of a cover
+
+   Each catalogue draws the rail over ITSELF AND HALF THE GAP EITHER SIDE, so
+   the lengths meet edge to edge and read as one unbroken rail across the row
+   — the thing the old gradient was written to achieve — while the hook stays
+   centred on the cover it carries. Both pieces are cut from the same band, so
+   sizing each against it keeps their dowels in line.
+
+   Last in the file, so it wins over the plank it replaces.
+   ============================================================ */
+
+.bookcase {
+  --rail-h: 30px;
+  /* The dowel itself, inside that band — the proportion it has on the sheet. */
+  --bar-h: calc(var(--rail-h) * 62 / 142);
+  --shelf-h: 0px;
+  --row: calc(var(--rail-h) + var(--cover-h) + var(--label-h) + var(--row-gap));
+
+  /*
+    The dowel runs on the CONTAINER at the row pitch, exactly as the plank
+    did, and for the same reason: it must cross the column gaps and reach the
+    end of the row even when the last row is half full. A round bar is a
+    vertical gradient, so it is drawn rather than photographed — the tones are
+    read straight off the sheet, top highlight to underside shadow.
+  */
+  background-image: repeating-linear-gradient(
+    to bottom,
+    #7A4A28 0,
+    #C29A7E calc(var(--bar-h) * .30),
+    #8F5D39 calc(var(--bar-h) * .46),
+    #5E3414 calc(var(--bar-h) * .72),
+    #4C260A calc(var(--bar-h) * .87),
+    #6B472C var(--bar-h),
+    transparent var(--bar-h),
+    transparent var(--row)
+  );
+}
+
+/* The hook is the photograph, one over the middle of each cover. Its own
+   short length of dowel lands on the drawn one, which is where the two
+   meet. */
+.book::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: var(--rail-h);
+  background: url('../assets/scene/shelf-hook.webp') no-repeat 50% 0 / auto 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Hung, not stood: the cover grows DOWN from the hook. */
+.book__coverbtn { margin-top: var(--rail-h); align-items: flex-start; }
+.book__label { margin-top: 0; }
+
+/* A brass frame, the way a sample is framed on a showroom wall. */
+.book__cover,
+.bookcase--film .book__cover {
+  box-shadow:
+    0 0 0 1.5px rgba(176, 132, 62, .85),
+    0 12px 18px -12px rgba(35, 22, 8, .8);
+}
+.book:hover .book__cover,
+.book__coverbtn:focus-visible .book__cover {
+  box-shadow:
+    0 0 0 1.5px rgba(214, 170, 92, .95),
+    0 18px 26px -14px rgba(35, 22, 8, .8);
+}
+
+/* It swings a little when you reach for it. */
+.book:hover .book__cover { transform: translateY(-2px) rotate(-.4deg); }
+
+@media (max-height: 800px) {
+  .bookcase { --rail-h: 26px; }
+}
+
+/*
+  The format tag. It used to be small grey type on black glass, which on a
+  light cover hung in daylight disappeared. The sheet gives it a copper chip
+  in the corner, so a catalogue says what it opens as from across the room.
+*/
+.book__badge {
+  top: 9px;
+  right: 9px;
+  padding: 3px 7px;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 245, 232, .35);
+  background: #A9603A;
+  color: #FFF3E6;
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: .12em;
+  box-shadow: 0 2px 5px rgba(35, 22, 8, .35);
+}
+.book__badge--film { background: #5E7A4E; color: #F4F7EF; }
+
+/* A slimmer dowel, closer to the sheet. */
+.bookcase { --rail-h: 26px; }
+@media (max-height: 800px) { .bookcase { --rail-h: 23px; } }
+
+/*
+  The two lines printed on the cover itself sit over the foot of the veil, so
+  they take their colour from the shade there rather than from the canvas —
+  in light mode --ink is a warm near-black, which on a dark foot vanished.
+*/
+.book__covertext strong { color: #FFF6E9; text-shadow: 0 1px 3px rgba(20, 12, 4, .6); }
+.book__covertext em { color: #E8C79A; text-shadow: 0 1px 3px rgba(20, 12, 4, .6); }

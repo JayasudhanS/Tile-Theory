@@ -1,0 +1,38 @@
+- generic [ref=e5]:
+  - banner [ref=e6]:
+    - generic [ref=e7]:
+      - button "Home" [ref=e8] [cursor=pointer]
+      - generic [ref=e11]:
+        - heading "TT MOODBOARDS" [level=1] [ref=e12]
+        - paragraph [ref=e13]: Boards, mockups and the client's own room
+  - generic [ref=e14]:
+    - listbox "TT Moodboards" [ref=e15]:
+      - option [ref=e16]:
+        - button "Show Moodboards" [ref=e18] [cursor=pointer]:
+          - generic [ref=e20]:
+            - strong [ref=e21]: Moodboards
+            - generic [ref=e22]: Boards made by the showroom. Open one, see every tile, share it as a PDF.
+            - emphasis [ref=e24]: 10 boards
+      - option [selected] [ref=e28]:
+        - button "Open Free Style" [ref=e30] [cursor=pointer]:
+          - generic [ref=e32]:
+            - strong [ref=e33]: Free Style
+            - generic [ref=e34]: Build a board and let the AI show it as a finished room.
+            - emphasis [ref=e36]: Make your own
+      - option [ref=e40]:
+        - button "Show Try IVA Custom" [ref=e42] [cursor=pointer]:
+          - generic [ref=e44]:
+            - strong [ref=e45]: Try IVA Custom
+            - generic [ref=e46]: A photo of the client's own room — even one still being built — tiled with their board.
+            - emphasis [ref=e48]: Upload a room
+      - option [ref=e52]:
+        - button "Show Rendered Mockups" [ref=e54] [cursor=pointer]:
+          - generic [ref=e56]:
+            - strong [ref=e57]: Rendered Mockups
+            - generic [ref=e58]: Every mockup kept from Free Style and Try IVA Custom.
+            - emphasis [ref=e60]: See kept mockups
+    - tablist "Cards" [ref=e64]:
+      - tab "Moodboards" [ref=e65] [cursor=pointer]
+      - tab "Free Style" [selected] [ref=e66] [cursor=pointer]
+      - tab "Try IVA Custom" [ref=e67] [cursor=pointer]
+      - tab "Rendered Mockups" [ref=e68] [cursor=pointer]

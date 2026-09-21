@@ -1,0 +1,136 @@
+- generic [ref=e325]:
+  - banner [ref=e326]:
+    - generic [ref=e327]:
+      - button "TT Moodboards" [ref=e328] [cursor=pointer]
+      - generic [ref=e331]:
+        - heading "FREE STYLE" [level=1] [ref=e332]
+        - paragraph [ref=e333]: TT Moodboards
+    - generic [ref=e334]:
+      - button "Create mockup" [ref=e335] [cursor=pointer]
+      - button "Share" [ref=e338] [cursor=pointer]
+  - generic [ref=e344]:
+    - region "Tiles" [ref=e345]:
+      - generic [ref=e346]:
+        - heading "Tiles" [level=2] [ref=e347]
+        - generic [ref=e348]: "235"
+      - textbox "Search tiles" [ref=e353]:
+        - /placeholder: Search name or code…
+      - generic [ref=e354]:
+        - combobox "Category" [ref=e355] [cursor=pointer]:
+          - option "Category" [selected]
+          - option "Floor only"
+        - combobox "Finish" [ref=e356] [cursor=pointer]:
+          - option "Finish" [selected]
+          - option "Honed"
+          - option "Lappato"
+          - option "Natural"
+          - option "Polished"
+        - combobox "Colour" [ref=e357] [cursor=pointer]:
+          - option "Colour" [selected]
+          - option "Beige"
+          - option "Black"
+          - option "Green"
+          - option "Grey"
+          - option "White"
+        - combobox "Collection" [ref=e358] [cursor=pointer]:
+          - option "Collection" [selected]
+          - option "Terra"
+          - option "Lumen"
+          - option "Basalt"
+          - option "Sylva"
+          - option "Verde"
+          - option "Mica"
+          - option "Solterit"
+          - option "Statuario"
+          - option "Calacatta"
+          - option "Pietra"
+          - option "Onyx"
+        - button "Clear the filters" [disabled] [ref=e359]
+      - generic [ref=e365]:
+        - generic [ref=e366]:
+          - generic [ref=e367]:
+            - heading "Whites" [level=3] [ref=e368]
+            - button "View all 67" [ref=e369] [cursor=pointer]
+          - generic [ref=e372]:
+            - button "Salina White" [ref=e373]:
+              - img "Salina White, Honed stone" [ref=e375]
+              - generic [ref=e377]: TE-001
+            - button "Vela White" [ref=e378]:
+              - img "Vela White, Natural stone" [ref=e380]
+              - generic [ref=e382]: TE-003
+            - button "Roccia White" [ref=e383]:
+              - img "Roccia White, Natural stone" [ref=e385]
+              - generic [ref=e387]: TE-007
+        - generic [ref=e388]:
+          - generic [ref=e389]:
+            - heading "Beiges" [level=3] [ref=e390]
+            - button "View all 47" [ref=e391] [cursor=pointer]
+          - generic [ref=e394]:
+            - button "Fumo Beige" [ref=e395]:
+              - img "Fumo Beige, Honed stone" [ref=e397]
+              - generic [ref=e399]: TE-004
+            - button "Calce Beige" [ref=e400]:
+              - img "Calce Beige, Natural stone" [ref=e402]
+              - generic [ref=e404]: TE-005
+            - button "Duna Beige" [ref=e405]:
+              - img "Duna Beige, Natural stone" [ref=e407]
+              - generic [ref=e409]: TE-006
+        - generic [ref=e410]:
+          - generic [ref=e411]:
+            - heading "Greys" [level=3] [ref=e412]
+            - button "View all 58" [ref=e413] [cursor=pointer]
+          - generic [ref=e416]:
+            - button "Corte Grey" [ref=e417]:
+              - img "Corte Grey, Natural stone" [ref=e419]
+              - generic [ref=e421]: TE-002
+            - button "Miele Grey" [ref=e422]:
+              - img "Miele Grey, Honed stone" [ref=e424]
+              - generic [ref=e426]: TE-008
+            - button "Lino Grey" [ref=e427]:
+              - img "Lino Grey, Honed stone" [ref=e429]
+              - generic [ref=e431]: TE-011
+        - generic [ref=e432]:
+          - generic [ref=e433]:
+            - heading "Blacks" [level=3] [ref=e434]
+            - button "View all 30" [ref=e435] [cursor=pointer]
+          - generic [ref=e438]:
+            - button "Duna Black" [ref=e439]:
+              - img "Duna Black, Natural concrete" [ref=e441]
+              - generic [ref=e443]: BA-040
+            - button "Roccia Black" [ref=e444]:
+              - img "Roccia Black, Natural concrete" [ref=e446]
+              - generic [ref=e448]: BA-041
+            - button "Miele Black" [ref=e449]:
+              - img "Miele Black, Natural concrete" [ref=e451]
+              - generic [ref=e453]: BA-042
+        - generic [ref=e454]:
+          - generic [ref=e455]:
+            - heading "Greens" [level=3] [ref=e456]
+            - button "View all 33" [ref=e457] [cursor=pointer]
+          - generic [ref=e460]:
+            - button "Salina Green" [ref=e461]:
+              - img "Salina Green, Honed stone" [ref=e463]
+              - generic [ref=e465]: VE-080
+            - button "Corte Green" [ref=e466]:
+              - img "Corte Green, Honed stone" [ref=e468]
+              - generic [ref=e470]: VE-081
+            - button "Vela Green" [ref=e471]:
+              - img "Vela Green, Natural stone" [ref=e473]
+              - generic [ref=e475]: VE-082
+    - region "The board" [ref=e476]:
+      - generic [ref=e477]:
+        - textbox "Board name" [ref=e479]:
+          - /placeholder: Name this board (optional)
+        - generic [ref=e483]: 0 tiles selected
+      - generic [ref=e486]:
+        - generic:
+          - strong: Drag tiles here
+          - generic: or tap one on the shelf
+      - generic [ref=e487]:
+        - button "Undo" [disabled] [ref=e488]
+        - button "Redo" [disabled] [ref=e494]
+        - button "Arrange" [disabled] [ref=e500]
+        - button "Clear" [disabled] [ref=e508]
+    - complementary "Selected tile" [ref=e513]:
+      - heading "Selected Tile" [level=2] [ref=e514]
+      - paragraph [ref=e515]: Tiles you put on the tray show here, with everything about them.

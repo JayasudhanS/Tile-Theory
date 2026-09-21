@@ -1,0 +1,113 @@
+- generic [ref=e69]:
+  - banner [ref=e70]:
+    - generic [ref=e71]:
+      - button "TT Moodboards" [ref=e72] [cursor=pointer]
+      - generic [ref=e75]:
+        - heading "MOODBOARDS" [level=1] [ref=e76]
+        - paragraph [ref=e77]: TT Moodboards
+  - generic [ref=e78]:
+    - article [ref=e79]:
+      - button "Open Lobby — Warm Neutral" [ref=e80] [cursor=pointer]:
+        - generic [ref=e83]:
+          - generic [ref=e84]: "1"
+          - generic [ref=e87]: "2"
+          - generic [ref=e90]: "3"
+        - generic [ref=e93]:
+          - strong [ref=e94]: Lobby — Warm Neutral
+          - emphasis [ref=e95]: 3 tiles
+      - button "Share Lobby — Warm Neutral" [ref=e96] [cursor=pointer]: Share
+    - article [ref=e102]:
+      - button "Open Kitchen — Light & Grain" [ref=e103] [cursor=pointer]:
+        - generic [ref=e106]:
+          - generic [ref=e107]: "1"
+          - generic [ref=e110]: "2"
+          - generic [ref=e113]: "3"
+        - generic [ref=e116]:
+          - strong [ref=e117]: Kitchen — Light & Grain
+          - emphasis [ref=e118]: 3 tiles
+      - button "Share Kitchen — Light & Grain" [ref=e119] [cursor=pointer]: Share
+    - article [ref=e125]:
+      - button "Open Reception — Deep Contrast" [ref=e126] [cursor=pointer]:
+        - generic [ref=e129]:
+          - generic [ref=e130]: "1"
+          - generic [ref=e133]: "2"
+          - generic [ref=e136]: "3"
+        - generic [ref=e139]:
+          - strong [ref=e140]: Reception — Deep Contrast
+          - emphasis [ref=e141]: 3 tiles
+      - button "Share Reception — Deep Contrast" [ref=e142] [cursor=pointer]: Share
+    - article [ref=e148]:
+      - button "Open Residential — Soft Stone" [ref=e149] [cursor=pointer]:
+        - generic [ref=e152]:
+          - generic [ref=e153]: "1"
+          - generic [ref=e156]: "2"
+          - generic [ref=e159]: "3"
+        - generic [ref=e162]:
+          - strong [ref=e163]: Residential — Soft Stone
+          - emphasis [ref=e164]: 3 tiles
+      - button "Share Residential — Soft Stone" [ref=e165] [cursor=pointer]: Share
+    - article [ref=e171]:
+      - button "Open Hospitality — Green Accent" [ref=e172] [cursor=pointer]:
+        - generic [ref=e175]:
+          - generic [ref=e176]: "1"
+          - generic [ref=e179]: "2"
+          - generic [ref=e182]: "3"
+        - generic [ref=e185]:
+          - strong [ref=e186]: Hospitality — Green Accent
+          - emphasis [ref=e187]: 3 tiles
+      - button "Share Hospitality — Green Accent" [ref=e188] [cursor=pointer]: Share
+    - article [ref=e194]:
+      - button "Open Retail — Pale Terrazzo" [ref=e195] [cursor=pointer]:
+        - generic [ref=e198]:
+          - generic [ref=e199]: "1"
+          - generic [ref=e202]: "2"
+          - generic [ref=e205]: "3"
+        - generic [ref=e208]:
+          - strong [ref=e209]: Retail — Pale Terrazzo
+          - emphasis [ref=e210]: 3 tiles
+      - button "Share Retail — Pale Terrazzo" [ref=e211] [cursor=pointer]: Share
+    - article [ref=e217]:
+      - button "Open 123 sample" [ref=e218] [cursor=pointer]:
+        - generic [ref=e221]:
+          - generic [ref=e222]: "1"
+          - generic [ref=e225]: "2"
+          - generic [ref=e228]: "3"
+          - generic [ref=e231]: "4"
+        - generic [ref=e234]:
+          - strong [ref=e235]: 123 sample
+          - emphasis [ref=e236]: 4 tiles
+      - button "Share 123 sample" [ref=e237] [cursor=pointer]: Share
+    - article [ref=e243]:
+      - button "Open Ex" [ref=e244] [cursor=pointer]:
+        - generic [ref=e247]:
+          - generic [ref=e248]: "1"
+          - generic [ref=e251]: "2"
+          - generic [ref=e254]: "3"
+          - generic [ref=e257]: "4"
+          - generic [ref=e260]: "5"
+          - generic [ref=e263]: "6"
+          - generic [ref=e266]: "7"
+        - generic [ref=e269]:
+          - strong [ref=e270]: Ex
+          - emphasis [ref=e271]: 7 tiles
+      - button "Share Ex" [ref=e272] [cursor=pointer]: Share
+    - article [ref=e278]:
+      - button "Open sam 2" [ref=e279] [cursor=pointer]:
+        - generic [ref=e282]:
+          - generic [ref=e283]: "1"
+          - generic [ref=e286]: "2"
+          - generic [ref=e289]: "3"
+        - generic [ref=e292]:
+          - strong [ref=e293]: sam 2
+          - emphasis [ref=e294]: 3 tiles
+      - button "Share sam 2" [ref=e295] [cursor=pointer]: Share
+    - article [ref=e301]:
+      - button "Open ex" [ref=e302] [cursor=pointer]:
+        - generic [ref=e305]:
+          - generic [ref=e306]: "1"
+          - generic [ref=e309]: "2"
+          - generic [ref=e312]: "3"
+        - generic [ref=e315]:
+          - strong [ref=e316]: ex
+          - emphasis [ref=e317]: 3 tiles
+      - button "Share ex" [ref=e318] [cursor=pointer]: Share

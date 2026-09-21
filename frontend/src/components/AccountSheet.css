@@ -1,0 +1,298 @@
+.acct__scrim {
+  position: fixed;
+  inset: 0;
+  background: rgba(20, 18, 15, .34);
+  z-index: 60;
+  animation: fadeIn var(--dur) var(--ease);
+}
+
+.acct {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(420px, 92vw);
+  max-height: 90vh;
+  overflow: auto;
+  z-index: 61;
+  background: var(--ground-raised);
+  border-radius: var(--r-xl);
+  box-shadow: var(--shadow-float);
+  animation: acctIn var(--dur) var(--ease-out);
+}
+@keyframes acctIn {
+  from { transform: translate(-50%, calc(-50% + 12px)); opacity: 0; }
+  to { transform: translate(-50%, -50%); opacity: 1; }
+}
+
+.acct__close {
+  position: absolute;
+  top: 16px; right: 16px;
+  width: 38px; height: 38px;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  color: var(--ink-soft);
+  z-index: 2;
+}
+.acct__close:active { background: var(--ground-sunken); }
+
+.acct__body {
+  display: flex;
+  flex-direction: column;
+  padding: 40px 36px 32px;
+}
+
+/* ---------- signed in ---------- */
+.acct__avatar {
+  width: 66px; height: 66px;
+  border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 26px;
+  font-weight: 600;
+  align-self: center;
+}
+.acct__name { margin-top: 16px; font-size: var(--t-title); font-weight: 600; text-align: center; }
+.acct__email { margin-top: 3px; font-size: var(--t-meta); color: var(--ink-soft); text-align: center; }
+.acct__role {
+  align-self: center;
+  margin-top: 12px;
+  padding: 5px 14px;
+  border-radius: var(--r-pill);
+  font-size: var(--t-micro);
+  font-weight: 600;
+  background: var(--ground-sunken);
+  color: var(--ink-soft);
+}
+.acct__role--admin { background: var(--accent); color: var(--accent-ink); }
+
+.acct__syncnote {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 26px;
+  padding: 14px 16px;
+  border-radius: var(--r-md);
+  background: var(--ground-tint);
+  font-size: var(--t-meta);
+  color: var(--ink-soft);
+  line-height: 1.45;
+}
+.acct__dot { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; background: var(--ink-faint); }
+.acct__dot--on { background: #4b9e5f; }
+
+.acct__signout {
+  margin-top: 22px;
+  height: 50px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line-strong);
+  color: var(--ink);
+  font-size: var(--t-body);
+  font-weight: 600;
+}
+.acct__signout:active { background: var(--ground-sunken); }
+
+/* ---------- sign in ---------- */
+.acct__brand {
+  align-self: center;
+  font-size: var(--t-nano);
+  font-weight: 700;
+  letter-spacing: var(--tracking-brand);
+  color: var(--ink-soft);
+}
+.acct__title { margin-top: 14px; font-size: var(--t-hero); font-weight: 600; text-align: center; letter-spacing: var(--tracking-tight); }
+.acct__lede {
+  margin: 8px auto 24px;
+  max-width: 40ch;
+  font-size: var(--t-meta);
+  color: var(--ink-soft);
+  text-align: center;
+  line-height: 1.5;
+}
+
+.acct__field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+.acct__field span { font-size: var(--t-micro); font-weight: 600; color: var(--ink-soft); }
+.acct__field input {
+  height: 50px;
+  padding: 0 16px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line-strong);
+  background: var(--ground-tint);
+  font-size: var(--t-body);
+  color: var(--ink);
+  font-family: inherit;
+}
+.acct__field input:focus { outline: none; border-color: var(--accent); background: var(--ground-raised); }
+
+.acct__error {
+  margin-bottom: 14px;
+  padding: 11px 14px;
+  border-radius: var(--r-sm);
+  background: var(--alert-wash);
+  color: var(--alert);
+  font-size: var(--t-meta);
+  line-height: 1.4;
+}
+
+.acct__submit {
+  height: 54px;
+  border-radius: var(--r-pill);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: var(--t-body);
+  font-weight: 600;
+  transition: transform var(--dur-fast) var(--ease), opacity var(--dur-fast) var(--ease);
+}
+.acct__submit:active:not(:disabled) { transform: scale(.985); }
+.acct__submit:disabled { opacity: .5; }
+
+.acct__later {
+  margin-top: 14px;
+  height: 44px;
+  color: var(--ink-soft);
+  font-size: var(--t-meta);
+  font-weight: 500;
+}
+.acct__later:active { color: var(--ink); }
+
+/* ---------- recovery, password visibility, account doors ---------- */
+
+.acct__pwwrap { position: relative; display: flex; align-items: center; }
+.acct__pwwrap input { flex: 1 1 auto; padding-right: 62px; }
+.acct__peek {
+  position: absolute;
+  right: 8px;
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: var(--r-sm);
+  background: none;
+  border: none;
+  color: var(--ink-soft);
+  font-size: var(--t-nano);
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.acct__peek:hover { color: var(--accent); }
+
+/* A quiet link, not a third button competing with Sign in. */
+.acct__forgot {
+  align-self: flex-end;
+  margin-top: -4px;
+  background: none;
+  border: none;
+  padding: 4px 2px;
+  font-size: var(--t-nano);
+  font-weight: 600;
+  color: var(--ink-soft);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.acct__forgot:hover { color: var(--accent); }
+
+.acct__note {
+  margin-top: 4px;
+  font-size: var(--t-nano);
+  line-height: 1.6;
+  color: var(--ink-faint);
+  text-align: center;
+}
+.acct__note strong { color: var(--ink-soft); font-weight: 600; }
+
+.acct__links {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  margin: 4px 0 2px;
+  padding: 6px 0;
+  border-top: 1px solid var(--line-divider);
+  border-bottom: 1px solid var(--line-divider);
+}
+.acct__links button {
+  min-height: var(--touch);
+  padding: 0 14px;
+  border-radius: var(--r-sm);
+  background: none;
+  border: none;
+  color: var(--ink);
+  font-size: var(--t-micro);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.acct__links button:hover { background: var(--ground-tint); color: var(--accent); }
+
+/* An inline link inside a sentence — not a fourth button. */
+.acct__inline {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 700;
+  color: var(--accent);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.acct__inline:hover { filter: brightness(1.15); }
+
+.acct__hint { font-size: var(--t-nano); color: var(--ink-faint); line-height: 1.5; }
+
+/* ------------------------------------------------- delete account */
+
+/*
+  The one destructive door in the account menu, and the only red in the sheet.
+
+  It is a LINK at rest and a button only on the confirmation step: an item that
+  already looks like a primary action is one mis-tap from an irreversible one,
+  and this sits directly under Sign out.
+*/
+.acct__delete {
+  margin-top: 10px;
+  width: 100%;
+  min-height: 44px;
+  border-radius: 22px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #E4626B;
+  font-size: 13.5px;
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+.acct__delete:hover { background: rgba(228, 98, 107, .09); border-color: rgba(228, 98, 107, .32); }
+
+/* On the confirmation step it becomes the committing button, and says so. */
+.acct__danger {
+  width: 100%;
+  min-height: 50px;
+  border-radius: 25px;
+  border: 0;
+  background: #C8434D;
+  color: #FFF;
+  font-size: 14.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease);
+}
+.acct__danger:hover:not(:disabled) { background: #D6505A; }
+.acct__danger:disabled { opacity: .45; cursor: default; }
+
+/* A menu item mid-sync reads as unavailable rather than broken. */
+.acct__links button:disabled { opacity: .55; cursor: default; }
+
+/* "Request sent" — a quiet clock: nothing is wrong, it is waiting. */
+.acct__waiting {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  margin: 18px auto 0;
+  border-radius: 50%;
+  background: var(--accent-wash);
+  color: var(--accent);
+}

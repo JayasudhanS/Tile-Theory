@@ -1,0 +1,80 @@
+/* The "Why?" prompt — above everything, including the admin editors. */
+
+.rsn { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 20px; }
+.rsn__scrim { position: absolute; inset: 0; background: rgba(4, 8, 7, .6); backdrop-filter: blur(4px); }
+
+.rsn__card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(520px, 100%);
+  padding: 24px;
+  border-radius: var(--r-xl, 24px);
+  border: 1px solid var(--line-strong);
+  background: var(--ground-raised);
+  color: var(--ink);
+  box-shadow: var(--shadow-float);
+  animation: rsnIn .22s var(--ease-out) both;
+}
+@keyframes rsnIn { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
+
+.rsn__kicker {
+  font-size: var(--t-nano);
+  font-weight: 700;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.rsn__card h2 { margin: 0; font-family: var(--font-display); font-size: 26px; font-weight: 400; line-height: 1.2; }
+.rsn__card h2 b { font-weight: 600; }
+.rsn__detail { margin: 0; font-size: 14px; font-weight: 600; color: var(--alert); }
+.rsn__note { margin: 0; font-size: 13px; color: var(--ink-soft); }
+
+.rsn__quick { display: flex; flex-wrap: wrap; gap: 6px; }
+.rsn__quick button {
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line-strong);
+  background: var(--ground-sunken);
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.rsn__quick button:hover { border-color: var(--accent); color: var(--ink); }
+.rsn__quick button.is-on { border-color: var(--accent); background: var(--accent-wash); color: var(--accent); }
+
+.rsn__card textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line-strong);
+  background: var(--ground-sunken);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.5;
+  resize: vertical;
+}
+.rsn__card textarea:focus { outline: none; border-color: var(--accent); }
+
+.rsn__acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+.rsn__acts button {
+  min-height: 46px;
+  padding: 0 20px;
+  border-radius: var(--r-pill);
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.rsn__acts button:disabled { opacity: .4; cursor: default; }
+.rsn__ghost { border: 0; background: none; color: var(--ink-soft); }
+.rsn__primary { border: 0; background: var(--grad-gold); color: var(--accent-ink); }
+.rsn__danger { border: 0; background: #B4553C; color: #fff; }
+.rsn__primary:hover:not(:disabled), .rsn__danger:hover:not(:disabled) { filter: brightness(1.08); }
+
+@media (prefers-reduced-motion: reduce) { .rsn__card { animation: none; } }

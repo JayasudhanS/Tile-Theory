@@ -1,0 +1,208 @@
+.mhead {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 18px var(--edge);
+  background: var(--ground);
+}
+
+.mhead__left { display: flex; align-items: center; gap: 16px; min-width: 0; flex: 0 0 auto; }
+
+.mhead__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--touch);
+  padding: 0 18px 0 12px;
+  border-radius: var(--r-pill);
+  background: var(--ground-raised);
+  border: 1px solid var(--line);
+  font-size: var(--t-meta);
+  font-weight: 600;
+  color: var(--ink);
+  flex: 0 0 auto;
+}
+.mhead__back:active { background: var(--ground-sunken); }
+
+.mhead__titles { min-width: 0; }
+.mhead__title {
+  font-size: var(--t-hero);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+.mhead__kicker {
+  margin-top: 2px;
+  font-size: var(--t-meta);
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.mhead__count { padding-left: 4px; }
+
+.mhead__centre {
+  flex: 1 1 auto;
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+}
+
+.mhead__right { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; margin-left: auto; }
+
+/* The standing pill actions */
+.pillbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--touch-lg);
+  padding: 0 22px;
+  border-radius: var(--r-pill);
+  background: var(--ground-raised);
+  border: 1px solid var(--line);
+  font-size: var(--t-meta);
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+  transition: transform var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
+}
+.pillbtn:active { transform: scale(.97); }
+.pillbtn--dark { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+
+.pillbtn__n {
+  font-style: normal;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: var(--r-pill);
+  background: var(--ground-sunken);
+  color: var(--ink);
+  font-size: var(--t-nano);
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  font-variant-numeric: tabular-nums;
+}
+.pillbtn__n--accent { background: var(--accent); color: var(--accent-ink); }
+
+/* Present Mode leaves one quiet dot to bring the controls back. */
+/* .present-exit removed — the Present Mode exit now lives in PresentExit,
+   mounted at shell level, with an icon and a label. The old control was an
+   unlabelled 44px circle at 18% opacity: present on screen, but not
+   recognisable as a way out. */
+
+@media (max-width: 1280px) {
+  .pillbtn span { display: none; }
+  .pillbtn { padding: 0 16px; }
+  .pillbtn--dark span { display: inline; }
+}
+
+/*
+  The header inside the admin portal: title only.
+
+  Lighter than the showroom version because the portal already carries the
+  navigation, and a header competing with the portal's own rail and back button
+  reads as three different apps stacked on one screen.
+*/
+.mhead--bare {
+  padding-top: 10px;
+  border-bottom: none;
+}
+.mhead--bare .mhead__left { gap: 0; }
+
+/*
+  The studio's own colour, carried in from the shell (App.tsx sets --studio from
+  the module registry based on the route).
+
+  It falls back to the gold accent, so a screen that is not a studio — the share
+  page, the account sheet — looks exactly as it always did. Nothing had to be
+  told about this; it inherits.
+*/
+.mhead__title,
+.mhead .mhead__kicker { --here: var(--studio, var(--accent)); }
+
+.mhead__kicker { color: var(--here); }
+
+/*
+  A short rule under the titles, in the studio's hue — the quietest possible way
+  to say "you are in TTMockup" without writing it a second time.
+*/
+.mhead__titles { position: relative; }
+
+/* ============================================================
+   THE WORKSPACE HEADER.
+
+   Every module wears this. It used to live twice — once under `.ip` and once
+   under `.cols` — with the sizes written out and the kicker colour hardcoded
+   green in one and purple in the other. That is exactly how iShelf ended up
+   looking like a different application: the treatment was copied per screen
+   instead of stated once.
+
+   The colour comes from `--studio`, which the shell already sets from the
+   route, so each module gets its own hue here without a line of its own.
+   ============================================================ */
+
+.mhead__title { font-size: 24px; font-weight: 600; color: var(--ink); }
+.mhead__kicker { font-size: 13px; }
+
+.mhead__titles { position: relative; padding-bottom: 10px; }
+/* THE one hairline. Solid, not a fade — at 42px a gradient reads as a smudge —
+   and in the studio hue, so it says which module you are in. */
+.mhead__titles::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 42px;
+  height: 2px;
+  background: var(--studio, var(--accent));
+  transform-origin: left center;
+  animation: drawLine var(--dur-slow) var(--ease-out) both;
+}
+
+.mhead__back {
+  height: 50px;
+  padding: 0 22px;
+  border-radius: 25px;
+  border: 1px solid var(--line);
+  background: var(--fill-faint);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+}
+.mhead__back:hover { background: var(--fill-hover); }
+.mhead__back svg { color: var(--ink-soft); }
+
+/* The one search field on the screen, and it never outshouts Present. */
+.mhead__centre .searchfield {
+  height: 50px;
+  border-radius: 25px;
+  border: 1px solid var(--line);
+  background: var(--fill-faint);
+}
+.mhead__centre .searchfield input { color: var(--ink); font-size: 14px; }
+.mhead__centre .searchfield input::placeholder { color: var(--ink-soft); }
+.mhead__centre .searchfield svg { width: 18px; height: 18px; color: var(--ink-faint); }
+
+/* Favourites and Share are quiet circles; Present is the primary action. */
+.mhead__right .pillbtn {
+  min-height: 46px;
+  border-radius: 23px;
+  border: 1px solid var(--line);
+  background: var(--fill-faint);
+  color: var(--ink-soft);
+}
+.mhead__right .pillbtn:hover { background: var(--fill-hover); color: var(--ink); }
+
+.mhead__right .pillbtn--dark {
+  height: 50px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 25px;
+  background: var(--accent-bright);
+  color: var(--accent-ink);
+  font-weight: 600;
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.mhead__right .pillbtn--dark:hover { background: var(--accent-bright); color: var(--accent-ink); }

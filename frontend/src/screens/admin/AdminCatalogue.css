@@ -1,0 +1,175 @@
+/* Collections, brochures and videos — list, and the file field in their drawer. */
+
+.ccrud { display: flex; flex-direction: column; gap: 8px; }
+
+.ccrud__row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 4px 14px 4px 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--ground-raised);
+  transition: border-color var(--dur-fast) var(--ease);
+}
+.ccrud__row:hover { border-color: var(--line-strong); }
+
+.ccrud__open {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 58px;
+  padding: 0 12px;
+  background: none;
+  border: none;
+  text-align: left;
+  cursor: pointer;
+}
+.ccrud__meta { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.ccrud__meta strong {
+  font-size: var(--t-micro);
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.ccrud__meta small {
+  font-size: var(--t-nano);
+  color: var(--ink-faint);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+.ccrud__acts { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+
+/* Whether the file is there, readable without opening the drawer. */
+.ccrud__file {
+  font-size: var(--t-nano);
+  font-weight: 700;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  white-space: nowrap;
+}
+.ccrud__file.is-on { color: var(--accent); }
+
+.ccrud__acts button {
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line-strong);
+  background: none;
+  color: var(--ink-soft);
+  font-size: var(--t-nano);
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.ccrud__acts button:hover { border-color: var(--accent); color: var(--accent); }
+.ccrud__del:hover { border-color: #B4553C !important; color: #E0846C !important; }
+
+/* ---------------------------------------------------------- file field */
+
+.ffield {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line-divider);
+}
+.ffield__label {
+  font-size: var(--t-nano);
+  font-weight: 700;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.ffield__drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-height: 96px;
+  padding: 14px;
+  border-radius: var(--r-sm);
+  border: 1px dashed var(--line-strong);
+  background: var(--ground-sunken);
+  cursor: pointer;
+  text-align: center;
+  transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
+}
+.ffield__drop:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-wash); }
+.ffield__drop:disabled { opacity: .6; cursor: default; }
+.ffield__drop span {
+  width: 26px; height: 26px;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  background: var(--ground-raised);
+  border: 1px solid var(--line-strong);
+  color: var(--accent);
+  font-size: 16px;
+  line-height: 1;
+  margin-bottom: 3px;
+}
+.ffield__drop strong {
+  font-size: var(--t-micro);
+  font-weight: 700;
+  color: var(--ink);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caps);
+}
+.ffield__drop small { font-size: 10px; color: var(--ink-faint); }
+
+.ffield__has {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: var(--ground-sunken);
+}
+.ffield__ok {
+  display: inline-flex; align-items: center; gap: 7px;
+  font-size: var(--t-nano);
+  font-weight: 700;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.ffield__ok::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+.ffield__acts { display: flex; gap: 6px; }
+.ffield__acts button {
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: var(--r-pill);
+  border: none;
+  background: var(--grad-gold);
+  color: var(--accent-ink);
+  font-size: var(--t-nano);
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.ffield__ghost {
+  background: none !important;
+  border: 1px solid var(--line-strong) !important;
+  color: var(--ink-soft) !important;
+}
+.ffield__ghost:hover { border-color: #B4553C !important; color: #E0846C !important; }
+
+/* Textarea in the drawer, matching the inputs beside it. */
+.adrw__field textarea {
+  padding: 11px 14px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: var(--ground-sunken);
+  color: var(--ink);
+  font-size: var(--t-micro);
+  font-family: inherit;
+  line-height: 1.6;
+  resize: vertical;
+}
+.adrw__field textarea:focus-visible { outline: none; border-color: var(--accent); }

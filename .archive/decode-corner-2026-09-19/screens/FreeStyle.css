@@ -1,0 +1,158 @@
+.fs { height: 100%; display: flex; flex-direction: column; min-height: 0; }
+
+.fs__work { flex: 1 1 auto; display: flex; min-height: 0; }
+
+/* CENTRE — the canvas owns the middle of the screen (spec §14 rule 4) */
+.fs__stage {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--ground-sunken);
+}
+
+.fs__toolbar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 14px 24px;
+  background: var(--ground);
+  border-bottom: 1px solid var(--line);
+}
+.fs__tools { display: flex; gap: 8px; }
+
+.fs__name {
+  flex: 0 1 300px;
+  height: 46px;
+  padding: 0 16px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: var(--ground-raised);
+  font-family: inherit;
+  font-size: var(--t-meta);
+  color: var(--ink);
+  outline: none;
+}
+.fs__name:focus { border-color: var(--accent); }
+
+.fs__canvaswrap {
+  flex: 1 1 auto;
+  display: grid;
+  place-items: center;
+  padding: 22px;
+  min-height: 0;
+}
+
+/* A layout is landscape — this is a wall or a floor, not a board. */
+.fs__canvas {
+  position: relative;
+  aspect-ratio: 3 / 2;
+  width: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  background: var(--ground-raised);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-card);
+  container-type: inline-size;
+}
+
+.fs__empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  padding: 40px;
+  pointer-events: none;
+}
+.fs__empty p { font-size: var(--t-title); font-weight: 600; color: var(--ink-faint); }
+.fs__empty span {
+  display: block;
+  margin-top: 8px;
+  font-size: var(--t-meta);
+  color: var(--ink-faint);
+  max-width: 42ch;
+}
+
+/* The ending (spec §17) */
+.fs__endbar {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  padding: 14px 24px;
+  background: var(--ground);
+  border-top: 1px solid var(--line);
+}
+.fs__submit { min-width: 190px; }
+
+/* RIGHT — selected item */
+.fs__side {
+  flex: 0 0 288px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  border-left: 1px solid var(--line);
+  background: var(--ground);
+  min-height: 0;
+}
+.fs__sideempty { font-size: var(--t-meta); color: var(--ink-faint); line-height: 1.5; }
+.fs__sidename { font-size: var(--t-heading); font-weight: 600; letter-spacing: -0.01em; }
+.fs__sidemeta { font-size: var(--t-micro); color: var(--ink-soft); margin-top: -8px; }
+.fs__sidelink {
+  align-self: flex-start;
+  font-size: var(--t-micro);
+  font-weight: 600;
+  color: var(--accent);
+  padding: 6px 0;
+}
+
+.fs__group { display: flex; flex-direction: column; gap: 8px; }
+.fs__patterns { display: flex; gap: 6px; }
+.fs__pattern {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 10px 4px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: var(--ground-raised);
+  color: var(--ink-soft);
+  font-size: 11px;
+  font-weight: 600;
+}
+.fs__pattern.is-on { border-color: var(--accent); background: var(--accent-wash); color: var(--accent); }
+
+.fs__siderow { display: flex; gap: 8px; }
+
+/* Leave-confirmation — the client is still looking at the screen */
+.fs__confirm {
+  position: fixed;
+  inset: 0;
+  background: rgba(23,19,15,.44);
+  display: grid;
+  place-items: center;
+  z-index: 60;
+  animation: fadeIn var(--dur-fast) var(--ease);
+}
+.fs__confirmbox {
+  width: min(520px, 90vw);
+  padding: 30px;
+  border-radius: var(--r-lg);
+  background: var(--ground-raised);
+  box-shadow: var(--shadow-float);
+  animation: fadeUp var(--dur) var(--ease);
+}
+.fs__confirmbox h3 { font-size: var(--t-title); font-weight: 600; letter-spacing: -0.02em; }
+.fs__confirmbox p { margin-top: 8px; color: var(--ink-soft); font-size: var(--t-meta); }
+.fs__confirmrow { display: flex; gap: 10px; margin-top: 24px; justify-content: flex-end; }
+
+@media (max-width: 1180px) {
+  .fs__side { flex-basis: 250px; }
+}

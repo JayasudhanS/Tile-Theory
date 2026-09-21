@@ -1,0 +1,796 @@
+/*
+  HOME.
+
+  The one screen in HYBRID allowed to be vivid. Everywhere else the interface
+  stays quiet so the TILE is the only coloured thing on a customer's screen —
+  here there are no tiles, so this is where the app gets to introduce itself.
+*/
+
+.home {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  min-height: 0;
+  /* Neither axis scrolls. The layout below divides the viewport instead of
+     overflowing it. */
+  overflow: hidden;
+  /* No rail any more, so this owns all four insets. */
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  /* Centred and capped, so the hero does not stretch into a letterbox on a
+     very wide display. */
+  width: 100%;
+  max-width: 1500px;
+  margin: 0 auto;
+  /* Almost black at a glance, with a green undertone that only shows where the
+     light falls. Anything more and the page reads as a gradient. */
+  background:
+    radial-gradient(circle at 70% 20%, rgba(20, 65, 55, .16), transparent 45%),
+    var(--ground);
+}
+
+/* --------------------------------------------------------------------- hero */
+
+.hero {
+  flex: 1 1 auto;
+  min-height: 0;
+  position: relative;
+  display: grid;
+  /* 52 / 48. The copy needs slightly more than half so the wordmark can be
+     the largest thing on the screen without crowding the picture. */
+  /* 42 / 58. The picture is the larger half: it is the only real photograph on
+     the screen and the copy beside it is six short lines. */
+  grid-template-columns: 42fr 58fr;
+  gap: 36px;
+  align-items: center;
+  /* 18px here plus the header's own 8px of tail = 26px of air between the
+     navigation and the hero. Enough to separate them without a line. */
+  padding: 18px var(--edge) 0;
+}
+
+.hero__copy {
+  position: relative;
+  z-index: 2;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0;
+}
+
+.hero__welcome {
+  display: block;
+  font-size: 18px;
+  letter-spacing: .01em;
+  color: var(--ink-soft);
+  margin-bottom: 4px;
+}
+
+/*
+  The wordmark runs one clean colour per letter rather than a gradient across
+  the whole word — a gradient smears each letter between two hues and none of
+  them reads as a colour.
+*/
+/*
+  SERIF. This is the one word on the screen that has to read as a brand rather
+  than a label, and a display serif is what separates a catalogue from a
+  dashboard. Sans carries everything functional; nothing else uses this face.
+*/
+.hero__brand {
+  display: flex;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(58px, 5.8vw, 82px);
+  font-weight: 400;
+  line-height: .95;
+  letter-spacing: -.005em;
+}
+/* "Tile" then a word gap, then "Theory" — the five studio hues cycle across
+   both words. The gap is an element because a flex row eats a text-node space. */
+.hero__brand span:nth-child(1) { color: #F0A52E; }
+.hero__brand span:nth-child(2) { color: #EF6C8E; }
+.hero__brand span:nth-child(3) { color: #8B78FF; }
+.hero__brand span:nth-child(4) { color: #5EA7FF; }
+.hero__brandgap { width: .3em; }
+.hero__brand span:nth-child(6)  { color: #42C88A; }
+.hero__brand span:nth-child(7)  { color: #F0A52E; }
+.hero__brand span:nth-child(8)  { color: #EF6C8E; }
+.hero__brand span:nth-child(9)  { color: #8B78FF; }
+.hero__brand span:nth-child(10) { color: #5EA7FF; }
+.hero__brand span:nth-child(11) { color: #42C88A; }
+
+.hero__tag {
+  margin: 8px 0 0;
+  font-size: 13px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.hero__rule {
+  display: block;
+  width: 52px;
+  height: 2px;
+  margin: 14px 0;
+  background: var(--accent);
+}
+
+.hero__blurb {
+  margin: 0 0 20px;
+  font-size: 16px;
+  line-height: 1.7;
+  color: var(--ink-soft);
+  max-width: 500px;
+}
+
+.hero__acts { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+.hero__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 50px;
+  padding: 0 26px;
+  border: 0;
+  border-radius: 25px;
+  background: var(--accent-bright);
+  color: var(--accent-ink);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 15%, transparent);
+  transition: transform .2s ease, background .2s ease, box-shadow .2s ease;
+}
+/* --accent-bright IS the resting colour now, so hover needs its own lift or
+   the button would appear not to respond at all. */
+.hero__cta:hover { background: var(--accent-bright); transform: translateY(-1px); box-shadow: 0 10px 28px color-mix(in srgb, var(--accent) 22%, transparent); }
+.hero__cta:active { transform: translateY(0); }
+
+.hero__ghost {
+  height: 50px;
+  padding: 0 26px;
+  border-radius: 25px;
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 14px;
+  cursor: pointer;
+  transition: border-color .2s ease, color .2s ease, background .2s ease;
+}
+.hero__ghost:hover { background: var(--fill-hover); border-color: var(--line-strong); color: var(--ink); }
+
+/*
+  No negative bottom margin any more.
+
+  It pulled the row up 16px so the dots sat where they should while each target
+  stayed 44 tall — but the copy column clips its overflow, so those 16px were
+  the BOTTOM OF EVERY HIT AREA, painted nowhere and silently unclickable. The
+  row now occupies exactly what it draws. The target is shorter and entirely
+  live, which is the better trade, and the row costs the layout the same 39px.
+*/
+.hero__dots { display: flex; gap: 0; margin: 8px 0 0 -9px; }
+/*
+  The visible dot stays small; the TARGET around it does not. 18px of vertical
+  padding on a 7px dot gives a 43px row — a carousel dot has to be hittable
+  without looking down, and a 7px hit area on a touchscreen is decorative.
+*/
+.hero__dot {
+  /* content-box, deliberately: the app sets border-box globally, which made the
+     padding eat INTO the 7px instead of adding to it — the target stayed tiny
+     however much padding it was given. Measured 36px when it should have been
+     43. */
+  box-sizing: content-box;
+  width: 7px;
+  height: 7px;
+  padding: 12px 9px;
+  background-clip: content-box;
+  border: 0;
+  border-radius: 999px;
+  /* background-COLOR, not the shorthand: the shorthand resets background-clip
+     to border-box, so the dot painted its whole target as a grey block instead
+     of the 7px dot inside it. */
+  background-color: rgba(255, 255, 255, .22);
+  cursor: pointer;
+  transition: width .24s cubic-bezier(.2, .8, .3, 1), background-color .24s ease;
+}
+.hero__dot.is-on { width: 22px; }
+
+/* ---- the picture ---- */
+
+/* A contained, rounded plate rather than a bleed. The brief asks for a
+   premium architectural composition sitting IN the layout — a picture that
+   runs off the edge reads as a background, not as the hero. */
+.hero__art {
+  position: relative;
+  /* No forced ratio. A 16:9 box computes its height from its width, which on a
+     720px-tall screen is taller than the space that exists — the picture would
+     decide the page height and push the cards off the bottom. It fills the row
+     instead, and object-fit: cover keeps the photograph undistorted. */
+  align-self: stretch;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  overflow: hidden;
+  animation: heroIn .7s cubic-bezier(.2, .8, .3, 1) both;
+}
+
+@keyframes heroIn {
+  from { opacity: 0; transform: scale(1.04); }
+  to   { opacity: 1; transform: none; }
+}
+
+.hero__scene { width: 100%; height: 100%; display: block; object-fit: cover; }
+
+/*
+  Dissolves into the page on its left instead of sitting in a frame. A framed
+  picture reads as an illustration OF a showroom; one that bleeds reads as a
+  window into one.
+*/
+/* A soft inner vignette so the plate has depth and the badge stays legible,
+   without the picture dissolving into the page. */
+.hero__fade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(0deg, rgba(6, 19, 17, .74) 0%, transparent 46%);
+}
+
+.hero__badge {
+  position: absolute;
+  left: 18px;
+  bottom: 18px;
+  height: 42px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px;
+  border-radius: 21px;
+  border: 1px solid var(--line-strong);
+  background: rgba(7, 18, 15, .82);
+  backdrop-filter: blur(12px);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color .18s ease, transform .18s ease;
+}
+.hero__badge:hover { border-color: var(--line-strong); transform: translateY(-2px); }
+.hero__badge i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.hero__badge em {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--ink-faint);
+}
+
+/* ----------------------------------------------------------------- studios */
+
+/* Cards STRETCH to the stage rather than sitting centred in it — centred, they
+   floated in a band of empty dark with the status bar orphaned below. */
+.home__stage {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: stretch;
+}
+
+/*
+  FOUR CARDS FIT, DELIBERATELY.
+
+  At the target 1180×820 the rail is 172 and the edge padding 28 a side, which
+  leaves 952 for cards. Four cards and three 16px gaps means a card of 226 — so
+  the width below is not a guess, it is that arithmetic with a floor for larger
+  iPads. The fifth card is then visibly half-shown at the right edge, which is
+  the whole point: it says "there are more" instead of clipping one by accident.
+
+  No scrollbar. This is a finger-driven rail with snap points, and a scrollbar
+  on an iPad is a desktop artefact.
+*/
+/*
+  Centred and capped, not stretched.
+
+  On a 1024-tall iPad Pro the stage is half the screen, and a card that grew to
+  fill it reached 534px — a 200px picture over a short paragraph with a lot of
+  nothing before the count pill. The cards keep a sensible proportion and the
+  extra height becomes margin, which is what whitespace is for.
+*/
+.home__rail {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  /* A controlled band, not whatever was left over. 30px of it is padding, so
+     the cards themselves run 250px on a 720-tall screen up to 300px on 1080. */
+  height: clamp(280px, calc(24vh + 108px), 310px);
+  padding: 16px var(--edge) 14px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scroll-padding-left: var(--edge);
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.home__rail::-webkit-scrollbar { display: none; }
+
+/*
+  Positioned over the card IMAGE, not its middle.
+
+  Centred vertically they landed squarely on the studio name and the blurb —
+  two controls sitting on top of the words they are meant to help you reach.
+  They also only appear on hover: this is a touch-first app where the row is
+  swiped, and the cards visibly bleed off the right edge, which is the real
+  affordance. The arrows are a desktop courtesy, not the mechanism.
+*/
+.home__nudge {
+  position: absolute;
+  z-index: 3;
+  top: 96px;
+  opacity: 0;
+  transform: translateY(-50%);
+  transition: opacity .2s ease, border-color .18s ease, color .18s ease;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: rgba(18, 24, 21, .86);
+  color: var(--ink-soft);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition: border-color .18s ease, color .18s ease;
+}
+.home__stage:hover .home__nudge,
+.home__nudge:focus-visible { opacity: 1; }
+.home__nudge:hover { border-color: var(--accent); color: var(--accent); }
+.home__nudge--l { left: 6px; }
+.home__nudge--r { right: 6px; }
+
+/* ---- the studio card ---- */
+
+/*
+  Everything below reads its colour from --accent / --tint, set once per card in
+  the markup from the module registry. A studio therefore cannot be one colour
+  on its card and another on its badge, which is exactly the class of drift that
+  put "DECO COVER" in the nav rail and "Decode Corner" on the plinth.
+*/
+.scard {
+  flex: 0 0 auto;
+  /* Four across, exactly: three 18px gaps taken off the row first. */
+  width: calc((100% - 54px) / 4);
+  min-width: 232px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  overflow: hidden;
+  cursor: pointer;
+  scroll-snap-align: start;
+  text-align: left;
+  background:
+    /* --bg was never defined anywhere in the app, which made this whole
+       declaration invalid and left the cards with no background at all. */
+    linear-gradient(180deg, color-mix(in srgb, var(--tint) 70%, transparent) 0%, var(--ground-raised) 72%);
+  box-shadow: 0 16px 30px -20px rgba(0, 0, 0, .9);
+  animation: scardIn .5s both cubic-bezier(.2, .8, .3, 1);
+  transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease;
+}
+
+@keyframes scardIn {
+  from { opacity: 0; transform: translateY(18px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.scard:active { transform: translateY(0); }
+
+.scard:hover,
+.scard:focus-visible {
+  transform: translateY(-3px);
+  border-color: var(--line-strong);
+  box-shadow: 0 12px 35px rgba(0, 0, 0, .20);
+}
+/* Barely a move — enough to feel alive, not enough to notice. */
+.scard:hover .scard__scene { transform: scale(1.02); }
+.scard__scene { transition: transform .22s ease; }
+
+/*
+  The picture takes 38% of the card and no more.
+
+  It filled whatever was left over before, which on a tall card meant a big
+  photograph over a cramped block of text — handsome, and useless for choosing
+  between four modules. The words are what is being compared.
+*/
+.scard__art {
+  position: relative;
+  display: block;
+  flex: 0 0 clamp(92px, 12vh, 110px);
+  overflow: hidden;
+}
+.scard__scene { width: 100%; height: 100%; display: block; object-fit: cover; }
+
+/* The studio's hue laid over its picture, so the card reads as one object
+   rather than a photograph with a coloured box under it. */
+.scard__wash {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, transparent 34%, color-mix(in srgb, var(--tint) 92%, transparent) 100%),
+    linear-gradient(140deg, color-mix(in srgb, var(--accent) 16%, transparent), transparent 62%);
+}
+
+.scard__glyph {
+  position: absolute;
+  top: 11px;
+  right: 11px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(8, 12, 10, .6);
+  border: 1px solid var(--line-strong);
+  color: #fff;
+  backdrop-filter: blur(6px);
+}
+.scard__glyph svg { width: 17px; height: 17px; }
+.scard:hover .scard__glyph { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+
+.scard__flag {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, .64);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  color: var(--accent);
+  font-size: 9px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+
+.scard__body {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 16px 16px;
+}
+
+.scard__name {
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 1.2;
+  font-weight: 500;
+  letter-spacing: -.01em;
+  color: var(--ink);
+}
+
+.scard__studio {
+  margin-top: 5px;
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1.3px;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.scard__blurb {
+  margin-top: 9px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--ink-soft);
+  /* Two lines, hard. A long sentence used to grow the card and was one of the
+     things pushing the row off the bottom of the screen. */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* The count and the arrow, as one pill at the foot — the card's own door. */
+.scard__go {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  height: 42px;
+  flex: none;
+  margin-top: auto;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--fill-faint);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-soft);
+  transition: background .22s ease, border-color .22s ease, color .22s ease;
+}
+.scard:hover .scard__go {
+  background: var(--fill-hover);
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+.scard__go svg { flex: none; }
+
+.scard--pending .scard__scene { filter: grayscale(.8) brightness(.55); }
+.scard--pending .scard__name,
+.scard--pending .scard__blurb { opacity: .6; }
+
+/* ------------------------------------------------------------------ status */
+
+/* A thin, quiet strip. It reports state; it never asks for attention. */
+/* The last row of the column. Fixed, so the cards above can never push it
+   out of the viewport. */
+.home__foot {
+  flex: 0 0 48px;
+  min-height: 48px;
+  background: var(--ground);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 var(--edge);
+  margin-bottom: env(safe-area-inset-bottom);
+  border-top: 1px solid var(--line-divider);
+  font-size: 12px;
+  color: var(--ink-faint);
+}
+
+.home__live { display: inline-flex; align-items: center; gap: 7px; }
+.home__live i {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: #4CCB8A;
+  box-shadow: 0 0 0 3px rgba(76, 203, 138, .16);
+}
+.home__sep { width: 1px; height: 12px; background: var(--line); }
+
+.home__footright { margin-left: auto; display: flex; align-items: center; gap: 9px; }
+
+/*
+  44px, even in the status bar.
+
+  The brief asks for a thin status strip AND a 44px floor on anything
+  interactive, and at 38px those two pulled against each other. Resolved the
+  way it should be: the TEXT is thin and not interactive, the two BUTTONS meet
+  the floor, and the bar reclaims the difference from its own padding.
+*/
+.home__mood,
+.home__indexbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: border-color .18s ease, color .18s ease;
+}
+.home__mood:hover,
+.home__indexbtn:hover { border-color: var(--accent); color: var(--accent); }
+.home__indexbtn.is-on { border-color: var(--accent); color: var(--accent); }
+
+/* Hollow until there is work on this iPad, then lit. */
+.home__mooddot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.5px solid var(--ink-faint);
+}
+.home__mooddot.is-live {
+  border-color: transparent;
+  background: linear-gradient(140deg, #ffb648, #e8663f);
+  box-shadow: 0 0 0 3px rgba(232, 102, 63, .16);
+}
+
+.home__ver { font-size: 10.5px; letter-spacing: .06em; opacity: .7; }
+
+/* ------------------------------------------------------------ studio index */
+
+.home__index {
+  position: absolute;
+  inset: 0;
+  z-index: 18;
+  background: rgba(6, 10, 8, .62);
+  backdrop-filter: blur(3px);
+  animation: sheetIn .16s ease both;
+}
+
+.home__indexbody {
+  position: absolute;
+  right: var(--edge);
+  bottom: 58px;
+  width: min(360px, calc(100vw - 44px));
+  max-height: calc(100% - 110px);
+  overflow-y: auto;
+  padding: 8px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--ground-raised);
+  box-shadow: 0 26px 44px -20px rgba(0, 0, 0, .95);
+}
+
+.home__indexhead {
+  display: block;
+  padding: 8px 10px 10px;
+  font-size: 10px;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.home__indexrow {
+  display: grid;
+  grid-template-columns: 8px 1fr auto;
+  gap: 2px 11px;
+  align-items: center;
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition: background .16s ease;
+}
+.home__indexrow:hover { background: var(--fill-hover); }
+.home__indexrow i { grid-row: 1 / 3; width: 8px; height: 8px; border-radius: 50%; }
+.home__indexrow strong { font-size: 13.5px; font-weight: 600; color: var(--ink); }
+.home__indexrow em {
+  grid-column: 2;
+  font-style: normal;
+  font-size: 9.5px;
+  letter-spacing: .11em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+.home__indexrow span {
+  grid-row: 1 / 3;
+  grid-column: 3;
+  font-size: 11px;
+  color: var(--ink-soft);
+}
+.home__indexrow.is-pending strong,
+.home__indexrow.is-pending em { opacity: .55; }
+.home__indexrow.is-pending span { color: var(--accent); }
+
+/* -------------------------------------------------------- pending explainer */
+
+.home__sheet {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  background: rgba(6, 10, 8, .74);
+  backdrop-filter: blur(4px);
+  animation: sheetIn .18s ease both;
+}
+
+@keyframes sheetIn { from { opacity: 0 } to { opacity: 1 } }
+
+.home__sheetbody {
+  width: min(430px, 88vw);
+  padding: 28px 26px 20px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--accent);
+  background: var(--ground-raised);
+  text-align: center;
+}
+
+.home__sheetkicker {
+  font-size: 10px;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.home__sheetbody h2 { margin: 8px 0 2px; font-size: 23px; font-weight: 600; color: var(--ink); }
+.home__sheetstudio {
+  margin: 0 0 14px;
+  font-size: 10.5px;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+.home__sheettext { margin: 0 0 20px; font-size: 13.5px; line-height: 1.62; color: var(--ink-soft); }
+.home__sheetclose {
+  width: 100%;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+  font-size: 12px;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+.home__sheetclose:hover { border-color: var(--accent); color: var(--accent); }
+
+/* --------------------------------------------------------------- showroom */
+
+/* The client sees the work, not the workbench. */
+.home--showroom .hero { min-height: 200px; }
+.home--showroom .scard { width: 280px; }
+
+/* ------------------------------------------------------------- responsive */
+
+@media (max-width: 1100px) {
+  .hero { grid-template-columns: 1fr; min-height: 0; }
+  .hero__art { display: none; }
+  .hero__brand { font-size: clamp(38px, 8vw, 56px); }
+}
+
+@media (max-width: 760px) {
+  .scard { width: 208px; }
+  .home__rail { gap: 12px; }
+  .home__foot { flex-wrap: wrap; gap: 8px 12px; }
+  .home__footright { margin-left: 0; width: 100%; }
+}
+
+
+/* No scrollbar on a finger-driven rail. */
+.home__rail::-webkit-scrollbar { display: none; }
+
+/*
+  SHORT SCREENS.
+
+  On a 720-tall display the hero copy wanted 330px in a 314px column, so
+  `overflow: hidden` was quietly clipping the studio dots off the bottom — the
+  layout fitting by cropping its own content, which is the one outcome worse
+  than a scrollbar.
+
+  Spacing gives way first and the wordmark second; nothing is removed. The
+  wordmark also becomes height-aware, because a title sized only in vw has no
+  idea it is on a short screen.
+*/
+@media (max-height: 800px) {
+  .hero__brand { font-size: clamp(44px, min(5.8vw, 8vh), 62px); }
+  .hero__tag { margin-top: 6px; }
+  .hero__rule { margin: 12px 0; }
+  .hero__blurb { margin-bottom: 16px; font-size: 15px; line-height: 1.6; }
+  .hero__cta,
+  .hero__ghost { height: 46px; }
+  .hero__dots { margin-top: 4px; }
+  /*
+    The dots give up their touch target, not their size.
+
+    Seven 7px dots were occupying a 45px row because each carries a 44px hit
+    area — correct on the iPad this app is built for, and 20 wasted pixels on a
+    720-tall desktop display where the pointer is a mouse. This rule only
+    applies below 800px of height, so the iPad (820) keeps the full target.
+  */
+  .hero__dots { margin: 0 0 0 -6px; }
+  .hero__dots button { padding: 6px; }
+  .hero__blurb { margin-bottom: 12px; }
+  .hero__rule { margin: 11px 0; }
+  .scard__name { font-size: 18px; }
+  .scard__blurb { margin-top: 7px; font-size: 13px; }
+  .scard__body { padding: 13px 14px; }
+}
+
+/*
+  Same trick as the collection arrow: the dot keeps the size the layout was
+  measured against, and the finger gets 44px. §57 shrank the padded target to
+  fit a 720px screen; this restores the TARGET without restoring the height.
+*/
+.hero__dot { position: relative; }
+.hero__dot::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
+}

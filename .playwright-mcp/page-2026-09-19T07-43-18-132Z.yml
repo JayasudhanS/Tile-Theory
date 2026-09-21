@@ -1,0 +1,1297 @@
+- generic [ref=e5]:
+  - banner [ref=e6]:
+    - generic [ref=e7]:
+      - button "Home" [ref=e8] [cursor=pointer]
+      - generic [ref=e11]:
+        - heading "PRODUCT PORTFOLIO" [level=1] [ref=e12]
+        - paragraph [ref=e13]: Find a product
+    - generic [ref=e15]:
+      - switch "New tile" [ref=e16] [cursor=pointer]
+      - generic [ref=e20]:
+        - searchbox "Search by name or code…" [ref=e24]
+        - button "Search by voice" [ref=e25] [cursor=pointer]
+        - button "Scan a product code" [ref=e29] [cursor=pointer]
+      - switch "AI search" [ref=e32] [cursor=pointer]
+      - button "AI Search" [ref=e36] [cursor=pointer]
+    - generic [ref=e41]:
+      - button "Favourites" [ref=e42] [cursor=pointer]
+      - button "Share" [ref=e46] [cursor=pointer]
+      - button "Present" [ref=e53] [cursor=pointer]
+  - generic [ref=e58]:
+    - complementary [aria-hidden]:
+      - generic:
+        - generic: Filters
+        - button [disabled]: Clear all
+        - button
+      - generic:
+        - generic:
+          - generic: Collection
+          - button:
+            - generic: All Collections
+        - generic:
+          - generic: Type
+          - button:
+            - generic: All Types
+        - generic:
+          - generic: Colour
+          - generic:
+            - button:
+              - generic: All
+            - button:
+              - generic: Beige
+            - button:
+              - generic: Black
+            - button:
+              - generic: Green
+            - button:
+              - generic: Grey
+            - button:
+              - generic: White
+        - generic:
+          - generic: Finish
+          - generic:
+            - button: Honed
+            - button: Lappato
+            - button: Natural
+        - generic:
+          - generic: Size
+          - button:
+            - generic: All Sizes
+      - generic:
+        - button [disabled]: RESET FILTERS
+    - main [ref=e59]:
+      - generic [ref=e60]:
+        - generic [ref=e61]:
+          - strong [ref=e62]: "111"
+          - generic [ref=e63]: products found
+        - generic [ref=e64]:
+          - button "Filter" [ref=e65] [cursor=pointer]
+          - generic [ref=e69]:
+            - generic [ref=e70]: Sort by
+            - combobox "Sort by" [ref=e71] [cursor=pointer]:
+              - option "Newest first" [selected]
+              - option "Name A–Z"
+              - option "Collection"
+              - option "Size"
+      - generic [ref=e74]:
+        - article [ref=e75]:
+          - button "Open Salina White" [ref=e80] [cursor=pointer]:
+            - generic [ref=e81]:
+              - strong [ref=e82]: VARMORA
+              - emphasis [ref=e83]: TILES
+            - generic [ref=e84]: Salina White
+            - generic [ref=e85]: Finish Natural
+            - generic [ref=e86]:
+              - generic [ref=e87]: 600×600MM
+              - generic [ref=e88]: Thickness 12mm
+            - img "Salina White, Natural stone" [ref=e90]
+        - article [ref=e91]:
+          - button "Open Corte White" [ref=e96] [cursor=pointer]:
+            - generic [ref=e97]:
+              - strong [ref=e98]: VARMORA
+              - emphasis [ref=e99]: TILES
+            - generic [ref=e100]: Corte White
+            - generic [ref=e101]: Finish Honed
+            - generic [ref=e102]:
+              - generic [ref=e103]: 600×600MM
+              - generic [ref=e104]: Thickness 9mm
+            - img "Corte White, Honed stone" [ref=e106]
+        - article [ref=e107]:
+          - button "Open Vela Beige" [ref=e112] [cursor=pointer]:
+            - generic [ref=e113]:
+              - strong [ref=e114]: VARMORA
+              - emphasis [ref=e115]: TILES
+            - generic [ref=e116]: Vela Beige
+            - generic [ref=e117]: Finish Natural
+            - generic [ref=e118]:
+              - generic [ref=e119]: 800×800MM
+              - generic [ref=e120]: Thickness 9mm
+            - img "Vela Beige, Natural stone" [ref=e122]
+        - article [ref=e123]:
+          - button "Open Fumo White" [ref=e128] [cursor=pointer]:
+            - generic [ref=e129]:
+              - strong [ref=e130]: VARMORA
+              - emphasis [ref=e131]: TILES
+            - generic [ref=e132]: Fumo White
+            - generic [ref=e133]: Finish Natural
+            - generic [ref=e134]:
+              - generic [ref=e135]: 800×800MM
+              - generic [ref=e136]: Thickness 9mm
+            - img "Fumo White, Natural stone" [ref=e138]
+        - article [ref=e139]:
+          - button "Open Calce Beige" [ref=e144] [cursor=pointer]:
+            - generic [ref=e145]:
+              - strong [ref=e146]: VARMORA
+              - emphasis [ref=e147]: TILES
+            - generic [ref=e148]: Calce Beige
+            - generic [ref=e149]: Finish Natural
+            - generic [ref=e150]:
+              - generic [ref=e151]: 800×800MM
+              - generic [ref=e152]: Thickness 12mm
+            - img "Calce Beige, Natural stone" [ref=e154]
+        - article [ref=e155]:
+          - button "Open Duna Grey" [ref=e160] [cursor=pointer]:
+            - generic [ref=e161]:
+              - strong [ref=e162]: VARMORA
+              - emphasis [ref=e163]: TILES
+            - generic [ref=e164]: Duna Grey
+            - generic [ref=e165]: Finish Natural
+            - generic [ref=e166]:
+              - generic [ref=e167]: 600×1200MM
+              - generic [ref=e168]: Thickness 9mm
+            - img "Duna Grey, Natural stone" [ref=e170]
+        - article [ref=e171]:
+          - button "Open Roccia Grey" [ref=e176] [cursor=pointer]:
+            - generic [ref=e177]:
+              - strong [ref=e178]: VARMORA
+              - emphasis [ref=e179]: TILES
+            - generic [ref=e180]: Roccia Grey
+            - generic [ref=e181]: Finish Natural
+            - generic [ref=e182]:
+              - generic [ref=e183]: 600×600MM
+              - generic [ref=e184]: Thickness 9mm
+            - img "Roccia Grey, Natural stone" [ref=e186]
+        - article [ref=e187]:
+          - button "Open Miele White" [ref=e192] [cursor=pointer]:
+            - generic [ref=e193]:
+              - strong [ref=e194]: VARMORA
+              - emphasis [ref=e195]: TILES
+            - generic [ref=e196]: Miele White
+            - generic [ref=e197]: Finish Natural
+            - generic [ref=e198]:
+              - generic [ref=e199]: 800×800MM
+              - generic [ref=e200]: Thickness 9mm
+            - img "Miele White, Natural stone" [ref=e202]
+        - article [ref=e203]:
+          - button "Open Bruma Beige" [ref=e208] [cursor=pointer]:
+            - generic [ref=e209]:
+              - strong [ref=e210]: VARMORA
+              - emphasis [ref=e211]: TILES
+            - generic [ref=e212]: Bruma Beige
+            - generic [ref=e213]: Finish Honed
+            - generic [ref=e214]:
+              - generic [ref=e215]: 800×800MM
+              - generic [ref=e216]: Thickness 9mm
+            - img "Bruma Beige, Honed stone" [ref=e218]
+        - article [ref=e219]:
+          - button "Open Ferro White" [ref=e224] [cursor=pointer]:
+            - generic [ref=e225]:
+              - strong [ref=e226]: VARMORA
+              - emphasis [ref=e227]: TILES
+            - generic [ref=e228]: Ferro White
+            - generic [ref=e229]: Finish Natural
+            - generic [ref=e230]:
+              - generic [ref=e231]: 1200×1200MM
+              - generic [ref=e232]: Thickness 9mm
+            - img "Ferro White, Natural stone" [ref=e234]
+        - article [ref=e235]:
+          - button "Open Lino Grey" [ref=e240] [cursor=pointer]:
+            - generic [ref=e241]:
+              - strong [ref=e242]: VARMORA
+              - emphasis [ref=e243]: TILES
+            - generic [ref=e244]: Lino Grey
+            - generic [ref=e245]: Finish Natural
+            - generic [ref=e246]:
+              - generic [ref=e247]: 800×800MM
+              - generic [ref=e248]: Thickness 12mm
+            - img "Lino Grey, Natural stone" [ref=e250]
+        - article [ref=e251]:
+          - button "Open Muschio White" [ref=e256] [cursor=pointer]:
+            - generic [ref=e257]:
+              - strong [ref=e258]: VARMORA
+              - emphasis [ref=e259]: TILES
+            - generic [ref=e260]: Muschio White
+            - generic [ref=e261]: Finish Honed
+            - generic [ref=e262]:
+              - generic [ref=e263]: 800×800MM
+              - generic [ref=e264]: Thickness 12mm
+            - img "Muschio White, Honed stone" [ref=e266]
+        - article [ref=e267]:
+          - button "Open Cava Beige" [ref=e272] [cursor=pointer]:
+            - generic [ref=e273]:
+              - strong [ref=e274]: VARMORA
+              - emphasis [ref=e275]: TILES
+            - generic [ref=e276]: Cava Beige
+            - generic [ref=e277]: Finish Natural
+            - generic [ref=e278]:
+              - generic [ref=e279]: 800×800MM
+              - generic [ref=e280]: Thickness 12mm
+            - img "Cava Beige, Natural stone" [ref=e282]
+        - article [ref=e283]:
+          - button "Open Riva Grey" [ref=e288] [cursor=pointer]:
+            - generic [ref=e289]:
+              - strong [ref=e290]: VARMORA
+              - emphasis [ref=e291]: TILES
+            - generic [ref=e292]: Riva Grey
+            - generic [ref=e293]: Finish Natural
+            - generic [ref=e294]:
+              - generic [ref=e295]: 600×1200MM
+              - generic [ref=e296]: Thickness 9mm
+            - img "Riva Grey, Natural stone" [ref=e298]
+        - article [ref=e299]:
+          - button "Open Sabbia White" [ref=e304] [cursor=pointer]:
+            - generic [ref=e305]:
+              - strong [ref=e306]: VARMORA
+              - emphasis [ref=e307]: TILES
+            - generic [ref=e308]: Sabbia White
+            - generic [ref=e309]: Finish Natural
+            - generic [ref=e310]:
+              - generic [ref=e311]: 1200×1200MM
+              - generic [ref=e312]: Thickness 12mm
+            - img "Sabbia White, Natural stone" [ref=e314]
+        - article [ref=e315]:
+          - button "Open Nero Beige" [ref=e320] [cursor=pointer]:
+            - generic [ref=e321]:
+              - strong [ref=e322]: VARMORA
+              - emphasis [ref=e323]: TILES
+            - generic [ref=e324]: Nero Beige
+            - generic [ref=e325]: Finish Honed
+            - generic [ref=e326]:
+              - generic [ref=e327]: 800×800MM
+              - generic [ref=e328]: Thickness 12mm
+            - img "Nero Beige, Honed stone" [ref=e330]
+        - article [ref=e331]:
+          - button "Open Onda Beige" [ref=e336] [cursor=pointer]:
+            - generic [ref=e337]:
+              - strong [ref=e338]: VARMORA
+              - emphasis [ref=e339]: TILES
+            - generic [ref=e340]: Onda Beige
+            - generic [ref=e341]: Finish Honed
+            - generic [ref=e342]:
+              - generic [ref=e343]: 1200×1200MM
+              - generic [ref=e344]: Thickness 9mm
+            - img "Onda Beige, Honed stone" [ref=e346]
+        - article [ref=e347]:
+          - button "Open Pietra White" [ref=e352] [cursor=pointer]:
+            - generic [ref=e353]:
+              - strong [ref=e354]: VARMORA
+              - emphasis [ref=e355]: TILES
+            - generic [ref=e356]: Pietra White
+            - generic [ref=e357]: Finish Natural
+            - generic [ref=e358]:
+              - generic [ref=e359]: 600×600MM
+              - generic [ref=e360]: Thickness 12mm
+            - img "Pietra White, Natural stone" [ref=e362]
+        - article [ref=e363]:
+          - button "Open Argilla Grey" [ref=e368] [cursor=pointer]:
+            - generic [ref=e369]:
+              - strong [ref=e370]: VARMORA
+              - emphasis [ref=e371]: TILES
+            - generic [ref=e372]: Argilla Grey
+            - generic [ref=e373]: Finish Natural
+            - generic [ref=e374]:
+              - generic [ref=e375]: 800×800MM
+              - generic [ref=e376]: Thickness 12mm
+            - img "Argilla Grey, Natural stone" [ref=e378]
+        - article [ref=e379]:
+          - button "Open Bosco Grey" [ref=e384] [cursor=pointer]:
+            - generic [ref=e385]:
+              - strong [ref=e386]: VARMORA
+              - emphasis [ref=e387]: TILES
+            - generic [ref=e388]: Bosco Grey
+            - generic [ref=e389]: Finish Natural
+            - generic [ref=e390]:
+              - generic [ref=e391]: 1200×1200MM
+              - generic [ref=e392]: Thickness 12mm
+            - img "Bosco Grey, Natural stone" [ref=e394]
+        - article [ref=e395]:
+          - button "Open Salina Grey" [ref=e400] [cursor=pointer]:
+            - generic [ref=e401]:
+              - strong [ref=e402]: VARMORA
+              - emphasis [ref=e403]: TILES
+            - generic [ref=e404]: Salina Grey
+            - generic [ref=e405]: Finish Honed
+            - generic [ref=e406]:
+              - generic [ref=e407]: 1200×1200MM
+              - generic [ref=e408]: Thickness 9mm
+            - img "Salina Grey, Honed stone" [ref=e410]
+        - article [ref=e411]:
+          - button "Open Cava Beige" [ref=e416] [cursor=pointer]:
+            - generic [ref=e417]:
+              - strong [ref=e418]: VARMORA
+              - emphasis [ref=e419]: TILES
+            - generic [ref=e420]: Cava Beige
+            - generic [ref=e421]: Finish Lappato
+            - generic [ref=e422]:
+              - generic [ref=e423]: 600×1200MM
+              - generic [ref=e424]: Thickness 9mm
+            - img "Cava Beige, Lappato marble" [ref=e426]
+        - article [ref=e427]:
+          - button "Open Riva White" [ref=e432] [cursor=pointer]:
+            - generic [ref=e433]:
+              - strong [ref=e434]: VARMORA
+              - emphasis [ref=e435]: TILES
+            - generic [ref=e436]: Riva White
+            - generic [ref=e437]: Finish Lappato
+            - generic [ref=e438]:
+              - generic [ref=e439]: 800×800MM
+              - generic [ref=e440]: Thickness 9mm
+            - img "Riva White, Lappato marble" [ref=e442]
+        - article [ref=e443]:
+          - button "Open Sabbia Beige" [ref=e448] [cursor=pointer]:
+            - generic [ref=e449]:
+              - strong [ref=e450]: VARMORA
+              - emphasis [ref=e451]: TILES
+            - generic [ref=e452]: Sabbia Beige
+            - generic [ref=e453]: Finish Lappato
+            - generic [ref=e454]:
+              - generic [ref=e455]: 800×800MM
+              - generic [ref=e456]: Thickness 9mm
+            - img "Sabbia Beige, Lappato marble" [ref=e458]
+        - article [ref=e459]:
+          - button "Open Nero White" [ref=e464] [cursor=pointer]:
+            - generic [ref=e465]:
+              - strong [ref=e466]: VARMORA
+              - emphasis [ref=e467]: TILES
+            - generic [ref=e468]: Nero White
+            - generic [ref=e469]: Finish Lappato
+            - generic [ref=e470]:
+              - generic [ref=e471]: 1200×2400MM
+              - generic [ref=e472]: Thickness 9mm
+            - img "Nero White, Lappato marble" [ref=e474]
+        - article [ref=e475]:
+          - button "Open Onda Beige" [ref=e480] [cursor=pointer]:
+            - generic [ref=e481]:
+              - strong [ref=e482]: VARMORA
+              - emphasis [ref=e483]: TILES
+            - generic [ref=e484]: Onda Beige
+            - generic [ref=e485]: Finish Lappato
+            - generic [ref=e486]:
+              - generic [ref=e487]: 600×1200MM
+              - generic [ref=e488]: Thickness 9mm
+            - img "Onda Beige, Lappato marble" [ref=e490]
+        - article [ref=e491]:
+          - button "Open Pietra Beige" [ref=e496] [cursor=pointer]:
+            - generic [ref=e497]:
+              - strong [ref=e498]: VARMORA
+              - emphasis [ref=e499]: TILES
+            - generic [ref=e500]: Pietra Beige
+            - generic [ref=e501]: Finish Lappato
+            - generic [ref=e502]:
+              - generic [ref=e503]: 600×1200MM
+              - generic [ref=e504]: Thickness 9mm
+            - img "Pietra Beige, Lappato marble" [ref=e506]
+        - article [ref=e507]:
+          - button "Open Argilla White" [ref=e512] [cursor=pointer]:
+            - generic [ref=e513]:
+              - strong [ref=e514]: VARMORA
+              - emphasis [ref=e515]: TILES
+            - generic [ref=e516]: Argilla White
+            - generic [ref=e517]: Finish Lappato
+            - generic [ref=e518]:
+              - generic [ref=e519]: 800×800MM
+              - generic [ref=e520]: Thickness 9mm
+            - img "Argilla White, Lappato marble" [ref=e522]
+        - article [ref=e523]:
+          - button "Open Bosco Beige" [ref=e528] [cursor=pointer]:
+            - generic [ref=e529]:
+              - strong [ref=e530]: VARMORA
+              - emphasis [ref=e531]: TILES
+            - generic [ref=e532]: Bosco Beige
+            - generic [ref=e533]: Finish Lappato
+            - generic [ref=e534]:
+              - generic [ref=e535]: 1200×2400MM
+              - generic [ref=e536]: Thickness 9mm
+            - img "Bosco Beige, Lappato marble" [ref=e538]
+        - article [ref=e539]:
+          - button "Open Salina Beige" [ref=e544] [cursor=pointer]:
+            - generic [ref=e545]:
+              - strong [ref=e546]: VARMORA
+              - emphasis [ref=e547]: TILES
+            - generic [ref=e548]: Salina Beige
+            - generic [ref=e549]: Finish Lappato
+            - generic [ref=e550]:
+              - generic [ref=e551]: 1200×2400MM
+              - generic [ref=e552]: Thickness 9mm
+            - img "Salina Beige, Lappato marble" [ref=e554]
+        - article [ref=e555]:
+          - button "Open Corte Beige" [ref=e560] [cursor=pointer]:
+            - generic [ref=e561]:
+              - strong [ref=e562]: VARMORA
+              - emphasis [ref=e563]: TILES
+            - generic [ref=e564]: Corte Beige
+            - generic [ref=e565]: Finish Natural
+            - generic [ref=e566]:
+              - generic [ref=e567]: 800×800MM
+              - generic [ref=e568]: Thickness 9mm
+            - img "Corte Beige, Natural marble" [ref=e570]
+        - article [ref=e571]:
+          - button "Open Vela Beige" [ref=e576] [cursor=pointer]:
+            - generic [ref=e577]:
+              - strong [ref=e578]: VARMORA
+              - emphasis [ref=e579]: TILES
+            - generic [ref=e580]: Vela Beige
+            - generic [ref=e581]: Finish Lappato
+            - generic [ref=e582]:
+              - generic [ref=e583]: 1200×2400MM
+              - generic [ref=e584]: Thickness 9mm
+            - img "Vela Beige, Lappato marble" [ref=e586]
+        - article [ref=e587]:
+          - button "Open Fumo Beige" [ref=e592] [cursor=pointer]:
+            - generic [ref=e593]:
+              - strong [ref=e594]: VARMORA
+              - emphasis [ref=e595]: TILES
+            - generic [ref=e596]: Fumo Beige
+            - generic [ref=e597]: Finish Natural
+            - generic [ref=e598]:
+              - generic [ref=e599]: 1200×2400MM
+              - generic [ref=e600]: Thickness 9mm
+            - img "Fumo Beige, Natural marble" [ref=e602]
+        - article [ref=e603]:
+          - button "Open Calce Beige" [ref=e608] [cursor=pointer]:
+            - generic [ref=e609]:
+              - strong [ref=e610]: VARMORA
+              - emphasis [ref=e611]: TILES
+            - generic [ref=e612]: Calce Beige
+            - generic [ref=e613]: Finish Lappato
+            - generic [ref=e614]:
+              - generic [ref=e615]: 800×800MM
+              - generic [ref=e616]: Thickness 9mm
+            - img "Calce Beige, Lappato marble" [ref=e618]
+        - article [ref=e619]:
+          - button "Open Duna Beige" [ref=e624] [cursor=pointer]:
+            - generic [ref=e625]:
+              - strong [ref=e626]: VARMORA
+              - emphasis [ref=e627]: TILES
+            - generic [ref=e628]: Duna Beige
+            - generic [ref=e629]: Finish Lappato
+            - generic [ref=e630]:
+              - generic [ref=e631]: 1200×2400MM
+              - generic [ref=e632]: Thickness 9mm
+            - img "Duna Beige, Lappato marble" [ref=e634]
+        - article [ref=e635]:
+          - button "Open Roccia White" [ref=e640] [cursor=pointer]:
+            - generic [ref=e641]:
+              - strong [ref=e642]: VARMORA
+              - emphasis [ref=e643]: TILES
+            - generic [ref=e644]: Roccia White
+            - generic [ref=e645]: Finish Natural
+            - generic [ref=e646]:
+              - generic [ref=e647]: 600×1200MM
+              - generic [ref=e648]: Thickness 9mm
+            - img "Roccia White, Natural marble" [ref=e650]
+        - article [ref=e651]:
+          - button "Open Miele Beige" [ref=e656] [cursor=pointer]:
+            - generic [ref=e657]:
+              - strong [ref=e658]: VARMORA
+              - emphasis [ref=e659]: TILES
+            - generic [ref=e660]: Miele Beige
+            - generic [ref=e661]: Finish Lappato
+            - generic [ref=e662]:
+              - generic [ref=e663]: 800×800MM
+              - generic [ref=e664]: Thickness 9mm
+            - img "Miele Beige, Lappato marble" [ref=e666]
+        - article [ref=e667]:
+          - button "Open Cava Grey" [ref=e672] [cursor=pointer]:
+            - generic [ref=e673]:
+              - strong [ref=e674]: VARMORA
+              - emphasis [ref=e675]: TILES
+            - generic [ref=e676]: Cava Grey
+            - generic [ref=e677]: Finish Natural
+            - generic [ref=e678]:
+              - generic [ref=e679]: 600×1200MM
+              - generic [ref=e680]: Thickness 20mm
+            - img "Cava Grey, Natural concrete" [ref=e682]
+        - article [ref=e683]:
+          - button "Open Riva Grey" [ref=e688] [cursor=pointer]:
+            - generic [ref=e689]:
+              - strong [ref=e690]: VARMORA
+              - emphasis [ref=e691]: TILES
+            - generic [ref=e692]: Riva Grey
+            - generic [ref=e693]: Finish Natural
+            - generic [ref=e694]:
+              - generic [ref=e695]: 600×1200MM
+              - generic [ref=e696]: Thickness 12mm
+            - img "Riva Grey, Natural concrete" [ref=e698]
+        - article [ref=e699]:
+          - button "Open Sabbia Grey" [ref=e704] [cursor=pointer]:
+            - generic [ref=e705]:
+              - strong [ref=e706]: VARMORA
+              - emphasis [ref=e707]: TILES
+            - generic [ref=e708]: Sabbia Grey
+            - generic [ref=e709]: Finish Natural
+            - generic [ref=e710]:
+              - generic [ref=e711]: 600×600MM
+              - generic [ref=e712]: Thickness 12mm
+            - img "Sabbia Grey, Natural concrete" [ref=e714]
+        - article [ref=e715]:
+          - button "Open Nero Black" [ref=e720] [cursor=pointer]:
+            - generic [ref=e721]:
+              - strong [ref=e722]: VARMORA
+              - emphasis [ref=e723]: TILES
+            - generic [ref=e724]: Nero Black
+            - generic [ref=e725]: Finish Natural
+            - generic [ref=e726]:
+              - generic [ref=e727]: 600×1200MM
+              - generic [ref=e728]: Thickness 12mm
+            - img "Nero Black, Natural concrete" [ref=e730]
+        - article [ref=e731]:
+          - button "Open Onda Grey" [ref=e736] [cursor=pointer]:
+            - generic [ref=e737]:
+              - strong [ref=e738]: VARMORA
+              - emphasis [ref=e739]: TILES
+            - generic [ref=e740]: Onda Grey
+            - generic [ref=e741]: Finish Natural
+            - generic [ref=e742]:
+              - generic [ref=e743]: 600×600MM
+              - generic [ref=e744]: Thickness 20mm
+            - img "Onda Grey, Natural concrete" [ref=e746]
+        - article [ref=e747]:
+          - button "Open Pietra Grey" [ref=e752] [cursor=pointer]:
+            - generic [ref=e753]:
+              - strong [ref=e754]: VARMORA
+              - emphasis [ref=e755]: TILES
+            - generic [ref=e756]: Pietra Grey
+            - generic [ref=e757]: Finish Natural
+            - generic [ref=e758]:
+              - generic [ref=e759]: 600×600MM
+              - generic [ref=e760]: Thickness 20mm
+            - img "Pietra Grey, Natural concrete" [ref=e762]
+        - article [ref=e763]:
+          - button "Open Argilla Black" [ref=e768] [cursor=pointer]:
+            - generic [ref=e769]:
+              - strong [ref=e770]: VARMORA
+              - emphasis [ref=e771]: TILES
+            - generic [ref=e772]: Argilla Black
+            - generic [ref=e773]: Finish Natural
+            - generic [ref=e774]:
+              - generic [ref=e775]: 1200×1200MM
+              - generic [ref=e776]: Thickness 20mm
+            - img "Argilla Black, Natural concrete" [ref=e778]
+        - article [ref=e779]:
+          - button "Open Bosco Black" [ref=e784] [cursor=pointer]:
+            - generic [ref=e785]:
+              - strong [ref=e786]: VARMORA
+              - emphasis [ref=e787]: TILES
+            - generic [ref=e788]: Bosco Black
+            - generic [ref=e789]: Finish Natural
+            - generic [ref=e790]:
+              - generic [ref=e791]: 600×1200MM
+              - generic [ref=e792]: Thickness 12mm
+            - img "Bosco Black, Natural concrete" [ref=e794]
+        - article [ref=e795]:
+          - button "Open Salina Grey" [ref=e800] [cursor=pointer]:
+            - generic [ref=e801]:
+              - strong [ref=e802]: VARMORA
+              - emphasis [ref=e803]: TILES
+            - generic [ref=e804]: Salina Grey
+            - generic [ref=e805]: Finish Natural
+            - generic [ref=e806]:
+              - generic [ref=e807]: 1200×1200MM
+              - generic [ref=e808]: Thickness 20mm
+            - img "Salina Grey, Natural concrete" [ref=e810]
+        - article [ref=e811]:
+          - button "Open Corte Grey" [ref=e816] [cursor=pointer]:
+            - generic [ref=e817]:
+              - strong [ref=e818]: VARMORA
+              - emphasis [ref=e819]: TILES
+            - generic [ref=e820]: Corte Grey
+            - generic [ref=e821]: Finish Natural
+            - generic [ref=e822]:
+              - generic [ref=e823]: 600×1200MM
+              - generic [ref=e824]: Thickness 20mm
+            - img "Corte Grey, Natural concrete" [ref=e826]
+        - article [ref=e827]:
+          - button "Open Vela Grey" [ref=e832] [cursor=pointer]:
+            - generic [ref=e833]:
+              - strong [ref=e834]: VARMORA
+              - emphasis [ref=e835]: TILES
+            - generic [ref=e836]: Vela Grey
+            - generic [ref=e837]: Finish Natural
+            - generic [ref=e838]:
+              - generic [ref=e839]: 1200×1200MM
+              - generic [ref=e840]: Thickness 20mm
+            - img "Vela Grey, Natural concrete" [ref=e842]
+        - article [ref=e843]:
+          - button "Open Fumo Black" [ref=e848] [cursor=pointer]:
+            - generic [ref=e849]:
+              - strong [ref=e850]: VARMORA
+              - emphasis [ref=e851]: TILES
+            - generic [ref=e852]: Fumo Black
+            - generic [ref=e853]: Finish Natural
+            - generic [ref=e854]:
+              - generic [ref=e855]: 600×1200MM
+              - generic [ref=e856]: Thickness 12mm
+            - img "Fumo Black, Natural concrete" [ref=e858]
+        - article [ref=e859]:
+          - button "Open Calce Black" [ref=e864] [cursor=pointer]:
+            - generic [ref=e865]:
+              - strong [ref=e866]: VARMORA
+              - emphasis [ref=e867]: TILES
+            - generic [ref=e868]: Calce Black
+            - generic [ref=e869]: Finish Natural
+            - generic [ref=e870]:
+              - generic [ref=e871]: 1200×1200MM
+              - generic [ref=e872]: Thickness 20mm
+            - img "Calce Black, Natural concrete" [ref=e874]
+        - article [ref=e875]:
+          - button "Open Duna Black" [ref=e880] [cursor=pointer]:
+            - generic [ref=e881]:
+              - strong [ref=e882]: VARMORA
+              - emphasis [ref=e883]: TILES
+            - generic [ref=e884]: Duna Black
+            - generic [ref=e885]: Finish Natural
+            - generic [ref=e886]:
+              - generic [ref=e887]: 600×600MM
+              - generic [ref=e888]: Thickness 20mm
+            - img "Duna Black, Natural concrete" [ref=e890]
+        - article [ref=e891]:
+          - button "Open Roccia Grey" [ref=e896] [cursor=pointer]:
+            - generic [ref=e897]:
+              - strong [ref=e898]: VARMORA
+              - emphasis [ref=e899]: TILES
+            - generic [ref=e900]: Roccia Grey
+            - generic [ref=e901]: Finish Natural
+            - generic [ref=e902]:
+              - generic [ref=e903]: 600×600MM
+              - generic [ref=e904]: Thickness 12mm
+            - img "Roccia Grey, Natural concrete" [ref=e906]
+        - article [ref=e907]:
+          - button "Open Bruma Grey" [ref=e912] [cursor=pointer]:
+            - generic [ref=e913]:
+              - strong [ref=e914]: VARMORA
+              - emphasis [ref=e915]: TILES
+            - generic [ref=e916]: Bruma Grey
+            - generic [ref=e917]: Finish Natural
+            - generic [ref=e918]:
+              - generic [ref=e919]: 300×1500MM
+              - generic [ref=e920]: Thickness 9mm
+            - img "Bruma Grey, Natural wood" [ref=e922]
+        - article [ref=e923]:
+          - button "Open Ferro Beige" [ref=e928] [cursor=pointer]:
+            - generic [ref=e929]:
+              - strong [ref=e930]: VARMORA
+              - emphasis [ref=e931]: TILES
+            - generic [ref=e932]: Ferro Beige
+            - generic [ref=e933]: Finish Natural
+            - generic [ref=e934]:
+              - generic [ref=e935]: 300×1500MM
+              - generic [ref=e936]: Thickness 9mm
+            - img "Ferro Beige, Natural wood" [ref=e938]
+        - article [ref=e939]:
+          - button "Open Lino Beige" [ref=e944] [cursor=pointer]:
+            - generic [ref=e945]:
+              - strong [ref=e946]: VARMORA
+              - emphasis [ref=e947]: TILES
+            - generic [ref=e948]: Lino Beige
+            - generic [ref=e949]: Finish Natural
+            - generic [ref=e950]:
+              - generic [ref=e951]: 300×1500MM
+              - generic [ref=e952]: Thickness 9mm
+            - img "Lino Beige, Natural wood" [ref=e954]
+        - article [ref=e955]:
+          - button "Open Muschio Beige" [ref=e960] [cursor=pointer]:
+            - generic [ref=e961]:
+              - strong [ref=e962]: VARMORA
+              - emphasis [ref=e963]: TILES
+            - generic [ref=e964]: Muschio Beige
+            - generic [ref=e965]: Finish Natural
+            - generic [ref=e966]:
+              - generic [ref=e967]: 300×1500MM
+              - generic [ref=e968]: Thickness 9mm
+            - img "Muschio Beige, Natural wood" [ref=e970]
+        - article [ref=e971]:
+          - button "Open Cava Grey" [ref=e976] [cursor=pointer]:
+            - generic [ref=e977]:
+              - strong [ref=e978]: VARMORA
+              - emphasis [ref=e979]: TILES
+            - generic [ref=e980]: Cava Grey
+            - generic [ref=e981]: Finish Natural
+            - generic [ref=e982]:
+              - generic [ref=e983]: 200×1200MM
+              - generic [ref=e984]: Thickness 9mm
+            - img "Cava Grey, Natural wood" [ref=e986]
+        - article [ref=e987]:
+          - button "Open Riva Beige" [ref=e992] [cursor=pointer]:
+            - generic [ref=e993]:
+              - strong [ref=e994]: VARMORA
+              - emphasis [ref=e995]: TILES
+            - generic [ref=e996]: Riva Beige
+            - generic [ref=e997]: Finish Natural
+            - generic [ref=e998]:
+              - generic [ref=e999]: 300×1500MM
+              - generic [ref=e1000]: Thickness 9mm
+            - img "Riva Beige, Natural wood" [ref=e1002]
+        - article [ref=e1003]:
+          - button "Open Sabbia Beige" [ref=e1008] [cursor=pointer]:
+            - generic [ref=e1009]:
+              - strong [ref=e1010]: VARMORA
+              - emphasis [ref=e1011]: TILES
+            - generic [ref=e1012]: Sabbia Beige
+            - generic [ref=e1013]: Finish Natural
+            - generic [ref=e1014]:
+              - generic [ref=e1015]: 200×1200MM
+              - generic [ref=e1016]: Thickness 9mm
+            - img "Sabbia Beige, Natural wood" [ref=e1018]
+        - article [ref=e1019]:
+          - button "Open Nero Grey" [ref=e1024] [cursor=pointer]:
+            - generic [ref=e1025]:
+              - strong [ref=e1026]: VARMORA
+              - emphasis [ref=e1027]: TILES
+            - generic [ref=e1028]: Nero Grey
+            - generic [ref=e1029]: Finish Natural
+            - generic [ref=e1030]:
+              - generic [ref=e1031]: 200×1200MM
+              - generic [ref=e1032]: Thickness 9mm
+            - img "Nero Grey, Natural wood" [ref=e1034]
+        - article [ref=e1035]:
+          - button "Open Onda Beige" [ref=e1040] [cursor=pointer]:
+            - generic [ref=e1041]:
+              - strong [ref=e1042]: VARMORA
+              - emphasis [ref=e1043]: TILES
+            - generic [ref=e1044]: Onda Beige
+            - generic [ref=e1045]: Finish Natural
+            - generic [ref=e1046]:
+              - generic [ref=e1047]: 300×1500MM
+              - generic [ref=e1048]: Thickness 9mm
+            - img "Onda Beige, Natural wood" [ref=e1050]
+        - article [ref=e1051]:
+          - button "Open Pietra Beige" [ref=e1056] [cursor=pointer]:
+            - generic [ref=e1057]:
+              - strong [ref=e1058]: VARMORA
+              - emphasis [ref=e1059]: TILES
+            - generic [ref=e1060]: Pietra Beige
+            - generic [ref=e1061]: Finish Natural
+            - generic [ref=e1062]:
+              - generic [ref=e1063]: 300×1500MM
+              - generic [ref=e1064]: Thickness 9mm
+            - img "Pietra Beige, Natural wood" [ref=e1066]
+        - article [ref=e1067]:
+          - button "Open Argilla Beige" [ref=e1072] [cursor=pointer]:
+            - generic [ref=e1073]:
+              - strong [ref=e1074]: VARMORA
+              - emphasis [ref=e1075]: TILES
+            - generic [ref=e1076]: Argilla Beige
+            - generic [ref=e1077]: Finish Natural
+            - generic [ref=e1078]:
+              - generic [ref=e1079]: 200×1200MM
+              - generic [ref=e1080]: Thickness 9mm
+            - img "Argilla Beige, Natural wood" [ref=e1082]
+        - article [ref=e1083]:
+          - button "Open Bosco Grey" [ref=e1088] [cursor=pointer]:
+            - generic [ref=e1089]:
+              - strong [ref=e1090]: VARMORA
+              - emphasis [ref=e1091]: TILES
+            - generic [ref=e1092]: Bosco Grey
+            - generic [ref=e1093]: Finish Natural
+            - generic [ref=e1094]:
+              - generic [ref=e1095]: 300×1500MM
+              - generic [ref=e1096]: Thickness 9mm
+            - img "Bosco Grey, Natural wood" [ref=e1098]
+        - article [ref=e1099]:
+          - button "Open Salina Beige" [ref=e1104] [cursor=pointer]:
+            - generic [ref=e1105]:
+              - strong [ref=e1106]: VARMORA
+              - emphasis [ref=e1107]: TILES
+            - generic [ref=e1108]: Salina Beige
+            - generic [ref=e1109]: Finish Natural
+            - generic [ref=e1110]:
+              - generic [ref=e1111]: 300×1500MM
+              - generic [ref=e1112]: Thickness 9mm
+            - img "Salina Beige, Natural wood" [ref=e1114]
+        - article [ref=e1115]:
+          - button "Open Corte Grey" [ref=e1120] [cursor=pointer]:
+            - generic [ref=e1121]:
+              - strong [ref=e1122]: VARMORA
+              - emphasis [ref=e1123]: TILES
+            - generic [ref=e1124]: Corte Grey
+            - generic [ref=e1125]: Finish Natural
+            - generic [ref=e1126]:
+              - generic [ref=e1127]: 300×1500MM
+              - generic [ref=e1128]: Thickness 9mm
+            - img "Corte Grey, Natural wood" [ref=e1130]
+        - article [ref=e1131]:
+          - button "Open Vela Beige" [ref=e1136] [cursor=pointer]:
+            - generic [ref=e1137]:
+              - strong [ref=e1138]: VARMORA
+              - emphasis [ref=e1139]: TILES
+            - generic [ref=e1140]: Vela Beige
+            - generic [ref=e1141]: Finish Natural
+            - generic [ref=e1142]:
+              - generic [ref=e1143]: 300×1500MM
+              - generic [ref=e1144]: Thickness 9mm
+            - img "Vela Beige, Natural wood" [ref=e1146]
+        - article [ref=e1147]:
+          - button "Open Fumo Beige" [ref=e1152] [cursor=pointer]:
+            - generic [ref=e1153]:
+              - strong [ref=e1154]: VARMORA
+              - emphasis [ref=e1155]: TILES
+            - generic [ref=e1156]: Fumo Beige
+            - generic [ref=e1157]: Finish Natural
+            - generic [ref=e1158]:
+              - generic [ref=e1159]: 300×1500MM
+              - generic [ref=e1160]: Thickness 9mm
+            - img "Fumo Beige, Natural wood" [ref=e1162]
+        - article [ref=e1163]:
+          - button "Open Calce Grey" [ref=e1168] [cursor=pointer]:
+            - generic [ref=e1169]:
+              - strong [ref=e1170]: VARMORA
+              - emphasis [ref=e1171]: TILES
+            - generic [ref=e1172]: Calce Grey
+            - generic [ref=e1173]: Finish Natural
+            - generic [ref=e1174]:
+              - generic [ref=e1175]: 300×1500MM
+              - generic [ref=e1176]: Thickness 9mm
+            - img "Calce Grey, Natural wood" [ref=e1178]
+        - article [ref=e1179]:
+          - button "Open Duna Beige" [ref=e1184] [cursor=pointer]:
+            - generic [ref=e1185]:
+              - strong [ref=e1186]: VARMORA
+              - emphasis [ref=e1187]: TILES
+            - generic [ref=e1188]: Duna Beige
+            - generic [ref=e1189]: Finish Natural
+            - generic [ref=e1190]:
+              - generic [ref=e1191]: 200×1200MM
+              - generic [ref=e1192]: Thickness 9mm
+            - img "Duna Beige, Natural wood" [ref=e1194]
+        - article [ref=e1195]:
+          - button "Open Roccia Grey" [ref=e1200] [cursor=pointer]:
+            - generic [ref=e1201]:
+              - strong [ref=e1202]: VARMORA
+              - emphasis [ref=e1203]: TILES
+            - generic [ref=e1204]: Roccia Grey
+            - generic [ref=e1205]: Finish Natural
+            - generic [ref=e1206]:
+              - generic [ref=e1207]: 200×1200MM
+              - generic [ref=e1208]: Thickness 9mm
+            - img "Roccia Grey, Natural wood" [ref=e1210]
+        - article [ref=e1211]:
+          - button "Open Miele Grey" [ref=e1216] [cursor=pointer]:
+            - generic [ref=e1217]:
+              - strong [ref=e1218]: VARMORA
+              - emphasis [ref=e1219]: TILES
+            - generic [ref=e1220]: Miele Grey
+            - generic [ref=e1221]: Finish Natural
+            - generic [ref=e1222]:
+              - generic [ref=e1223]: 200×1200MM
+              - generic [ref=e1224]: Thickness 9mm
+            - img "Miele Grey, Natural wood" [ref=e1226]
+        - article [ref=e1227]:
+          - button "Open Calce Green" [ref=e1232] [cursor=pointer]:
+            - generic [ref=e1233]:
+              - strong [ref=e1234]: VARMORA
+              - emphasis [ref=e1235]: TILES
+            - generic [ref=e1236]: Calce Green
+            - generic [ref=e1237]: Finish Honed
+            - generic [ref=e1238]:
+              - generic [ref=e1239]: 600×600MM
+              - generic [ref=e1240]: Thickness 9mm
+            - img "Calce Green, Honed stone" [ref=e1242]
+        - article [ref=e1243]:
+          - button "Open Duna Green" [ref=e1248] [cursor=pointer]:
+            - generic [ref=e1249]:
+              - strong [ref=e1250]: VARMORA
+              - emphasis [ref=e1251]: TILES
+            - generic [ref=e1252]: Duna Green
+            - generic [ref=e1253]: Finish Natural
+            - generic [ref=e1254]:
+              - generic [ref=e1255]: 600×1200MM
+              - generic [ref=e1256]: Thickness 9mm
+            - img "Duna Green, Natural stone" [ref=e1258]
+        - article [ref=e1259]:
+          - button "Open Roccia Green" [ref=e1264] [cursor=pointer]:
+            - generic [ref=e1265]:
+              - strong [ref=e1266]: VARMORA
+              - emphasis [ref=e1267]: TILES
+            - generic [ref=e1268]: Roccia Green
+            - generic [ref=e1269]: Finish Natural
+            - generic [ref=e1270]:
+              - generic [ref=e1271]: 600×1200MM
+              - generic [ref=e1272]: Thickness 9mm
+            - img "Roccia Green, Natural stone" [ref=e1274]
+        - article [ref=e1275]:
+          - button "Open Miele Green" [ref=e1280] [cursor=pointer]:
+            - generic [ref=e1281]:
+              - strong [ref=e1282]: VARMORA
+              - emphasis [ref=e1283]: TILES
+            - generic [ref=e1284]: Miele Green
+            - generic [ref=e1285]: Finish Honed
+            - generic [ref=e1286]:
+              - generic [ref=e1287]: 600×1200MM
+              - generic [ref=e1288]: Thickness 9mm
+            - img "Miele Green, Honed stone" [ref=e1290]
+        - article [ref=e1291]:
+          - button "Open Bruma Green" [ref=e1296] [cursor=pointer]:
+            - generic [ref=e1297]:
+              - strong [ref=e1298]: VARMORA
+              - emphasis [ref=e1299]: TILES
+            - generic [ref=e1300]: Bruma Green
+            - generic [ref=e1301]: Finish Honed
+            - generic [ref=e1302]:
+              - generic [ref=e1303]: 600×600MM
+              - generic [ref=e1304]: Thickness 9mm
+            - img "Bruma Green, Honed stone" [ref=e1306]
+        - article [ref=e1307]:
+          - button "Open Ferro Green" [ref=e1312] [cursor=pointer]:
+            - generic [ref=e1313]:
+              - strong [ref=e1314]: VARMORA
+              - emphasis [ref=e1315]: TILES
+            - generic [ref=e1316]: Ferro Green
+            - generic [ref=e1317]: Finish Natural
+            - generic [ref=e1318]:
+              - generic [ref=e1319]: 600×600MM
+              - generic [ref=e1320]: Thickness 9mm
+            - img "Ferro Green, Natural stone" [ref=e1322]
+        - article [ref=e1323]:
+          - button "Open Lino Green" [ref=e1328] [cursor=pointer]:
+            - generic [ref=e1329]:
+              - strong [ref=e1330]: VARMORA
+              - emphasis [ref=e1331]: TILES
+            - generic [ref=e1332]: Lino Green
+            - generic [ref=e1333]: Finish Honed
+            - generic [ref=e1334]:
+              - generic [ref=e1335]: 600×600MM
+              - generic [ref=e1336]: Thickness 9mm
+            - img "Lino Green, Honed stone" [ref=e1338]
+        - article [ref=e1339]:
+          - button "Open Muschio Green" [ref=e1344] [cursor=pointer]:
+            - generic [ref=e1345]:
+              - strong [ref=e1346]: VARMORA
+              - emphasis [ref=e1347]: TILES
+            - generic [ref=e1348]: Muschio Green
+            - generic [ref=e1349]: Finish Natural
+            - generic [ref=e1350]:
+              - generic [ref=e1351]: 600×1200MM
+              - generic [ref=e1352]: Thickness 9mm
+            - img "Muschio Green, Natural stone" [ref=e1354]
+        - article [ref=e1355]:
+          - button "Open Cava Green" [ref=e1360] [cursor=pointer]:
+            - generic [ref=e1361]:
+              - strong [ref=e1362]: VARMORA
+              - emphasis [ref=e1363]: TILES
+            - generic [ref=e1364]: Cava Green
+            - generic [ref=e1365]: Finish Natural
+            - generic [ref=e1366]:
+              - generic [ref=e1367]: 600×600MM
+              - generic [ref=e1368]: Thickness 9mm
+            - img "Cava Green, Natural stone" [ref=e1370]
+        - article [ref=e1371]:
+          - button "Open Riva Green" [ref=e1376] [cursor=pointer]:
+            - generic [ref=e1377]:
+              - strong [ref=e1378]: VARMORA
+              - emphasis [ref=e1379]: TILES
+            - generic [ref=e1380]: Riva Green
+            - generic [ref=e1381]: Finish Natural
+            - generic [ref=e1382]:
+              - generic [ref=e1383]: 600×1200MM
+              - generic [ref=e1384]: Thickness 9mm
+            - img "Riva Green, Natural stone" [ref=e1386]
+        - article [ref=e1387]:
+          - button "Open Sabbia Green" [ref=e1392] [cursor=pointer]:
+            - generic [ref=e1393]:
+              - strong [ref=e1394]: VARMORA
+              - emphasis [ref=e1395]: TILES
+            - generic [ref=e1396]: Sabbia Green
+            - generic [ref=e1397]: Finish Honed
+            - generic [ref=e1398]:
+              - generic [ref=e1399]: 600×600MM
+              - generic [ref=e1400]: Thickness 9mm
+            - img "Sabbia Green, Honed stone" [ref=e1402]
+        - article [ref=e1403]:
+          - button "Open Nero Green" [ref=e1408] [cursor=pointer]:
+            - generic [ref=e1409]:
+              - strong [ref=e1410]: VARMORA
+              - emphasis [ref=e1411]: TILES
+            - generic [ref=e1412]: Nero Green
+            - generic [ref=e1413]: Finish Honed
+            - generic [ref=e1414]:
+              - generic [ref=e1415]: 600×1200MM
+              - generic [ref=e1416]: Thickness 9mm
+            - img "Nero Green, Honed stone" [ref=e1418]
+        - article [ref=e1419]:
+          - button "Open Onda Green" [ref=e1424] [cursor=pointer]:
+            - generic [ref=e1425]:
+              - strong [ref=e1426]: VARMORA
+              - emphasis [ref=e1427]: TILES
+            - generic [ref=e1428]: Onda Green
+            - generic [ref=e1429]: Finish Honed
+            - generic [ref=e1430]:
+              - generic [ref=e1431]: 600×600MM
+              - generic [ref=e1432]: Thickness 9mm
+            - img "Onda Green, Honed stone" [ref=e1434]
+        - article [ref=e1435]:
+          - button "Open Pietra Green" [ref=e1440] [cursor=pointer]:
+            - generic [ref=e1441]:
+              - strong [ref=e1442]: VARMORA
+              - emphasis [ref=e1443]: TILES
+            - generic [ref=e1444]: Pietra Green
+            - generic [ref=e1445]: Finish Natural
+            - generic [ref=e1446]:
+              - generic [ref=e1447]: 600×1200MM
+              - generic [ref=e1448]: Thickness 9mm
+            - img "Pietra Green, Natural stone" [ref=e1450]
+        - article [ref=e1451]:
+          - button "Open Argilla Green" [ref=e1456] [cursor=pointer]:
+            - generic [ref=e1457]:
+              - strong [ref=e1458]: VARMORA
+              - emphasis [ref=e1459]: TILES
+            - generic [ref=e1460]: Argilla Green
+            - generic [ref=e1461]: Finish Natural
+            - generic [ref=e1462]:
+              - generic [ref=e1463]: 600×1200MM
+              - generic [ref=e1464]: Thickness 9mm
+            - img "Argilla Green, Natural stone" [ref=e1466]
+        - article [ref=e1467]:
+          - button "Open Bosco Green" [ref=e1472] [cursor=pointer]:
+            - generic [ref=e1473]:
+              - strong [ref=e1474]: VARMORA
+              - emphasis [ref=e1475]: TILES
+            - generic [ref=e1476]: Bosco Green
+            - generic [ref=e1477]: Finish Honed
+            - generic [ref=e1478]:
+              - generic [ref=e1479]: 600×600MM
+              - generic [ref=e1480]: Thickness 9mm
+            - img "Bosco Green, Honed stone" [ref=e1482]
+        - article [ref=e1483]:
+          - button "Open Salina Green" [ref=e1488] [cursor=pointer]:
+            - generic [ref=e1489]:
+              - strong [ref=e1490]: VARMORA
+              - emphasis [ref=e1491]: TILES
+            - generic [ref=e1492]: Salina Green
+            - generic [ref=e1493]: Finish Honed
+            - generic [ref=e1494]:
+              - generic [ref=e1495]: 600×600MM
+              - generic [ref=e1496]: Thickness 9mm
+            - img "Salina Green, Honed stone" [ref=e1498]
+        - article [ref=e1499]:
+          - button "Open Corte Green" [ref=e1504] [cursor=pointer]:
+            - generic [ref=e1505]:
+              - strong [ref=e1506]: VARMORA
+              - emphasis [ref=e1507]: TILES
+            - generic [ref=e1508]: Corte Green
+            - generic [ref=e1509]: Finish Honed
+            - generic [ref=e1510]:
+              - generic [ref=e1511]: 600×600MM
+              - generic [ref=e1512]: Thickness 9mm
+            - img "Corte Green, Honed stone" [ref=e1514]
+        - article [ref=e1515]:
+          - button "Open Vela Green" [ref=e1520] [cursor=pointer]:
+            - generic [ref=e1521]:
+              - strong [ref=e1522]: VARMORA
+              - emphasis [ref=e1523]: TILES
+            - generic [ref=e1524]: Vela Green
+            - generic [ref=e1525]: Finish Natural
+            - generic [ref=e1526]:
+              - generic [ref=e1527]: 600×1200MM
+              - generic [ref=e1528]: Thickness 9mm
+            - img "Vela Green, Natural stone" [ref=e1530]
+        - article [ref=e1531]:
+          - button "Open Fumo Green" [ref=e1536] [cursor=pointer]:
+            - generic [ref=e1537]:
+              - strong [ref=e1538]: VARMORA
+              - emphasis [ref=e1539]: TILES
+            - generic [ref=e1540]: Fumo Green
+            - generic [ref=e1541]: Finish Honed
+            - generic [ref=e1542]:
+              - generic [ref=e1543]: 600×1200MM
+              - generic [ref=e1544]: Thickness 9mm
+            - img "Fumo Green, Honed stone" [ref=e1546]
+        - article [ref=e1547]:
+          - button "Open Fumo Black" [ref=e1552] [cursor=pointer]:
+            - generic [ref=e1553]:
+              - strong [ref=e1554]: VARMORA
+              - emphasis [ref=e1555]: TILES
+            - generic [ref=e1556]: Fumo Black
+            - generic [ref=e1557]: Finish Natural
+            - generic [ref=e1558]:
+              - generic [ref=e1559]: 800×800MM
+              - generic [ref=e1560]: Thickness 12mm
+            - img "Fumo Black, Natural terrazzo" [ref=e1562]
+        - article [ref=e1563]:
+          - button "Open Calce Black" [ref=e1568] [cursor=pointer]:
+            - generic [ref=e1569]:
+              - strong [ref=e1570]: VARMORA
+              - emphasis [ref=e1571]: TILES
+            - generic [ref=e1572]: Calce Black
+            - generic [ref=e1573]: Finish Natural
+            - generic [ref=e1574]:
+              - generic [ref=e1575]: 800×800MM
+              - generic [ref=e1576]: Thickness 12mm
+            - img "Calce Black, Natural terrazzo" [ref=e1578]
+        - article [ref=e1579]:
+          - button "Open Duna Black" [ref=e1584] [cursor=pointer]:
+            - generic [ref=e1585]:
+              - strong [ref=e1586]: VARMORA
+              - emphasis [ref=e1587]: TILES
+            - generic [ref=e1588]: Duna Black
+            - generic [ref=e1589]: Finish Natural
+            - generic [ref=e1590]:
+              - generic [ref=e1591]: 600×600MM
+              - generic [ref=e1592]: Thickness 12mm
+            - img "Duna Black, Natural terrazzo" [ref=e1594]
+        - article [ref=e1595]:
+          - button "Open Roccia White" [ref=e1600] [cursor=pointer]:
+            - generic [ref=e1601]:
+              - strong [ref=e1602]: VARMORA
+              - emphasis [ref=e1603]: TILES
+            - generic [ref=e1604]: Roccia White
+            - generic [ref=e1605]: Finish Natural
+            - generic [ref=e1606]:
+              - generic [ref=e1607]: 600×600MM
+              - generic [ref=e1608]: Thickness 12mm
+            - img "Roccia White, Natural terrazzo" [ref=e1610]
+        - article [ref=e1611]:
+          - button "Open Miele Grey" [ref=e1616] [cursor=pointer]:
+            - generic [ref=e1617]:
+              - strong [ref=e1618]: VARMORA
+              - emphasis [ref=e1619]: TILES
+            - generic [ref=e1620]: Miele Grey
+            - generic [ref=e1621]: Finish Natural
+            - generic [ref=e1622]:
+              - generic [ref=e1623]: 800×800MM
+              - generic [ref=e1624]: Thickness 12mm
+            - img "Miele Grey, Natural terrazzo" [ref=e1626]
+        - article [ref=e1627]:
+          - button "Open Bruma White" [ref=e1632] [cursor=pointer]:
+            - generic [ref=e1633]:
+              - strong [ref=e1634]: VARMORA
+              - emphasis [ref=e1635]: TILES
+            - generic [ref=e1636]: Bruma White
+            - generic [ref=e1637]: Finish Natural
+            - generic [ref=e1638]:
+              - generic [ref=e1639]: 800×800MM
+              - generic [ref=e1640]: Thickness 12mm
+            - img "Bruma White, Natural terrazzo" [ref=e1642]
+        - article [ref=e1643]:
+          - button "Open Ferro Grey" [ref=e1648] [cursor=pointer]:
+            - generic [ref=e1649]:
+              - strong [ref=e1650]: VARMORA
+              - emphasis [ref=e1651]: TILES
+            - generic [ref=e1652]: Ferro Grey
+            - generic [ref=e1653]: Finish Lappato
+            - generic [ref=e1654]:
+              - generic [ref=e1655]: 800×800MM
+              - generic [ref=e1656]: Thickness 12mm
+            - img "Ferro Grey, Lappato terrazzo" [ref=e1658]
+        - article [ref=e1659]:
+          - button "Open Lino Black" [ref=e1664] [cursor=pointer]:
+            - generic [ref=e1665]:
+              - strong [ref=e1666]: VARMORA
+              - emphasis [ref=e1667]: TILES
+            - generic [ref=e1668]: Lino Black
+            - generic [ref=e1669]: Finish Lappato
+            - generic [ref=e1670]:
+              - generic [ref=e1671]: 1200×1200MM
+              - generic [ref=e1672]: Thickness 12mm
+            - img "Lino Black, Lappato terrazzo" [ref=e1674]
+        - article [ref=e1675]:
+          - button "Open Muschio Grey" [ref=e1680] [cursor=pointer]:
+            - generic [ref=e1681]:
+              - strong [ref=e1682]: VARMORA
+              - emphasis [ref=e1683]: TILES
+            - generic [ref=e1684]: Muschio Grey
+            - generic [ref=e1685]: Finish Natural
+            - generic [ref=e1686]:
+              - generic [ref=e1687]: 1200×1200MM
+              - generic [ref=e1688]: Thickness 12mm
+            - img "Muschio Grey, Natural terrazzo" [ref=e1690]
+        - article [ref=e1691]:
+          - button "Open Cava Black" [ref=e1696] [cursor=pointer]:
+            - generic [ref=e1697]:
+              - strong [ref=e1698]: VARMORA
+              - emphasis [ref=e1699]: TILES
+            - generic [ref=e1700]: Cava Black
+            - generic [ref=e1701]: Finish Lappato
+            - generic [ref=e1702]:
+              - generic [ref=e1703]: 1200×1200MM
+              - generic [ref=e1704]: Thickness 12mm
+            - img "Cava Black, Lappato terrazzo" [ref=e1706]
+        - article [ref=e1707]:
+          - button "Open Riva Black" [ref=e1712] [cursor=pointer]:
+            - generic [ref=e1713]:
+              - strong [ref=e1714]: VARMORA
+              - emphasis [ref=e1715]: TILES
+            - generic [ref=e1716]: Riva Black
+            - generic [ref=e1717]: Finish Natural
+            - generic [ref=e1718]:
+              - generic [ref=e1719]: 1200×1200MM
+              - generic [ref=e1720]: Thickness 12mm
+            - img "Riva Black, Natural terrazzo" [ref=e1722]
+        - article [ref=e1723]:
+          - button "Open Sabbia Black" [ref=e1728] [cursor=pointer]:
+            - generic [ref=e1729]:
+              - strong [ref=e1730]: VARMORA
+              - emphasis [ref=e1731]: TILES
+            - generic [ref=e1732]: Sabbia Black
+            - generic [ref=e1733]: Finish Natural
+            - generic [ref=e1734]:
+              - generic [ref=e1735]: 1200×1200MM
+              - generic [ref=e1736]: Thickness 12mm
+            - img "Sabbia Black, Natural terrazzo" [ref=e1738]
+        - article [ref=e1739]:
+          - button "Open Nero Grey" [ref=e1744] [cursor=pointer]:
+            - generic [ref=e1745]:
+              - strong [ref=e1746]: VARMORA
+              - emphasis [ref=e1747]: TILES
+            - generic [ref=e1748]: Nero Grey
+            - generic [ref=e1749]: Finish Natural
+            - generic [ref=e1750]:
+              - generic [ref=e1751]: 600×600MM
+              - generic [ref=e1752]: Thickness 12mm
+            - img "Nero Grey, Natural terrazzo" [ref=e1754]
+        - article [ref=e1755]:
+          - button "Open Onda White" [ref=e1760] [cursor=pointer]:
+            - generic [ref=e1761]:
+              - strong [ref=e1762]: VARMORA
+              - emphasis [ref=e1763]: TILES
+            - generic [ref=e1764]: Onda White
+            - generic [ref=e1765]: Finish Lappato
+            - generic [ref=e1766]:
+              - generic [ref=e1767]: 800×800MM
+              - generic [ref=e1768]: Thickness 12mm
+            - img "Onda White, Lappato terrazzo" [ref=e1770]
+        - article [ref=e1771]:
+          - button "Open Pietra Black" [ref=e1776] [cursor=pointer]:
+            - generic [ref=e1777]:
+              - strong [ref=e1778]: VARMORA
+              - emphasis [ref=e1779]: TILES
+            - generic [ref=e1780]: Pietra Black
+            - generic [ref=e1781]: Finish Natural
+            - generic [ref=e1782]:
+              - generic [ref=e1783]: 800×800MM
+              - generic [ref=e1784]: Thickness 12mm
+            - img "Pietra Black, Natural terrazzo" [ref=e1786]
+        - article [ref=e1787]:
+          - button "Open Argilla Grey" [ref=e1792] [cursor=pointer]:
+            - generic [ref=e1793]:
+              - strong [ref=e1794]: VARMORA
+              - emphasis [ref=e1795]: TILES
+            - generic [ref=e1796]: Argilla Grey
+            - generic [ref=e1797]: Finish Natural
+            - generic [ref=e1798]:
+              - generic [ref=e1799]: 800×800MM
+              - generic [ref=e1800]: Thickness 12mm
+            - img "Argilla Grey, Natural terrazzo" [ref=e1802]
+        - article [ref=e1803]:
+          - button "Open Bosco Grey" [ref=e1808] [cursor=pointer]:
+            - generic [ref=e1809]:
+              - strong [ref=e1810]: VARMORA
+              - emphasis [ref=e1811]: TILES
+            - generic [ref=e1812]: Bosco Grey
+            - generic [ref=e1813]: Finish Lappato
+            - generic [ref=e1814]:
+              - generic [ref=e1815]: 600×600MM
+              - generic [ref=e1816]: Thickness 12mm
+            - img "Bosco Grey, Lappato terrazzo" [ref=e1818]
+        - article [ref=e1819]:
+          - button "Open Salina White" [ref=e1824] [cursor=pointer]:
+            - generic [ref=e1825]:
+              - strong [ref=e1826]: VARMORA
+              - emphasis [ref=e1827]: TILES
+            - generic [ref=e1828]: Salina White
+            - generic [ref=e1829]: Finish Lappato
+            - generic [ref=e1830]:
+              - generic [ref=e1831]: 800×800MM
+              - generic [ref=e1832]: Thickness 12mm
+            - img "Salina White, Lappato terrazzo" [ref=e1834]
+        - article [ref=e1835]:
+          - button "Open Corte Black" [ref=e1840] [cursor=pointer]:
+            - generic [ref=e1841]:
+              - strong [ref=e1842]: VARMORA
+              - emphasis [ref=e1843]: TILES
+            - generic [ref=e1844]: Corte Black
+            - generic [ref=e1845]: Finish Lappato
+            - generic [ref=e1846]:
+              - generic [ref=e1847]: 1200×1200MM
+              - generic [ref=e1848]: Thickness 12mm
+            - img "Corte Black, Lappato terrazzo" [ref=e1850]

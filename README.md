@@ -1,4 +1,9 @@
-# HYBRID
+# Tile Theory
+
+Tile Theory is a digital tile experience platform that brings products,
+collections, moodboards, mockups, catalogues, and virtual showroom experiences
+into one place. Explore materials, visualize spaces, create designs, and present
+ideas through an intuitive, client-friendly interface.
 
 Premium iPad showroom presentation system. The owner drives an iPad cast to a
 large display; the client watches, and leaves by scanning a QR code that gives
@@ -8,7 +13,7 @@ Functional source of truth: `HYBRID-app-flow.md` and the app-flow diagram.
 Implementation notes and assumptions: [`ARCHITECTURE.md`](ARCHITECTURE.md).
 
 ```
-Hybrid APP/
+Tile Theory/
 ├── frontend/     React 18 + TypeScript + Vite  (the iPad app, PWA)
 ├── backend/      Node + Express                (catalogue API · share · QR · PDF)
 ├── ARCHITECTURE.md

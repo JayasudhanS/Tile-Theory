@@ -1,0 +1,267 @@
+/*
+  COLLECTION SHELF — tiles on wooden shelves.
+
+  The wall photograph comes from scenes.css (.cols class). Tiles sit on
+  a realistic wooden shelf image. The detail panel is a centred frosted-glass card.
+*/
+
+.cdet { height: 100%; display: flex; flex-direction: column; }
+
+.cdet__shelf {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 12px 40px 40px;
+}
+
+/* ------------------------------------------------------------------- row */
+
+.cdet__row {
+  position: relative;
+  margin-bottom: 8px;
+}
+
+.cdet__plank {
+  position: absolute;
+  left: -40px;
+  bottom: 0;
+  width: calc(100% + 80px);
+  max-width: none;
+  height: 26px;
+  object-fit: fill;
+  z-index: 1;
+  pointer-events: none;
+  filter: drop-shadow(0 5px 10px rgba(62, 46, 28, .4));
+}
+
+.cdet__tiles {
+  display: flex;
+  gap: 20px;
+  padding: 16px 0 34px;
+  justify-content: center;
+}
+
+/* ------------------------------------------------------------------ tile */
+
+.cdet__tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: clamp(110px, 13vw, 160px);
+  border: 0;
+  background: none;
+  cursor: pointer;
+  padding: 0;
+  text-align: center;
+  transition: transform .2s var(--ease-out);
+  animation: shelfIn .4s var(--ease-out) both;
+}
+
+@keyframes shelfIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.cdet__tile:hover { transform: translateY(-4px); }
+.cdet__tile.is-on { transform: translateY(-6px); }
+
+.cdet__face {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--ground-sunken);
+  box-shadow:
+    0 6px 16px -6px rgba(62, 46, 28, .4),
+    0 1px 0 rgba(255, 255, 255, .3) inset;
+  transition: box-shadow .2s ease;
+}
+.cdet__tile:hover .cdet__face,
+.cdet__tile.is-on .cdet__face {
+  box-shadow:
+    0 12px 24px -8px rgba(62, 46, 28, .5),
+    0 0 0 2px var(--accent);
+}
+.cdet__face > * { width: 100%; height: 100%; display: block; object-fit: cover; }
+
+.cdet__name {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink);
+  letter-spacing: .03em;
+  line-height: 1.2;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cdet__code {
+  font-size: 9px;
+  color: var(--ink-faint);
+  letter-spacing: .06em;
+}
+
+/* ------------------------------------------------- the detail overlay */
+
+.cdet__overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--ground) 40%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  animation: fadeIn .25s var(--ease);
+}
+
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+.cdet__panel {
+  width: min(480px, 90vw);
+  max-height: 82vh;
+  display: flex;
+  flex-direction: column;
+  border-radius: 16px;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(255, 252, 245, .72), transparent 70%),
+    color-mix(in srgb, var(--ground-raised) 82%, transparent);
+  backdrop-filter: blur(26px) saturate(1.35);
+  -webkit-backdrop-filter: blur(26px) saturate(1.35);
+  border: 1.5px solid var(--line-strong);
+  box-shadow: var(--shadow-float);
+  animation: panelUp .3s var(--ease-out) both;
+}
+
+@keyframes panelUp {
+  from { opacity: 0; transform: translateY(20px) scale(.97); }
+  to   { opacity: 1; transform: none; }
+}
+
+.cdet__panelhead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 20px 20px 0;
+}
+.cdet__panelhead h2 {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 0;
+}
+.cdet__panelcode {
+  font-size: 12px;
+  color: var(--ink-faint);
+  letter-spacing: .04em;
+}
+.cdet__panelclose {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: none;
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: background .15s, color .15s;
+}
+.cdet__panelclose:hover { background: var(--fill-hover); color: var(--ink); }
+
+.cdet__panelbody {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.cdet__panelface {
+  margin: 16px 20px;
+  border-radius: 10px;
+  overflow: hidden;
+  aspect-ratio: 1.3;
+  background: var(--ground-sunken);
+}
+.cdet__panelface > * { width: 100%; height: 100%; display: block; object-fit: cover; }
+
+.cdet__panelspecs {
+  margin: 0;
+  padding: 0 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+.cdet__specrow {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 10px 0;
+  border-top: 1px solid var(--line-divider);
+  font-size: 13px;
+}
+.cdet__specrow dt { color: var(--ink-faint); font-weight: 400; }
+.cdet__specrow dd { margin: 0; color: var(--ink); font-weight: 600; text-align: right; }
+
+.cdet__paneldesc {
+  margin: 12px 20px 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+
+.cdet__panelroom {
+  margin: 16px 20px 4px;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.cdet__panelroom img {
+  width: 100%;
+  display: block;
+  border-radius: 10px;
+}
+
+.cdet__panelacts {
+  display: flex;
+  gap: 10px;
+  padding: 16px 20px 20px;
+}
+.cdet__panelbtn {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1.5px solid var(--accent);
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background .15s, border-color .15s, transform .15s;
+}
+.cdet__panelbtn:hover { background: var(--accent-deep); border-color: var(--accent-deep); transform: translateY(-1px); }
+.cdet__panelbtn--share {
+  background: none;
+  color: var(--accent);
+}
+.cdet__panelbtn--share:hover { background: var(--accent-wash); }
+
+/* --------------------------------------------------------------- empty */
+
+.cdet__zero {
+  padding: 80px 0;
+  text-align: center;
+  color: var(--ink-soft);
+  font-size: 15px;
+}
+.cdet__zero strong { color: var(--ink); font-size: 18px; }

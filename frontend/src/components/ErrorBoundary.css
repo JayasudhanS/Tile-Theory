@@ -1,0 +1,56 @@
+.errb {
+  min-height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 40px 20px;
+}
+
+.errb__card {
+  max-width: 440px;
+  padding: 28px 30px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--ground-raised);
+  text-align: left;
+}
+
+.errb__kicker {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.errb__card h2 { margin: 8px 0 0; font-size: 21px; font-weight: 600; color: var(--ink); }
+.errb__card p { margin: 8px 0 0; font-size: 14px; line-height: 1.55; color: var(--ink-soft); }
+
+.errb__acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 20px; }
+.errb__acts button {
+  min-height: 42px;
+  padding: 0 18px;
+  border: none;
+  border-radius: var(--r-pill);
+  background: var(--grad-gold);
+  color: var(--accent-ink);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.errb__acts .errb__ghost {
+  background: none;
+  border: 1px solid var(--line-strong);
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.errb__detail {
+  margin: 18px 0 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, .3);
+  color: #F0A08A;
+  font-size: 12px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}

@@ -1,0 +1,223 @@
+/*
+  The rail sits on the deep green gradient from the palette sheet, with a gold
+  hairline separating it from the content. It is a panel, not a strip of the
+  background — that separation is what lets the content area go almost black
+  under photography without the whole screen reading as one flat void.
+*/
+.rail {
+  flex: 0 0 var(--rail);
+  width: var(--rail);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  /* Safe areas: on an iPad the rail hugs the physical left edge, which on a
+     rounded display is where a bezel curve eats a control. */
+  padding: max(20px, env(safe-area-inset-top)) 12px max(16px, env(safe-area-inset-bottom));
+  padding-left: max(12px, env(safe-area-inset-left));
+  background: var(--grad-primary);
+  border-right: 1px solid var(--line);
+  position: relative;
+  z-index: 5;
+}
+
+/* ---------- wordmark ---------- */
+.rail__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px 22px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--line-divider);
+  text-align: left;
+}
+.rail__mark {
+  width: 30px; height: 30px;
+  flex: 0 0 auto;
+  display: grid; place-items: center;
+  color: var(--accent);
+}
+.rail__mark svg { width: 100%; height: 100%; }
+.rail__word {
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: .16em;
+  background: var(--grad-gold);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+/* ---------- module buttons ---------- */
+.rail__group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  min-height: 0;
+}
+.rail__group::-webkit-scrollbar { display: none; }
+
+/*
+  Every nav item is a full touch target. 9px of padding on a 21px icon made a
+  39px row — under Apple's 44px minimum, and it felt like it: a fingertip on
+  the edge of one item selected its neighbour.
+*/
+.railbtn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--touch);
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  text-align: left;
+  color: var(--ink-soft);
+  transition: background var(--dur-fast) var(--ease),
+              color var(--dur-fast) var(--ease);
+}
+.railbtn:hover { background: rgba(255, 255, 255, .04); color: var(--ink); }
+.railbtn:active { transform: scale(.985); }
+
+.railbtn__icon {
+  width: 19px; height: 19px;
+  flex: 0 0 auto;
+  display: block;
+  color: inherit;
+}
+.railbtn__icon svg { width: 100%; height: 100%; display: block; }
+
+.railbtn__text { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+/*
+  The NAME may wrap; the sub-label may not.
+
+  At 172px "Decode Corner" was truncating to "Decode Cor…" — a module's own
+  name, unreadable, in the permanent navigation. A name is what someone is
+  looking for, so it gets two lines if it needs them. The sub-label is context
+  and can ellipse without costing anything.
+*/
+.railbtn__text strong {
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: .01em;
+  line-height: 1.2;
+  color: inherit;
+  /* Two lines maximum, then ellipsis — a three-line nav item breaks the rhythm
+     of the rail more than a clipped word would. */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.railbtn__text em {
+  font-style: normal;
+  font-size: 10.5px;
+  margin-top: 1px;
+  color: var(--ink-faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/*
+  The active module is a gold wash with a solid gold spine on the leading edge.
+  A full gold fill would drag the eye away from the content the client is looking
+  at; the spine is unmistakable at a glance and quiet on the cast screen.
+*/
+/*
+  The active module is a raised container with a gold rim, not a wash with a
+  hairline spine. At arm's length on an iPad the old 2.5px spine simply did not
+  register — you could not tell which module you were in without reading.
+
+  It stays quiet enough for the cast screen: a dark fill, a thin gold edge, and
+  the icon picking up the accent. A full gold fill would drag the eye off the
+  content the client is actually looking at.
+*/
+.railbtn.is-on {
+  background: rgba(33, 46, 35, .85);
+  border: 1px solid var(--line-gold);
+  padding: 9px 11px;            /* the border takes the missing pixel */
+  color: var(--ink);
+}
+.railbtn.is-on .railbtn__icon { color: var(--studio, var(--accent)); }
+.railbtn.is-on .railbtn__text strong { color: var(--ink); }
+
+/* ---------- session actions ---------- */
+.rail__foot {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--line-divider);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+/* Same touch floor as the primary items. These are real navigation — the
+   share tray and present mode are reached mid-conversation. */
+.railmini {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: var(--touch);
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  color: var(--ink-faint);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: .07em;
+  text-align: left;
+  transition: color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
+}
+.railmini svg { width: 17px; height: 17px; flex: 0 0 auto; }
+.railmini span { flex: 1 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.railmini:hover { color: var(--accent); background: color-mix(in srgb, var(--accent) 5%, transparent); }
+.railmini em {
+  font-style: normal;
+  min-width: 17px; height: 17px;
+  padding: 0 5px;
+  border-radius: var(--r-pill);
+  display: grid; place-items: center;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+  Narrow iPads drop the words and keep the icons. The rail stays navigable at
+  1024 without stealing width from the product wall, which is what the client is
+  actually looking at.
+*/
+/*
+  Collapse to icons only below 1080, not below 1280.
+
+  The old breakpoint stripped every label at exactly the width of the device
+  this app is for — an iPad Pro landscape is 1366 or 1194 CSS pixels, both under
+  1280. So the rail people actually use was the icon-only one, and "which
+  pictogram is Decode Corner?" is not a question to be answering in front of a
+  customer. The rail narrows on iPad instead (tokens.css) and only loses its
+  words on genuinely small windows.
+*/
+@media (max-width: 1080px) {
+  .rail { align-items: center; padding: 16px 8px 12px; }
+  .rail__brand { justify-content: center; padding: 4px 0 14px; }
+  .rail__word { display: none; }
+  .railbtn { justify-content: center; padding: 10px 0; }
+  .railbtn__text { display: none; }
+  .railbtn.is-on::before { top: 6px; bottom: 6px; }
+  .railmini { justify-content: center; padding: 9px 0; }
+  .railmini span { display: none; }
+  .railmini em { position: absolute; transform: translate(12px, -10px); }
+  .rail__foot { align-items: center; }
+}
+
+/*
+  The active rail item takes the studio's colour too, so the rail and the header
+  agree without either knowing about the other — both read --studio from the
+  shell. Gold remains the fallback for Home and anything that is not a studio.
+*/
+.railbtn.is-on { color: var(--studio, var(--accent)); }
+.railbtn.is-on::before { background: var(--studio, var(--accent)); }
+.railbtn.is-on .railbtn__text em { color: color-mix(in srgb, var(--studio, var(--accent)) 62%, transparent); }

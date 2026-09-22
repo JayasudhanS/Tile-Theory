@@ -1,0 +1,48 @@
+/* The builder's tray, shrunk to a card. */
+
+.mtray {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1162 / 1132;
+}
+.mtray__art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+  filter: drop-shadow(0 8px 12px rgba(60, 36, 14, .22));
+}
+/* The tray's floor, inside its rim. */
+.mtray__floor { position: absolute; inset: 7.4% 7.2%; }
+
+.mtray__piece {
+  position: absolute;
+  overflow: hidden;
+  border-radius: 2px;
+  box-shadow: 0 6px 9px -4px rgba(35, 20, 8, .6), 0 1px 2px rgba(35, 20, 8, .3);
+}
+.mtray__piece > :first-child { width: 100%; height: 100%; display: block; object-fit: cover; }
+.mtray__piece::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), inset 0 -1px 2px rgba(0, 0, 0, .14);
+}
+/* The number, only where the sample is big enough to carry it. */
+.mtray__piece b {
+  position: absolute;
+  left: 5px;
+  top: 5px;
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .92);
+  color: #5A4331;
+  font-size: 11px;
+  font-weight: 700;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .25);
+}

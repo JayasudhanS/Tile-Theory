@@ -1,0 +1,144 @@
+/*
+  PRODUCT BOARD — see the note at the top of ProductBoard.tsx.
+
+  A white printed sheet on a dark wall. The whole point of the treatment is that
+  it does NOT look like app furniture: everything else in HYBRID is dark and
+  quiet so the material carries the colour, and here the sheet is paper.
+*/
+
+.pboard {
+  position: relative;
+  flex: 0 0 auto;
+  width: clamp(206px, 17vw, 264px);
+  height: 100%;
+  max-height: 100%;
+  animation: pboardIn .45s both cubic-bezier(.2, .8, .3, 1);
+}
+
+@keyframes pboardIn {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.pboard__sheet {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding: 14px 13px 0;
+  border: 0;
+  border-radius: 3px;
+  background: #F7F2E7;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  box-shadow: 0 14px 30px -16px rgba(62, 46, 28, .75), 0 1px 0 rgba(255, 255, 255, .5) inset;
+  transition: transform .22s var(--ease-out), box-shadow .22s ease;
+}
+.pboard:hover .pboard__sheet {
+  transform: translateY(-3px);
+  box-shadow: 0 22px 42px -18px rgba(62, 46, 28, .8), 0 1px 0 rgba(255, 255, 255, .5) inset;
+}
+
+/* ---------------------------------------------------------------- masthead */
+
+.pboard__masthead {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid #C9C4B8;
+}
+.pboard__masthead strong {
+  font-family: var(--font-display);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: .16em;
+  color: #161815;
+}
+.pboard__masthead em {
+  font-style: normal;
+  font-size: 6.5px;
+  font-weight: 600;
+  letter-spacing: .2em;
+  color: #6C7068;
+}
+
+/* ------------------------------------------------------------------- type */
+
+.pboard__name {
+  margin-top: 9px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  color: #141714;
+}
+
+.pboard__surface {
+  margin-top: 5px;
+  font-size: 7.5px;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: #6C7068;
+}
+.pboard__surface b { color: #141714; font-weight: 700; }
+
+.pboard__spec {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 9px;
+  margin: 3px 0 9px;
+  font-size: 7px;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  color: #7C807A;
+}
+.pboard__spec b { color: #2A2E29; font-weight: 700; }
+
+/* --------------------------------------------------------------- the tile */
+
+/* Everything left over. The material is the reason the board exists. */
+.pboard__face {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: block;
+  margin: 0 -13px;
+  overflow: hidden;
+  background: #E7E3DA;
+}
+.pboard__face > * { width: 100%; height: 100%; display: block; object-fit: cover; }
+
+/* ------------------------------------------------------------ the fixings */
+
+/* Brass, like every other fitting on the stand — they used to be steel, which
+   belonged to the dark wall this board was first drawn on. */
+.pboard__bolt {
+  position: absolute;
+  z-index: 2;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, #F0D79A 0%, #C9A35A 42%, #8A6526 100%);
+  box-shadow: 0 1px 2px rgba(62, 46, 28, .5), inset 0 -1px 1px rgba(255, 255, 255, .25);
+}
+.pboard__bolt--tl { top: 6px; left: 6px; }
+.pboard__bolt--tr { top: 6px; right: 6px; }
+.pboard__bolt--bl { bottom: 6px; left: 6px; }
+.pboard__bolt--br { bottom: 6px; right: 6px; }
+
+
+/* Availability, pinned to the face so it never pushes the spec lines. */
+.pboard__face { position: relative; }
+.pboard__stock.stock {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  width: auto;
+  height: auto;
+  background: rgba(255, 255, 255, .92);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .18);
+  font-size: 10.5px;
+  padding: 3px 8px;
+}

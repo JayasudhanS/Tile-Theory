@@ -1,0 +1,75 @@
+/*
+  The exit from Present Mode.
+
+  Quiet enough not to intrude on a cast screen, unmistakable enough that the
+  owner never has to hunt for it with a client watching. It fades up after a
+  moment rather than appearing instantly, so it does not draw the eye at the
+  exact second the room turns to look at the display.
+*/
+
+.pexit {
+  position: fixed;
+  top: 18px;
+  right: 18px;
+  z-index: 70;
+
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--touch);
+  padding: 0 20px 0 16px;
+
+  border-radius: var(--r-pill);
+  border: 1px solid rgba(243,240,234,.20);
+  background: rgba(12,18,15,.62);
+  backdrop-filter: blur(12px);
+  color: var(--light-ivory, #F3EFE6);
+
+  font-size: var(--t-micro);
+  font-weight: 600;
+  letter-spacing: var(--tracking-wide);
+  cursor: pointer;
+
+  animation: pexitIn 420ms var(--ease-out) 600ms both;
+  transition: background var(--dur-fast) var(--ease),
+              border-color var(--dur-fast) var(--ease);
+}
+.pexit svg { width: 17px; height: 17px; flex: 0 0 auto; }
+.pexit:hover {
+  background: rgba(20,30,25,.86);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.pexit:active { transform: scale(.98); }
+
+@keyframes pexitIn {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pexit { animation: none; }
+}
+
+/*
+  An invisible, generous corner target behind the pill. A tap slightly wide of
+  a small control is the commonest way a touch gesture fails, and this is the
+  one control that must not.
+*/
+.pexit__corner {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: 132px;
+  height: 96px;
+  z-index: 69;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+/* Narrower screens keep the icon and drop the words rather than shrinking the
+   target below a comfortable tap. */
+@media (max-width: 700px) {
+  .pexit span { display: none; }
+  .pexit { padding: 0; width: var(--touch); justify-content: center; }
+}

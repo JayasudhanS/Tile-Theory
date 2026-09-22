@@ -1,0 +1,72 @@
+/*
+  The preload screen. It sits above everything and takes the app's own ground,
+  so when it goes the showroom is already the same colour underneath — no flash
+  between the two.
+*/
+
+.pre {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  background: var(--ground, #071310);
+  animation: preIn .2s ease-out both;
+}
+@keyframes preIn { from { opacity: 0 } to { opacity: 1 } }
+
+/* The wordmark, lettered as the hero letters it. */
+.pre__mark {
+  display: flex;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(44px, 7vw, 78px);
+  font-weight: 300;
+  letter-spacing: .04em;
+}
+.pre__mark span:nth-child(1) { color: var(--accent-bright) }
+.pre__mark span:nth-child(2) { color: #EF8F5A }
+.pre__mark span:nth-child(3) { color: #8B78FF }
+.pre__mark span:nth-child(4) { color: #5EA7FF }
+.pre__mark span:nth-child(5) { color: #42C88A }
+.pre__mark span:nth-child(6) { color: var(--accent-bright) }
+
+/*
+  An INDETERMINATE bar, deliberately. The app cannot know what fraction of a
+  network call has completed, and a bar that fills at a made-up rate is a lie
+  told in a progress indicator — the one place people believe a number.
+*/
+.pre__bar {
+  width: min(280px, 54vw);
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, .09);
+  overflow: hidden;
+}
+.pre__bar i {
+  display: block;
+  width: 40%;
+  height: 100%;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent-bright), transparent);
+  animation: preSweep 1.15s ease-in-out infinite;
+}
+@keyframes preSweep {
+  from { transform: translateX(-110%) }
+  to   { transform: translateX(360%) }
+}
+
+.pre__step {
+  margin: 0;
+  font-size: 12.5px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--ink-faint, #7d8a85);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pre { animation: none }
+  .pre__bar i { animation: none; width: 100% ; opacity: .5 }
+}

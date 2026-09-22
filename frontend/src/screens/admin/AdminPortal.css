@@ -1,0 +1,270 @@
+/*
+  Admin portal shell.
+
+  Denser than the showroom because it is a workbench, but the same palette and
+  the same restraint — it must read as the back of HYBRID, not as a different
+  product bolted on.
+*/
+
+.ap {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  background: var(--ground);
+}
+
+.ap--waiting, .ap--gate { display: grid; place-items: center; padding: 40px; }
+.ap--waiting p { color: var(--ink-faint); font-size: var(--t-micro); }
+
+.ap__gatecard {
+  width: min(430px, 100%);
+  padding: clamp(26px, 5vw, 40px);
+  text-align: center;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--ground-raised);
+}
+.ap__gatebrand {
+  display: block;
+  font-size: var(--t-nano);
+  font-weight: 700;
+  letter-spacing: .42em;
+  color: var(--accent);
+  margin-bottom: 20px;
+}
+.ap__gatecard h1 { font-size: var(--t-title); font-weight: 700; color: var(--ink); text-wrap: balance; }
+.ap__gatecard p { margin-top: 11px; font-size: var(--t-micro); line-height: 1.65; color: var(--ink-soft); }
+.ap__gatebtn {
+  margin-top: 24px;
+  min-height: var(--touch);
+  padding: 0 30px;
+  border-radius: var(--r-pill);
+  background: var(--grad-gold);
+  color: var(--accent-ink);
+  font-size: var(--t-micro);
+  font-weight: 700;
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.ap__gatebtn:hover { filter: brightness(1.06); }
+
+/* ---------------------------------------------------------------- rail */
+
+.ap__rail {
+  flex: 0 0 224px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 20px 14px;
+  border-right: 1px solid var(--line);
+  background: var(--ground-raised);
+}
+
+.ap__brand { display: flex; align-items: baseline; gap: 8px; padding: 0 8px; flex-wrap: wrap; }
+.ap__mark { color: var(--accent); font-size: 15px; font-weight: 700; letter-spacing: .04em; }
+.ap__wordmark {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: .16em;
+  background: var(--grad-gold);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.ap__admin {
+  font-size: var(--t-nano);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+/*
+  The nav SCROLLS; the footer stays put.
+
+  With four groups the list is taller than the rail on a 720px-high screen, and
+  `overflow: visible` let the last items — Users and Sessions — render straight
+  through "Back to showroom" and the signed-in identity. Two controls occupying
+  the same pixels, one of them the way out.
+*/
+.ap__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  /* A little room so the last item never sits flush against the footer rule. */
+  padding-bottom: 8px;
+}
+.ap__nav::-webkit-scrollbar { display: none; }
+
+/* The footer must not be squeezed by a long nav either. */
+.ap__foot { flex: 0 0 auto; padding-top: 12px; border-top: 1px solid var(--line-divider); }
+
+.ap__group {
+  margin: 16px 0 5px;
+  padding: 0 10px;
+  font-size: var(--t-nano);
+  font-weight: 700;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.ap__item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: var(--touch);
+  padding: 0 10px;
+  border-radius: var(--r-sm);
+  font-size: var(--t-micro);
+  font-weight: 600;
+  color: var(--ink-soft);
+  text-decoration: none;
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.ap__item:hover { background: var(--ground-tint); color: var(--ink); }
+.ap__item.is-on { background: var(--ground-tint); color: var(--ink); }
+/* The same gold spine the showroom sidebar uses for the current module. */
+.ap__item.is-on::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 50%;
+  transform: translateY(-50%);
+  width: 3px; height: 58%;
+  border-radius: 0 2px 2px 0;
+  background: var(--accent);
+}
+
+.ap__foot { display: flex; flex-direction: column; gap: 12px; }
+.ap__exit {
+  min-height: var(--touch);
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line-strong);
+  background: none;
+  color: var(--ink-soft);
+  font-size: var(--t-nano);
+  font-weight: 700;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.ap__exit:hover { border-color: var(--accent); color: var(--accent); }
+.ap__footrow { display: flex; gap: 8px; }
+.ap__footrow .ap__exit { flex: 1 1 auto; }
+
+.ap__whoami { display: flex; align-items: center; gap: 10px; padding: 0 4px; }
+.ap__avatar {
+  width: 32px; height: 32px;
+  flex: 0 0 auto;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  background: var(--grad-gold);
+  color: var(--accent-ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+.ap__who { display: flex; flex-direction: column; min-width: 0; }
+.ap__who strong {
+  font-size: var(--t-nano);
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.ap__who em { font-style: normal; font-size: 9.5px; color: var(--accent); }
+
+.ap__main { flex: 1 1 auto; min-width: 0; min-height: 0; }
+
+/*
+  The iPad is 1180px. The rail must survive there, so it only narrows on a
+  genuinely small screen — a breakpoint at 1280 would fire on the primary
+  device and collapse the portal for no reason.
+*/
+@media (max-width: 900px) {
+  .ap__rail { flex-basis: 76px; padding: 16px 8px; }
+  .ap__wordmark, .ap__admin, .ap__group, .ap__who { display: none; }
+  .ap__item { justify-content: center; font-size: var(--t-nano); text-align: center; }
+  .ap__whoami { justify-content: center; }
+}
+
+/*
+  The way back to the showroom, at the top of the content.
+
+  Sticky, so it stays reachable however far down a long user list the admin has
+  scrolled — a way out that scrolls off the screen is a way out only some of
+  the time.
+*/
+.ap__home {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  align-self: flex-start;
+
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 42px;
+  margin: 18px 0 -8px clamp(18px, 3vw, 34px);
+  padding: 0 18px 0 12px;
+
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line);
+  background: var(--ground-raised);
+  color: var(--ink-soft);
+  font-size: var(--t-micro);
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.ap__home svg { width: 16px; height: 16px; }
+.ap__home:hover { border-color: var(--accent); color: var(--accent); }
+
+.ap__main { display: flex; flex-direction: column; }
+
+/*
+  A nav item that names the module it feeds.
+
+  Two lines instead of one: the section name, and underneath it where the work
+  lands. Without the second line the sidebar is a list of nouns that says
+  nothing about consequence.
+*/
+.ap__item--feeds {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1px;
+  padding-top: 7px;
+  padding-bottom: 7px;
+  min-height: 52px;
+}
+.ap__itemlabel { line-height: 1.2; display: inline-flex; align-items: center; gap: 8px; }
+.ap__count {
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: var(--r-pill);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 11px;
+  font-weight: 800;
+  text-align: center;
+}
+.ap__feeds {
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  line-height: 1.2;
+}
+.ap__item--feeds:hover .ap__feeds,
+.ap__item--feeds.is-on .ap__feeds { color: var(--accent); }
+
+@media (max-width: 900px) {
+  /* The collapsed rail has no room for a second line. */
+  .ap__feeds { display: none; }
+  .ap__item--feeds { min-height: var(--touch); }
+}

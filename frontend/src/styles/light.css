@@ -1,0 +1,150 @@
+/*
+  LIGHT MODE — the few places a token cannot reach.
+
+  Almost everything switches through styles/tokens.css. What is left here is
+  of two kinds:
+
+  · Pieces that sit ON A PHOTOGRAPH (a caption, a badge). They keep their dark
+    glass and light text in both modes; these rules only stop the canvas
+    tokens from leaking into them.
+  · Surfaces built from a dark studio tint, which on Alabaster need the same
+    tint mixed into white instead of into the dark.
+
+  Every rule is scoped to :root[data-theme="light"], so dark mode is untouched.
+*/
+
+/* ------------------------------------------------------------------ Home */
+
+:root[data-theme="light"] .home { background: var(--ground); }
+
+/* The badge rides on the hero photograph: dark glass, light words. */
+:root[data-theme="light"] .hero__badge { color: #F4F2EE; border-color: rgba(255, 255, 255, .22); }
+:root[data-theme="light"] .hero__badge em { color: rgba(244, 242, 238, .72); }
+
+/* Studio cards: the studio's hue as a light wash, charcoal words. */
+:root[data-theme="light"] .scard {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tint) 12%, var(--ground-raised)) 0%, var(--ground-raised) 58%);
+  box-shadow: var(--shadow-card);
+}
+:root[data-theme="light"] .scard:hover,
+:root[data-theme="light"] .scard:focus-visible { box-shadow: var(--shadow-raised); }
+:root[data-theme="light"] .scard__wash {
+  background: linear-gradient(180deg, transparent 40%, color-mix(in srgb, var(--tint) 12%, var(--ground-raised)) 100%);
+}
+:root[data-theme="light"] .scard:hover .scard__glyph { color: var(--accent-ink); }
+
+/* ------------------------------------------------ glass on a photograph */
+
+/*
+  Captions, badges and play buttons that sit on a picture over dark glass.
+  The canvas ink turns charcoal in light mode; these must stay light.
+*/
+:root[data-theme="light"] :is(
+  .bb__cellrole, .heart, .mcard__cat, .mcard__pano, .mked__swap,
+  .tcard__tag, .tcard__busy, .cdrw__colour em,
+  .vid__play, .book__play, .book__dur, .book__covertext strong,
+  .cdrw__title
+) {
+  color: #F4F2EE;
+  border-color: rgba(255, 255, 255, .18);
+}
+:root[data-theme="light"] .tcard__tag--hidden { color: #F4F2EE; }
+
+/* ------------------------------------------------------- present mode */
+
+/*
+  Present mode is a DARK STAGE in both themes: it is cast to a display across
+  the room, where a bright canvas glares and a photograph should be the only
+  lit thing. So inside it the dark tokens come back.
+*/
+:root[data-theme="light"] .app--present {
+  color-scheme: dark;
+  --ground: #061311;
+  --ground-raised: #0C1917;
+  --ground-surface: #0C1B18;
+  --ground-sunken: #040E0C;
+  --ground-second: #081715;
+  --ground-tint: #12231F;
+  --ground-hover: #11231F;
+  --ink: #EEF1EE;
+  --ink-body: #E4DFD4;
+  --ink-soft: #9AA6A1;
+  --ink-faint: #718079;
+  --line: rgba(255, 255, 255, .11);
+  --line-soft: #121D1A;
+  --line-strong: rgba(255, 255, 255, .19);
+  --line-divider: rgba(255, 255, 255, .09);
+  --fill-faint: rgba(255, 255, 255, .03);
+  --fill-hover: rgba(255, 255, 255, .06);
+  --shadow-card: 0 2px 6px rgba(0, 0, 0, .45), 0 12px 32px rgba(0, 0, 0, .38);
+  --shadow-float: 0 12px 34px rgba(0, 0, 0, .6), 0 40px 90px rgba(0, 0, 0, .5);
+  color: var(--ink);
+}
+
+/* -------------------------------------------- Product Portfolio panel */
+
+:root[data-theme="light"] .pip.pdp {
+  background: var(--ground-raised);
+  box-shadow: var(--shadow-float);
+}
+/* The run of tile faces fades into the panel, not into the dark. */
+:root[data-theme="light"] .pdp__runedge {
+  background: linear-gradient(180deg, transparent, var(--ground-raised));
+}
+:root[data-theme="light"] .pip__scrim { background: rgba(62, 46, 28, .30); }
+
+/* ----------------------------------------------------------------- Admin */
+
+:root[data-theme="light"] .ovt__go { background: var(--ground-raised); }
+
+/* The row arrows sit over the page, not a photograph: white, with an edge. */
+:root[data-theme="light"] :is(.home__nudge, .cols__nudge) {
+  background: color-mix(in srgb, var(--ground-raised) 94%, transparent);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-card);
+}
+:root[data-theme="light"] :is(.home__nudge, .cols__nudge):hover { border-color: var(--line-hover); color: var(--accent); }
+
+/* ------------------------------------------------ the mockup galleries */
+
+/* Both galleries are a wall with a framed picture on it in light mode, and
+   the whole treatment lives with them, in screens/TTMockup.css. */
+
+/* ------------------------------------------------------- bold edges, more */
+
+/* The portfolio's hanging boards take the charcoal outline too. */
+:root[data-theme="light"] .pboard__sheet { border: 1.5px solid var(--line-strong); }
+
+/* Header switches (New tile, AI search): a visible track and knob. */
+:root[data-theme="light"] .iptog__track {
+  background: var(--ground-sunken);
+  border: 1.5px solid var(--line-strong);
+}
+:root[data-theme="light"] .iptog__knob { background: var(--ink); }
+:root[data-theme="light"] .iptog.is-on .iptog__track { background: var(--accent); border-color: var(--accent); }
+:root[data-theme="light"] .iptog.is-on .iptog__knob { background: #fff; }
+
+/* ------------------------------------------------ iShelf, in daylight */
+
+/*
+  A catalogue cover is the tile it is about, under a veil that darkens towards
+  the foot so the title can be read on it. On the dark stage that veil is
+  nearly opaque, which on a sunlit wall turned every catalogue into a black
+  slab. Here it lifts: the top of the cover is the tile, and only the foot
+  keeps enough shade to carry the words. A brass hairline sets each one off
+  from the wall.
+*/
+:root[data-theme="light"] .book__veil {
+  background: linear-gradient(180deg,
+    rgba(46, 39, 32, 0) 0%,
+    rgba(46, 39, 32, .04) 46%,
+    rgba(46, 39, 32, .52) 74%,
+    rgba(46, 39, 32, .9) 100%);
+}
+/* The brass frame and the shadow now come from the rail section at the foot
+   of screens/IShelf.css, so a cover looks the same hung in either theme. */
+:root[data-theme="light"] .book__cover { background: var(--ground-sunken); }
+:root[data-theme="light"] .book__spine {
+  background: linear-gradient(90deg, rgba(62, 46, 28, .34), rgba(62, 46, 28, .06));
+}

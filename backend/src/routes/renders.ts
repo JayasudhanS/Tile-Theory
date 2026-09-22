@@ -1,0 +1,253 @@
+import { Router, type Request } from 'express'
+import multer from 'multer'
+import { z } from 'zod'
+import { route, param, parseBody, notFound, ApiError } from '../http.js'
+import { requireAuth } from '../auth/middleware.js'
+import { processImage } from '../assets/images.js'
+import * as assetsRepo from '../repo/assets.js'
+import * as rendersRepo from '../repo/renders.js'
+import * as admin from '../repo/admin.js'
+import * as cache from '../repo/cache.js'
+import { generateImage, imageAiStatus, ImageAiError, type ReferenceImage, type GenerateRequest } from '../ai/imageGen.js'
+import { buildPrompt, placementsFor, roomReference, tileReference } from '../ai/mockups.js'
+import { record, requireReason } from '../activity.js'
+
+/*
+  TT MOODBOARDS — making mockups from a board of tiles.
+
+    GET    /api/ai/status              is image AI set up? (never shows a key)
+    POST   /api/renders/room-photo     Try IVA Custom: the client's room photo
+    POST   /api/renders/generate       a DRAFT preview from a board
+    POST   /api/renders/:id/approve    keep it (Rendered Mockups, or TTMockup)
+    DELETE /api/renders/:id            throw a draft away, or delete a kept one
+    GET    /api/renders                Rendered Mockups
+    GET    /api/renders/:id
+
+  WHO MAY DO WHAT. Anyone signed in can use Free Style and Try IVA Custom. A
+  Moodboard's mockups become TTMockup mockups — catalogue content — so making
+  and approving those is for admins, as creating the Moodboard itself is.
+*/
+
+export const rendersRouter = Router()
+
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 40 * 1024 * 1024, files: 1 } })
+
+const isAdmin = (req: Request) => req.user?.role === 'admin'
+
+/*
+  A per-person ceiling on generations. Each one is a paid call to the AI
+  provider (a few US cents), and a stuck finger on Regenerate should cost a
+  handful of them, not hundreds. In memory: a restart forgives, which is fine.
+*/
+const LIMIT_PER_HOUR = 40
+const recent = new Map<string, number[]>()
+function checkRate(userId: string) {
+  const hourAgo = Date.now() - 60 * 60 * 1000
+  const stamps = (recent.get(userId) ?? []).filter((t) => t > hourAgo)
+  if (stamps.length >= LIMIT_PER_HOUR) {
+    throw new ApiError(429, `That is ${LIMIT_PER_HOUR} mockups in the last hour — the limit that keeps the AI bill sane. Try again shortly.`)
+  }
+  stamps.push(Date.now())
+  recent.set(userId, stamps)
+}
+
+/* Drafts nobody approved, gone after a day with their pictures. */
+async function tidyDrafts() {
+  const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
+  for (const row of await rendersRepo.staleDrafts(cutoff)) {
+    await rendersRepo.removeRender(row.id)
+    await assetsRepo.deleteAssetByKey(row.imageKey)
+    if (row.roomImageKey) await assetsRepo.deleteAssetByKey(row.roomImageKey)
+  }
+}
+
+/* ------------------------------------------------------------------ status */
+
+rendersRouter.get('/ai/status', requireAuth, route(async (_req, res) => {
+  res.json(imageAiStatus())
+}))
+
+/* ------------------------------------------------------ the client's room */
+
+rendersRouter.post('/renders/room-photo', requireAuth, upload.single('file'), route(async (req, res) => {
+  if (!req.file) throw new ApiError(400, 'No photo was uploaded. Send it as "file".')
+  let processed
+  try {
+    /* A phone photo of a room only has to be good enough to work from. */
+    processed = await processImage(req.file.buffer, 'room', req.file.originalname, { minLongSide: 800 })
+  } catch (err) {
+    throw new ApiError(400, (err as Error).message.replace('A mockup picture', 'A room photo'))
+  }
+  const record = await assetsRepo.recordAsset(processed, 'room', req.file.originalname)
+  res.status(201).json({ storageKey: record.storageKey, width: record.width, height: record.height })
+}))
+
+/* ---------------------------------------------------------------- generate */
+
+const generateSchema = z.object({
+  source: z.enum(['moodboard', 'freestyle', 'iva']),
+  productIds: z.array(z.string().min(1).max(64)).min(1, 'Add at least one tile to the board.')
+    .max(8, 'Use up to 8 tiles — more than that and the AI starts mixing them up.'),
+  description: z.string().max(1200).default(''),
+  roomImageKey: z.string().max(200).nullish(),
+  boardId: z.string().max(64).nullish(),
+  name: z.string().max(160).optional(),
+  /* The preview this one replaces — Regenerate and Swap tiles clear the old one. */
+  replaces: z.string().max(64).nullish(),
+})
+
+rendersRouter.post('/renders/generate', requireAuth, route(async (req, res) => {
+  const input = parseBody(generateSchema, req.body)
+  const user = req.user!
+  if (input.source === 'moodboard' && !isAdmin(req)) {
+    throw new ApiError(403, 'Only an admin can make mockups from a Moodboard — they go into TTMockup.')
+  }
+  if (input.source === 'iva' && !input.roomImageKey) {
+    throw new ApiError(400, 'Add a photo of the room first — Try IVA Custom builds the mockup on it.')
+  }
+  if (input.roomImageKey) {
+    const problem = await assetsRepo.kindProblem(input.roomImageKey, 'room', 'That room photo was not uploaded here. Upload it again.')
+    if (problem) throw new ApiError(400, problem)
+  }
+
+  const products = input.productIds.map((id) => cache.getProduct(id))
+  const missing = input.productIds.filter((_, i) => !products[i])
+  if (missing.length > 0) {
+    throw new ApiError(400, `Some tiles on the board are no longer in the showroom (${missing.join(', ')}). Remove them and try again.`)
+  }
+
+  checkRate(user.id)
+  await tidyDrafts()
+
+  const placements = placementsFor(input.productIds)
+  const images: ReferenceImage[] = []
+  let aspect: GenerateRequest['aspect'] = '16:9'
+  if (input.roomImageKey) {
+    const room = await roomReference(input.roomImageKey)
+    images.push(room.ref)
+    aspect = room.aspect
+  }
+  for (const p of products) images.push(await tileReference(p!))
+
+  const prompt = buildPrompt({
+    description: input.description ?? '',
+    placed: placements.map((pl, i) => ({ surface: pl.surface, product: products[i]! })),
+    hasRoom: Boolean(input.roomImageKey),
+  })
+
+  let generated
+  try {
+    generated = await generateImage({ prompt, images, aspect })
+  } catch (err) {
+    if (err instanceof ImageAiError) throw new ApiError(err.status, err.message)
+    throw err
+  }
+
+  /* The model's own size is kept — upscaling would only pretend. */
+  const processed = await processImage(generated.data, 'room', 'ai-mockup', { minLongSide: 0 })
+  const asset = await assetsRepo.recordAsset(processed, 'room', 'ai-mockup')
+
+  /* Regenerate / Swap: the preview being replaced goes, if it is still a draft. */
+  if (input.replaces) {
+    const old = await rendersRepo.getRender(input.replaces)
+    if (old && old.status === 'draft' && (old.createdBy === user.id || isAdmin(req))) {
+      await rendersRepo.removeRender(old.id)
+      await assetsRepo.deleteAssetByKey(old.imageKey)
+    }
+  }
+
+  const draft = await rendersRepo.createDraft({
+    source: input.source,
+    imageKey: asset.storageKey,
+    roomImageKey: input.roomImageKey ?? null,
+    name: input.name?.trim() ?? '',
+    description: (input.description ?? '').trim(),
+    productIds: input.productIds,
+    placements,
+    boardId: input.boardId ?? null,
+    provider: generated.provider,
+    createdBy: user.id,
+  })
+  res.status(201).json({ ...draft, sample: generated.provider === 'mock' })
+}))
+
+/* ----------------------------------------------------------------- approve */
+
+const approveSchema = z.object({
+  name: z.string().trim().max(160).optional(),
+  category: z.string().trim().max(80).optional(),
+  description: z.string().max(4000).optional(),
+})
+
+rendersRouter.post('/renders/:id/approve', requireAuth, route(async (req, res) => {
+  const input = parseBody(approveSchema, req.body)
+  const render = await rendersRepo.getRender(param(req, 'id'))
+  if (!render) throw notFound('That preview is gone — generate it again.')
+  if (render.createdBy !== req.user!.id && !isAdmin(req)) throw new ApiError(403, 'That preview belongs to someone else.')
+  if (render.status !== 'draft') throw new ApiError(409, 'That mockup is already saved.')
+
+  /*
+    A MOODBOARD'S MOCKUP GOES TO TTMOCKUP — with the board's tiles as its
+    "tiles used", so its Details and More details work straight away. The
+    render row goes; its picture now belongs to the mockup.
+  */
+  if (render.source === 'moodboard') {
+    if (!isAdmin(req)) throw new ApiError(403, 'Only an admin can add a mockup to TTMockup.')
+    if (!input.name) throw new ApiError(400, 'Give the mockup a name.')
+    if (!input.category) throw new ApiError(400, 'Choose a category — Living room, Bathroom, Kitchen…')
+    const room = await admin.createRoom({
+      name: input.name,
+      category: input.category,
+      description: input.description ?? render.description,
+      productIds: render.productIds.filter((id) => cache.getProduct(id)),
+    })
+    await assetsRepo.attachRoomRender(room.id, render.imageKey)
+    await rendersRepo.removeRender(render.id)
+    await cache.refresh()
+    await record(req, {
+      action: 'created', entityType: 'mockup', entityId: room.id,
+      entityName: `${room.name} · ${room.category} (AI, from a moodboard)`,
+    })
+    res.json({ destination: 'ttmockup', mockupId: room.id })
+    return
+  }
+
+  const fallback = render.source === 'iva' ? 'Try IVA Custom mockup' : 'Free Style mockup'
+  const saved = await rendersRepo.markSaved(render.id, input.name || render.name || fallback)
+  await record(req, {
+    action: 'kept', entityType: 'render', entityId: render.id,
+    entityName: `${saved?.name ?? fallback} · ${render.source === 'iva' ? 'Try IVA Custom' : 'Free Style'}`,
+  })
+  res.json({ destination: 'rendered', render: saved })
+}))
+
+/* ------------------------------------------------------------ read, delete */
+
+rendersRouter.get('/renders', requireAuth, route(async (_req, res) => {
+  res.json(await rendersRepo.listSaved())
+}))
+
+rendersRouter.get('/renders/:id', requireAuth, route(async (req, res) => {
+  const row = await rendersRepo.getRender(param(req, 'id'))
+  if (!row) throw notFound('Mockup not found')
+  res.json(rendersRepo.toApiRender(row))
+}))
+
+rendersRouter.delete('/renders/:id', requireAuth, route(async (req, res) => {
+  const row = await rendersRepo.getRender(param(req, 'id'))
+  if (!row) throw notFound('Mockup not found')
+  if (row.createdBy !== req.user!.id && !isAdmin(req)) {
+    throw new ApiError(403, 'Only the person who made this mockup, or an admin, can delete it.')
+  }
+  /* A draft is a preview being thrown away; a KEPT mockup is showroom
+     content, and removing it needs a reason like everything else. */
+  const reason = row.status === 'saved' ? requireReason(req, 'deleting this rendered mockup') : null
+  await rendersRepo.removeRender(row.id)
+  await assetsRepo.deleteAssetByKey(row.imageKey)
+  /* The room photo is shared by every render made from it; it goes with the last. */
+  if (row.roomImageKey) await assetsRepo.deleteAssetByKey(row.roomImageKey)
+  if (row.status === 'saved') {
+    await record(req, { action: 'deleted', entityType: 'render', entityId: row.id, entityName: row.name, reason })
+  }
+  res.json({ deleted: true })
+}))

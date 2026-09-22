@@ -1,0 +1,509 @@
+/*
+  FROSTED GLASS. The share flow sits over the screen it was opened from, which
+  stays faintly visible behind it: light and airy in light mode, a smoked
+  pane in dark mode. The QR step keeps the same glass, so the client scanning
+  it sees a calm light page, not a black slab.
+*/
+.share {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  display: flex;
+  flex-direction: column;
+  background: color-mix(in srgb, var(--ground) 80%, transparent);
+  backdrop-filter: blur(26px) saturate(1.35);
+  -webkit-backdrop-filter: blur(26px) saturate(1.35);
+  animation: fadeIn var(--dur) var(--ease);
+}
+:root[data-theme="light"] .share {
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(255, 252, 245, .72), transparent 70%),
+    color-mix(in srgb, var(--ground-raised) 74%, transparent);
+}
+
+/* --- header with the numbered steps from the diagram --- */
+.share__head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap);
+  padding: 20px var(--edge);
+  border-bottom: 1px solid var(--line-divider);
+}
+.share__close {
+  min-height: var(--touch);
+  padding: 0 24px;
+  border-radius: var(--r-pill);
+  background: var(--ground-raised);
+  border: 1px solid var(--line-strong);
+  font-weight: 600;
+  font-size: var(--t-meta);
+  transition: border-color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.share__close:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-1px); }
+.share__steps { display: flex; align-items: center; gap: 8px; }
+.share__step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 50px;
+  padding: 0 20px 0 10px;
+  border-radius: var(--r-pill);
+  color: var(--ink-faint);
+  transition: all var(--dur-fast) var(--ease);
+}
+.share__stepnum {
+  width: 30px; height: 30px;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  background: var(--ground-sunken);
+  font-size: var(--t-micro);
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+.share__steplabel { font-size: var(--t-meta); font-weight: 600; }
+.share__step.is-done { color: var(--ink-soft); }
+.share__step.is-done .share__stepnum { background: var(--accent-wash); color: var(--accent); }
+.share__step.is-on { background: var(--accent); color: var(--accent-ink); }
+.share__step.is-on .share__stepnum { background: rgba(244,241,236,.2); color: var(--accent-ink); }
+.share__headcount {
+  font-size: var(--t-meta);
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* --- body --- */
+.share__body { flex: 1 1 auto; padding: 30px var(--edge) 140px; }
+.share__body--center {
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 20px;
+}
+
+.share__lede { max-width: 760px; margin-bottom: 28px; }
+.share__lede h2 {
+  font-size: var(--t-hero);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+.share__lede p {
+  margin-top: 10px;
+  font-size: 19px;
+  color: var(--ink-soft);
+  line-height: 1.5;
+}
+
+/* Empty tray */
+.share__empty {
+  padding: 60px 0;
+  text-align: center;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: var(--r-lg);
+}
+.share__emptybig { font-size: var(--t-title); font-weight: 600; }
+.share__emptysub {
+  margin: 10px auto 0;
+  max-width: 44ch;
+  color: var(--ink-soft);
+  font-size: var(--t-body);
+  line-height: 1.55;
+}
+
+/* Included items */
+.share__list { display: flex; flex-direction: column; gap: 12px; }
+.sitem {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 14px 18px 14px 14px;
+  border-radius: var(--r-md);
+  background: var(--ground-raised);
+  border: 1px solid var(--line);
+  animation: fadeUp var(--dur-fast) var(--ease) both;
+}
+.sitem__face {
+  width: 82px; height: 82px;
+  flex: 0 0 auto;
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  background: var(--ground-sunken);
+}
+.sitem__text { flex: 1 1 auto; min-width: 0; }
+.sitem__text h3 {
+  font-size: var(--t-heading);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin: 3px 0 3px;
+}
+.sitem__text p { font-size: var(--t-meta); color: var(--ink-soft); }
+.sitem__remove {
+  flex: 0 0 auto;
+  min-height: 48px;
+  padding: 0 22px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line-strong);
+  color: var(--ink-soft);
+  font-size: var(--t-meta);
+  font-weight: 600;
+}
+.share__clearall {
+  align-self: flex-start;
+  margin-top: 4px;
+  min-height: 48px;
+  padding: 0 22px;
+  border-radius: var(--r-pill);
+  color: var(--ink-faint);
+  font-size: var(--t-meta);
+  font-weight: 500;
+}
+
+/* Client / project fields */
+.share__fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  margin-top: 34px;
+  padding-top: 26px;
+  border-top: 1px solid var(--line-divider);
+}
+.sfield { display: block; }
+.sfield .caps { display: block; margin-bottom: 9px; }
+.sfield .caps em { font-style: normal; color: var(--ink-faint); letter-spacing: 0; text-transform: none; font-weight: 500; }
+.sfield input {
+  width: 100%;
+  min-height: var(--touch);
+  padding: 0 20px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line);
+  background: var(--ground-raised);
+  font-size: var(--t-body);
+  font-family: inherit;
+  color: var(--ink);
+  outline: none;
+}
+.sfield input::placeholder { color: var(--ink-faint); }
+
+/* Preview sections */
+.prev { margin-bottom: 34px; }
+.prev__head {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line-divider);
+  margin-bottom: 18px;
+}
+.prev__head h3 { font-size: var(--t-heading); font-weight: 600; flex: 1 1 auto; }
+.prev__count { font-size: var(--t-meta); color: var(--ink-soft); }
+.prev__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 14px;
+}
+.prev__face {
+  aspect-ratio: 1;
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  margin-bottom: 8px;
+}
+.prev__name { font-size: var(--t-meta); font-weight: 600; }
+.prev__spec { font-size: var(--t-micro); color: var(--ink-soft); }
+.prev__more { margin-top: 12px; font-size: var(--t-meta); color: var(--ink-faint); }
+
+.share__error {
+  margin: 20px 0;
+  padding: 18px 22px;
+  border-radius: var(--r-md);
+  background: var(--accent-wash);
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  font-size: var(--t-body);
+  font-weight: 500;
+}
+
+/* Footer actions — fixed so they never scroll away mid-conversation */
+.share__foot {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 18px var(--edge);
+  background: linear-gradient(to top, color-mix(in srgb, var(--ground) 94%, transparent) 62%, transparent);
+}
+.share__next {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 66px;
+  padding: 0 34px;
+  border-radius: var(--r-pill);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: var(--t-body);
+  font-weight: 600;
+  transition: transform var(--dur-fast) var(--ease), opacity var(--dur-fast) var(--ease);
+}
+.share__next:active:not(:disabled) { transform: scale(.98); }
+.share__next:disabled { opacity: .35; }
+.share__back {
+  min-height: 66px;
+  padding: 0 30px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line-strong);
+  color: var(--ink-soft);
+  font-size: var(--t-body);
+  font-weight: 600;
+}
+
+/* --- Step 4: the QR owns the screen ---
+
+   One column, top to bottom: who it is for, the code, how to send it, then
+   the three ways out. The actions used to float at a fixed distance from the
+   bottom and, on a shorter screen, sat on top of the WhatsApp row; now they
+   follow the content, and the code shrinks before anything overlaps. */
+.qr {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  padding: 26px var(--edge) 28px;
+  overflow-y: auto;
+  color: var(--ink);
+  animation: fadeIn var(--dur) var(--ease);
+}
+.qr__inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  animation: fadeUp var(--dur-slow) var(--ease);
+}
+.qr__brand {
+  font-size: var(--t-micro);
+  font-weight: 700;
+  letter-spacing: .3em;
+  color: var(--ink-soft);
+}
+.qr__title {
+  margin-top: 12px;
+  font-family: var(--font-display);
+  font-size: 40px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.05;
+}
+.qr__sub { margin-top: 6px; font-size: var(--t-body); color: var(--ink-soft); }
+.qr__code {
+  width: min(34vh, 320px);
+  height: min(34vh, 320px);
+  margin: 22px auto 0;
+  padding: 16px;
+  border-radius: 22px;
+  border: 1px solid var(--line-strong);
+  background: #fff;
+  box-shadow: var(--shadow-float);
+  animation: qrIn .6s var(--ease-spring) .08s both;
+}
+@keyframes qrIn {
+  from { opacity: 0; transform: scale(.9) rotate(-2deg); }
+  to   { opacity: 1; transform: none; }
+}
+.qr__code img { width: 100%; height: 100%; }
+.qr__instruction {
+  margin-top: 22px;
+  font-size: var(--t-title);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.qr__url {
+  margin-top: 6px;
+  font-size: var(--t-meta);
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+  word-break: break-all;
+}
+
+/* The three ways out, as one row that follows the content. */
+.qr__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  animation: fadeUp var(--dur-slow) var(--ease) .12s both;
+}
+.qr__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 54px;
+  min-width: 150px;
+  padding: 0 28px;
+  border-radius: var(--r-pill);
+  border: 1.5px solid var(--line-strong);
+  background: var(--ground-raised);
+  color: var(--ink);
+  font-size: var(--t-meta);
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: var(--shadow-xs);
+  cursor: pointer;
+  transition:
+    transform var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease),
+    background var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease),
+    box-shadow var(--dur) var(--ease);
+}
+.qr__btn:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--accent) 70%, transparent); box-shadow: var(--shadow-card); }
+.qr__btn:active { transform: translateY(0) scale(.98); }
+.qr__btn:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 2px; }
+/* Open the client's page: the accent, outlined. */
+.qr__btn--ghost { border-color: color-mix(in srgb, var(--accent) 60%, transparent); color: var(--accent); background: color-mix(in srgb, var(--ground-raised) 70%, transparent); }
+.qr__btn--ghost:hover { background: var(--accent-wash); border-color: var(--accent); }
+/* Done: the one filled button. */
+.qr__btn--primary { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+.qr__btn--primary:hover { background: var(--accent-deep); border-color: var(--accent-deep); color: var(--accent-ink); }
+
+@media (max-width: 900px) {
+  .share__fields { grid-template-columns: 1fr; }
+  .share__steps .share__steplabel { display: none; }
+}
+
+/* Step 2 groups the tray by kind, as the flow diagram lays it out. */
+.sgroup { margin-bottom: 22px; }
+.sgroup__head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 0 2px 10px;
+  border-bottom: 1px solid var(--line-divider);
+  margin-bottom: 12px;
+}
+.sgroup__n {
+  font-size: var(--t-micro);
+  font-weight: 600;
+  color: var(--ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ============================================================
+   Reference layout: connected gold numbered stepper
+   ============================================================ */
+
+.share__steps { gap: 0; }
+
+/* Each step is a circle over a label, joined by a rule that runs between
+   them — the journey reads as a line the owner is moving along, which is
+   exactly what it is (diagram §12). */
+.share__step {
+  position: relative;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 104px;
+  padding: 4px 8px 0;
+  background: none !important;
+  color: var(--ink-faint);
+}
+.share__step::before {
+  content: '';
+  position: absolute;
+  top: 17px;
+  left: calc(-50% + 18px);
+  right: calc(50% + 18px);
+  height: 1px;
+  background: var(--line);
+}
+.share__step:first-child::before { display: none; }
+
+.share__stepnum {
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  background: var(--ground-sunken);
+  border: 1px solid var(--line);
+  color: var(--ink-faint);
+  font-size: var(--t-micro);
+  font-weight: 700;
+  z-index: 1;
+  transition: all var(--dur) var(--ease-out);
+}
+.share__steplabel {
+  font-size: var(--t-nano);
+  font-weight: 600;
+  letter-spacing: .04em;
+  white-space: nowrap;
+}
+
+/* Reached: solid gold, so progress is legible from across the room. */
+.share__step.is-done { color: var(--accent); }
+.share__step.is-done .share__stepnum {
+  background: var(--accent-wash);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.share__step.is-done::before { background: var(--line-strong); }
+
+/* Current: filled gold with a soft ring. */
+.share__step.is-on { color: var(--accent) !important; }
+.share__step.is-on .share__stepnum {
+  background: var(--grad-gold);
+  border-color: transparent;
+  color: var(--accent-ink);
+  box-shadow: 0 0 0 4px var(--accent-wash);
+}
+
+/* ---------------- WhatsApp, beside the QR ---------------- */
+
+/* The same link as the code, sent as a message. The number is optional:
+   without one WhatsApp asks who to send it to. */
+.qr__wa {
+  display: flex;
+  gap: 8px;
+  width: min(560px, 100%);
+  margin: 16px auto 0;
+  padding: 6px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line-strong);
+  background: var(--ground-raised);
+  box-shadow: var(--shadow-xs);
+}
+.qr__wa input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 46px;
+  padding: 0 16px;
+  border-radius: var(--r-pill);
+  border: 1px solid transparent;
+  background: var(--ground-sunken);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+}
+.qr__wa input::placeholder { color: var(--ink-faint); }
+.qr__wa input:focus { outline: none; border-color: #25D366; box-shadow: 0 0 0 3px rgba(37, 211, 102, .18); }
+.qr__wabtn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 20px;
+  border-radius: var(--r-pill);
+  background: #25D366;
+  color: #fff;
+  font-size: 14.5px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: filter var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+}
+.qr__wabtn:hover { filter: brightness(1.06); transform: translateY(-1px); box-shadow: 0 8px 20px -8px rgba(37, 211, 102, .6); }
+.share__error { max-width: 520px; margin: 8px auto 0; color: var(--alert); text-align: center; line-height: 1.5; }
+.qr__actions--inline { margin-top: 18px; }

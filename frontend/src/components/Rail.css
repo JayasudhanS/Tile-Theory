@@ -1,0 +1,155 @@
+.hrail {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* ---------- title row ---------- */
+
+.hrail__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap);
+  padding: 0 var(--edge) 14px;
+  flex: 0 0 auto;
+}
+
+.hrail__titles {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+
+.hrail__title {
+  font-size: var(--t-title);
+  font-weight: 600;
+  letter-spacing: var(--tracking-tight);
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.hrail__count {
+  font-size: var(--t-meta);
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.hrail__aside {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+}
+
+/* ---------- the scrolling track ---------- */
+
+.hrail__frame {
+  position: relative;
+  min-width: 0;
+}
+
+.hrail__track {
+  display: flex;
+  gap: var(--gap);
+  overflow-x: auto;
+  overflow-y: visible;
+  padding: 4px var(--edge) 6px;
+
+  /* Momentum on iPad, and each card lands square rather than half-cut. */
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x proximity;
+  scroll-padding-left: var(--edge);
+  scrollbar-width: none;
+  /* Vertical gestures belong to the page; horizontal ones to this row. */
+  overscroll-behavior-x: contain;
+}
+.hrail__track::-webkit-scrollbar { display: none; }
+.hrail__track:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: var(--r-sm); }
+
+.hrail__track > * {
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+}
+
+/* The last card stops short of the edge so the row reads as continuing. */
+.hrail__track--peek::after {
+  content: '';
+  flex: 0 0 calc(var(--edge) - var(--gap) + 40px);
+}
+
+/* ---------- card widths per size ---------- */
+
+.hrail--sm .hrail__track > * { width: 168px; }
+.hrail--md .hrail__track > * { width: 218px; }
+.hrail--lg .hrail__track > * { width: 274px; }
+
+@media (max-width: 1200px) {
+  .hrail--sm .hrail__track > * { width: 150px; }
+  .hrail--md .hrail__track > * { width: 196px; }
+  .hrail--lg .hrail__track > * { width: 244px; }
+}
+
+@media (max-width: 1040px) {
+  .hrail--sm .hrail__track > * { width: 136px; }
+  .hrail--md .hrail__track > * { width: 176px; }
+  .hrail--lg .hrail__track > * { width: 214px; }
+}
+
+/* ---------- arrows ---------- */
+
+.hrail__arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 3;
+
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+
+  border-radius: 50%;
+  background: var(--ground-raised);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  box-shadow: var(--shadow-raised);
+
+  transition: transform var(--dur-fast) var(--ease),
+              background var(--dur-fast) var(--ease);
+}
+.hrail__arrow:hover { background: var(--ground-tint); }
+.hrail__arrow:active { transform: translateY(-50%) scale(.92); }
+
+.hrail__arrow--prev { left: calc(var(--edge) - 22px); }
+.hrail__arrow--next { right: calc(var(--edge) - 22px); }
+
+@media (max-width: 1040px) {
+  .hrail__arrow { width: 40px; height: 40px; }
+  .hrail__arrow--prev { left: 4px; }
+  .hrail__arrow--next { right: 4px; }
+}
+
+/* ---------- edge fades ---------- */
+
+.hrail__fade {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 56px;
+  pointer-events: none;
+  z-index: 2;
+}
+.hrail__fade--start {
+  left: 0;
+  background: linear-gradient(to right, var(--ground) 12%, transparent);
+}
+.hrail__fade--end {
+  right: 0;
+  background: linear-gradient(to left, var(--ground) 12%, transparent);
+}
+
+/* On a white panel the fade has to match that surface instead of the ground. */
+.on-white .hrail__fade--start { background: linear-gradient(to right, var(--ground-raised) 12%, transparent); }
+.on-white .hrail__fade--end { background: linear-gradient(to left, var(--ground-raised) 12%, transparent); }

@@ -1,0 +1,154 @@
+/*
+  ELEVATION — one way for everything you can touch to answer.
+
+  The owner found edges hard to see and hovers flat. Rather than restyle each
+  screen, this sheet gives the app's controls, cards and panels one shared
+  behaviour:
+
+  · CONTROLS (pills, round buttons, chips): under the pointer the edge takes
+    the accent and the control lifts a pixel; pressed, it settles; focused
+    from a keyboard, it wears a soft accent ring.
+  · CARDS: lift and gain a deeper shadow, edged in the accent.
+  · PANELS AND SHEETS: a clear hairline and a float shadow in light mode, so
+    a drawer reads as a sheet laid over the page.
+  · SCREENS: each one fades in when you arrive (opacity only — a transform
+    here would re-anchor the fixed drawers inside it).
+
+  Selectors are wrapped in :where() so they carry no weight of their own: a
+  screen that already styles its hover keeps its own, and this only fills
+  the gaps. Reduced motion is honoured by the global rule in motion.css.
+*/
+
+/* ---------------------------------------------------------------- controls */
+
+:where(
+  .pillbtn, .mhead__back, .tnav__round, .tnavbtn, .tnav__search, .ip__filterbtn,
+  .sortsel, .share__back, .sitem__remove, .ttm__share, .ap__exit, .ap__theme,
+  .ted__ghost, .adrw__ghost, .act__more, .act__select, .shelf__tab, .fword,
+  .chip, .hero__ghost, .cdrw__pill,
+  .ascr__search, .mkg__btn, .ureq__acts button, .rsn__quick button
+) {
+  transition:
+    border-color var(--dur-fast) var(--ease),
+    background-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease),
+    box-shadow var(--dur) var(--ease),
+    transform var(--dur-fast) var(--ease);
+}
+:where(
+  .pillbtn, .mhead__back, .tnav__round, .tnavbtn, .ip__filterbtn, .sortsel,
+  .share__back, .sitem__remove, .ttm__share, .ap__exit, .ap__theme,
+  .ted__ghost, .adrw__ghost, .act__more, .shelf__tab, .fword, .chip,
+  .hero__ghost, .cdrw__pill, .mkg__btn, .ureq__acts button,
+  .rsn__quick button
+):hover:not(:disabled) {
+  border-color: var(--line-hover);
+  box-shadow: var(--shadow-xs);
+  transform: translateY(-1px);
+}
+:where(
+  .pillbtn, .mhead__back, .tnav__round, .tnavbtn, .ip__filterbtn, .share__back,
+  .sitem__remove, .ttm__share, .ap__exit, .ap__theme, .ted__ghost, .adrw__ghost,
+  .act__more, .shelf__tab, .fword, .chip, .hero__ghost, .mkg__btn,
+  .ureq__acts button, .rsn__quick button
+):active:not(:disabled) {
+  transform: translateY(0) scale(.97);
+}
+
+/* A keyboard focus you can see, in the accent, everywhere. */
+:where(button, a, [role="button"], [role="option"], input, select, textarea):focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
+
+/* Filled primary buttons: a lift and a glow of their own colour. */
+:where(.ascr__primary, .adrw__primary, .ted__save, .share__next, .ipsel__go, .hero__cta) {
+  transition: transform var(--dur-fast) var(--ease), box-shadow var(--dur) var(--ease), filter var(--dur-fast) var(--ease);
+}
+:where(.ascr__primary, .adrw__primary, .ted__save, .share__next, .ipsel__go):hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px -10px color-mix(in srgb, var(--accent) 70%, transparent);
+  filter: brightness(1.04);
+}
+:where(.ascr__primary, .adrw__primary, .ted__save, .share__next, .ipsel__go):active:not(:disabled) {
+  transform: translateY(0) scale(.98);
+}
+
+/* ------------------------------------------------------------------- cards */
+
+:where(.ttm__board, .ccard, .tcard, .ccrud__row, .mcard, .ovt__row, .ureq__row) {
+  transition:
+    transform var(--dur) var(--ease-out),
+    box-shadow var(--dur) var(--ease),
+    border-color var(--dur-fast) var(--ease);
+}
+:where(.ttm__board, .tcard, .ccrud__row, .mcard):hover {
+  transform: translateY(-3px);
+  border-color: var(--line-hover);
+  box-shadow: var(--shadow-raised);
+}
+:where(.ovt__row, .ureq__row):hover { border-color: var(--line-strong); box-shadow: var(--shadow-card); }
+
+/* Grids of cards deal in, one after another, when a screen opens. */
+:where(.ttm__boards, .ccrud, .tiles__grid) > * { animation: cardIn var(--dur-slow) var(--ease-out) both; }
+:where(.ttm__boards, .ccrud, .tiles__grid) > :nth-child(2) { animation-delay: 40ms; }
+:where(.ttm__boards, .ccrud, .tiles__grid) > :nth-child(3) { animation-delay: 80ms; }
+:where(.ttm__boards, .ccrud, .tiles__grid) > :nth-child(4) { animation-delay: 120ms; }
+:where(.ttm__boards, .ccrud, .tiles__grid) > :nth-child(5) { animation-delay: 160ms; }
+:where(.ttm__boards, .ccrud, .tiles__grid) > :nth-child(6) { animation-delay: 200ms; }
+:where(.ttm__boards, .ccrud, .tiles__grid) > :nth-child(7) { animation-delay: 240ms; }
+:where(.ttm__boards, .ccrud, .tiles__grid) > :nth-child(n+8) { animation-delay: 280ms; }
+
+/* ------------------------------------------------------------------ panels */
+
+/* In light mode a sheet over the page needs an edge and a shadow to read as
+   one; on the dark ground the depth is already there. */
+:root[data-theme="light"] :where(.frail, .cdrw, .ted, .adrw, .acct, .rsn__card, .pip.pdp, .share__head) {
+  border-color: var(--line);
+}
+:root[data-theme="light"] :where(.ted, .adrw, .acct) {
+  box-shadow: -24px 0 60px -30px rgba(62, 46, 28, .36);
+  border-left: 1px solid var(--line);
+}
+:root[data-theme="light"] :where(.ttm__board, .ccrud__row, .tcard, .ovt__row, .utab__row, .ureq__row, .ccard) {
+  box-shadow: var(--shadow-xs);
+}
+/* Headers draw a quiet line under themselves so the page has a top edge. */
+:root[data-theme="light"] .mhead:not(.mhead--plain) { border-bottom: 1px solid var(--line-soft); }
+
+/* ----------------------------------------------------------------- screens */
+
+/* Opacity only: a transform on a screen root would re-anchor its fixed
+   drawers and sheets while it ran. */
+.app__main > * { animation: fadeIn .32s var(--ease-out) both; }
+
+/* ------------------------------------------------------ bold edges (light) */
+
+/*
+  The owner asked for dark, bold outlines on everything in light mode. The
+  colour comes from the tokens (Soft Charcoal); these give the main containers
+  and controls a heavier stroke so the layout reads as a clear grid. Only the
+  width is set: a dashed edge (an empty board, "Create moodboard") stays dashed.
+*/
+:root[data-theme="light"] :where(
+  .ttm__board, .ttm__new, .scard, .ccard, .tcard, .ccrud__row, .ovt__row,
+  .ureq__row, .utab__row, .cdrw, .frail, .pip.pdp, .rsn__card, .ted, .adrw, .acct,
+  .deck__card, .ovr, .ovtile, .mcard, .book__cover, .sitem, .qr__wa, .qr__code,
+  .ascr__seg, .act__select, .ureq
+) {
+  border-width: 1.5px;
+}
+:root[data-theme="light"] :where(
+  .pillbtn, .mhead__back, .tnav__round, .tnavbtn, .tnav__search, .ip__filterbtn,
+  .sortsel, .share__close, .share__back, .sitem__remove, .ttm__share, .ap__exit,
+  .ap__theme, .ted__ghost, .adrw__ghost, .act__more, .shelf__tab, .fword, .chip,
+  .hero__ghost, .cdrw__pill, .ascr__search, .qr__btn, .scard__go, .deck__pill, .deck__go,
+  .fblock__box, .fchip, .sfield input, .ted__field input, .ted__field select,
+  .ted__field textarea, .adrw__field input, .adrw__field select, .acct__field input,
+  .rsn__card textarea, .rsn__quick button, .ureq__acts button
+) {
+  border-width: 1.5px;
+}
+/* The deck's paper cards take the charcoal edge too. */
+:root[data-theme="light"] .deck__card { border-color: var(--line-strong); }
+:root[data-theme="light"] .deck__slot.is-on .deck__card { border-color: var(--line-strong); }

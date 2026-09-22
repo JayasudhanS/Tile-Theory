@@ -1,0 +1,15 @@
+.count {
+  font-size: var(--t-meta);
+  color: var(--ink-soft);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.count__num {
+  font-size: var(--t-heading);
+  font-weight: 600;
+  color: var(--ink);
+}
+.count__of { font-size: var(--t-meta); color: var(--ink-soft); }
+.count--zero .count__num { color: var(--accent); }
+.count__zero { color: var(--accent); font-weight: 500; }

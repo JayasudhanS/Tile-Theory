@@ -1,0 +1,223 @@
+.ico { width: 20px; height: 20px; display: block; flex: 0 0 auto; }
+.ico--sm { width: 16px; height: 16px; }
+
+/* ---------- search ---------- */
+.searchfield {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: var(--touch-lg);
+  width: 100%;
+  max-width: 520px;
+  padding: 0 8px 0 18px;
+  border-radius: var(--r-pill);
+  background: var(--ground-raised);
+  border: 1px solid var(--line);
+  color: var(--ink-faint);
+  transition: border-color var(--dur-fast) var(--ease);
+}
+.searchfield--wide { max-width: 640px; }
+.searchfield:focus-within { border-color: var(--line-strong); }
+.searchfield input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: none;
+  font-family: inherit;
+  font-size: var(--t-meta);
+  color: var(--ink);
+}
+.searchfield input::placeholder { color: var(--ink-faint); }
+.searchfield__clear {
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  background: var(--ground-sunken);
+  color: var(--ink-soft);
+  font-size: 11px;
+  flex: 0 0 auto;
+}
+.searchfield__icon {
+  width: 38px; height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--ink-soft);
+  flex: 0 0 auto;
+}
+.searchfield__icon:active { background: var(--ground-sunken); }
+
+/* ---------- card corner controls ---------- */
+/* 44px, because this is the single most repeated control in HYBRID — 138 of
+   them on the material shelf alone — and the app is used with a fingertip. */
+.heart {
+  width: 44px; height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(12, 18, 15, .72);
+  backdrop-filter: blur(8px);
+  color: var(--ink);
+  box-shadow: var(--shadow-xs);
+  transition: transform var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.heart svg { width: 20px; height: 20px; }
+.heart:active { transform: scale(.88); }
+.heart.is-on { color: var(--accent); background: rgba(12,18,15,.85); border-color: var(--accent); }
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 11px;
+  border-radius: var(--r-pill);
+  font-size: var(--t-nano);
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+.badge--neutral { background: rgba(12,18,15,.8); color: var(--accent); border: 1px solid var(--line-strong); backdrop-filter: blur(8px); }
+.badge--accent { background: var(--accent); color: var(--accent-ink); }
+.badge--dark { background: rgba(20,18,15,.72); color: #fff; backdrop-filter: blur(8px); }
+
+.morebtn {
+  width: 30px; height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--ink-faint);
+}
+.morebtn svg { width: 18px; height: 18px; }
+.morebtn:active { background: var(--ground-sunken); color: var(--ink); }
+
+/* ---------- toolbar ---------- */
+.sortsel {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--touch);
+  padding: 0 38px 0 16px;
+  border-radius: var(--r-sm);
+  background: var(--ground-raised);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  white-space: nowrap;
+}
+.sortsel__label { font-size: var(--t-micro); color: var(--ink-soft); }
+.sortsel select {
+  appearance: none;
+  border: none;
+  background: none;
+  outline: none;
+  font-family: inherit;
+  font-size: var(--t-micro);
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+}
+.sortsel .ico { position: absolute; right: 12px; color: var(--ink-soft); pointer-events: none; }
+
+.vtoggle {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  border-radius: var(--r-sm);
+  background: var(--ground-sunken);
+}
+.vtoggle button {
+  width: 40px; height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  color: var(--ink-soft);
+}
+.vtoggle button svg { width: 19px; height: 19px; }
+.vtoggle button.is-on { background: var(--ground-raised); color: var(--ink); box-shadow: var(--shadow-xs); }
+
+/* ---------- bottom statistics strip ---------- */
+.statbar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  margin: 0 var(--edge) 16px;
+  border-radius: var(--r-lg);
+  background: var(--ground-raised);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-xs);
+  overflow: hidden;
+}
+.statbar__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 26px;
+  border-right: 1px solid var(--line);
+  flex: 0 0 auto;
+}
+.statbar__icon {
+  width: 40px; height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-sm);
+  background: var(--ground-tint);
+  color: var(--ink-soft);
+  flex: 0 0 auto;
+}
+.statbar__text { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
+.statbar__text em {
+  font-style: normal;
+  font-size: var(--t-micro);
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+.statbar__text strong {
+  font-size: var(--t-heading);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.statbar__tip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 24px;
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: var(--t-micro);
+  color: var(--ink-soft);
+  line-height: 1.45;
+}
+.statbar__bulb {
+  width: 34px; height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--accent-wash);
+  color: var(--accent);
+  flex: 0 0 auto;
+}
+
+/* ---------- side-panel section ---------- */
+.psec { padding: 18px 0; border-bottom: 1px solid var(--line-divider); }
+.psec:last-child { border-bottom: none; }
+.psec__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.psec__title {
+  font-size: var(--t-nano);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caps);
+  color: var(--ink-soft);
+}
+
+/* A 38px view toggle is a mouse control; this app is driven by a fingertip. */
+.vtoggle button { min-width: 44px; min-height: 44px; }
+
+/* The mic and scan buttons inside the search pill. */
+.searchfield__icon { min-width: 44px; min-height: 44px; }

@@ -1,0 +1,175 @@
+/*
+  A COLUMN now, not a row.
+
+  The docked rail was the first child of a horizontal shell and cost 172px of
+  every screen permanently. The navigation moved to the top, so the shell
+  stacks and the whole horizontal canvas belongs to the content.
+*/
+.app {
+  height: 100vh;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: var(--ground);
+  transition: background var(--dur) var(--ease);
+}
+
+.app__main {
+  flex: 1 1 auto;
+  min-width: 0;
+  /* min-height:0 is what stops a tall child forcing the column past the
+     viewport. Without it a flex item refuses to shrink below its content. */
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Every screen fills the main column and owns its own scroll regions. */
+.app__main > * { flex: 1 1 auto; min-height: 0; }
+
+/*
+  PRESENT MODE (spec §20).
+  The rail and every header remove themselves; the shell drops to the dark stage
+  so the cast display shows content against a neutral field rather than a bright
+  interface.
+*/
+.app--present { background: var(--stage); }
+.app--present .pcard {
+  background: var(--stage-raised);
+  border-color: transparent;
+}
+.app--present .pcard__name { color: var(--stage-ink); }
+.app--present .pcard__sub,
+.app--present .pcard__code { color: var(--stage-ink-soft); }
+.app--present .cdet__story,
+.app--present .cdet__prodhead { border-color: rgba(243,240,234,.12); }
+
+/* ============================================================
+   Dark-theme refinements — the gold-and-green identity
+   ============================================================ */
+
+/*
+  The wordmark and the big module titles carry the serif. It is the single
+  strongest signal that this is a catalogue rather than a dashboard, so it is
+  reserved for identity and display only — never for anything functional.
+*/
+.home__brand,
+.acct__brand,
+.mhead__title,
+.mcard__name,
+.rail__title,
+.adm__locked h2,
+.nt__head h2,
+.acct__title {
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+.home__brand {
+  /* Gold, with a soft bloom so it reads as lit metal on the cast screen. */
+  background: var(--grad-gold);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: 0 0 26px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+/*
+  The hairline under the module title used to be drawn HERE, in gold, and again
+  in ModuleHeader.css in the studio hue. This copy loaded last and won, so every
+  module wore gold and the studio colour never showed. One rule now, in
+  ModuleHeader.css, where the rest of the header lives.
+*/
+
+/* Cards get a hairline that warms to gold on hover, and lift on touch. */
+.mcard,
+.ccard,
+.doc__cover,
+.vid__thumb,
+.adm__row {
+  border: 1px solid var(--line);
+  transition: border-color var(--dur) var(--ease-out),
+              transform var(--dur) var(--ease-out),
+              box-shadow var(--dur) var(--ease-out);
+}
+.mcard:hover,
+.ccard:hover,
+.adm__row:hover { border-color: var(--line-strong); }
+
+.mcard:hover { transform: translateY(-3px); box-shadow: var(--shadow-raised); }
+
+/* Photography drifts almost imperceptibly, so a still card is never quite dead. */
+.mcard__art { animation: kenBurns 22s var(--ease) alternate infinite; }
+@media (prefers-reduced-motion: reduce) { .mcard__art { animation: none; } }
+
+/* The card veil has to be deeper on a dark ground or the type loses its footing. */
+.mcard__veil {
+  background: var(--grad-veil);
+}
+
+/* Selected states across the app read as a gold ring rather than a fill. */
+.pcard--active,
+.mcardx.is-on,
+.doc.is-on {
+  border-color: var(--accent) !important;
+  box-shadow: var(--shadow-gold);
+}
+
+/* Present Mode: the stage goes almost pure black so only content is lit. */
+.app--present { background: var(--stage); }
+.app--present .mcard__veil { background: linear-gradient(to top, rgba(0,0,0,.9), transparent 60%); }
+
+/* ---------- shared buttons ----------
+   Used across screens (AI Search, Collection detail, the Portfolio's empty
+   state). They lived in the old Moodboard stylesheet, and moved here when that
+   screen was replaced by TT Moodboards. */
+.btn {
+  min-height: var(--touch);
+  padding: 0 24px;
+  border-radius: var(--r-pill);
+  font-size: var(--t-meta);
+  font-weight: 600;
+  transition: transform var(--dur-fast) var(--ease), opacity var(--dur-fast) var(--ease);
+}
+.btn:active:not(:disabled) { transform: scale(.97); }
+.btn:disabled { opacity: .35; cursor: default; }
+.btn--primary { background: var(--accent); color: var(--accent-ink); }
+.btn--ghost { background: var(--ground-raised); border: 1px solid var(--line-strong); color: var(--ink); }
+.btn--tiny {
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: var(--t-micro);
+  background: var(--ground-raised);
+  border: 1px solid var(--line);
+  color: var(--ink-soft);
+  flex: 1 1 auto;
+}
+.btn--danger { color: var(--accent); border-color: var(--accent); }
+
+/*
+  STOCK — the availability an admin set, as a small labelled pill. Always the
+  word as well as the colour, so it reads without telling red from green.
+*/
+.stock {
+  --tone: var(--ink-soft);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--tone) 14%, transparent);
+  color: var(--tone);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.stock::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: none; }
+.stock em { font-style: normal; font-weight: 500; color: var(--ink-soft); }
+.stock--in-stock { --tone: var(--positive); }
+.stock--low-stock { --tone: var(--caution); }
+.stock--out-of-stock { --tone: var(--negative); }
+.stock--made-to-order { --tone: var(--accent); }

@@ -1,0 +1,23 @@
+node_modules/
+dist/
+.data/
+*.tsbuildinfo
+.DS_Store
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# secrets — never commit
+.env
+.env.*
+!.env.example
+
+# local-only working folders
+.archive/
+.playwright-mcp/
+.claude/settings.local.json
+.vite/
+
+# original design sources (64 MB); the app ships processed copies in frontend/src/assets
+Images/

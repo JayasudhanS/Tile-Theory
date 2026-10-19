@@ -80,6 +80,16 @@ interface RoomBrief {
     is sent as the reference, and the room is made to match it.
   */
   seenFrom?: { room: string; u: number }
+  /*
+    Rooms whose overview cards are sent as further references, in this order,
+    after any glimpse — so a room set in the showroom hall looks like the
+    room it leads into.
+  */
+  cards?: string[]
+  /** A second place in a space that already has its card on the overview. */
+  noCard?: boolean
+  /** How the overview card is framed, when the default misses the point. */
+  cardView?: CardView
 }
 
 /*
@@ -305,19 +315,21 @@ function easePoles(raw: Raw) {
   panorama — reprojected, not cropped, so its walls are straight the way a
   photograph's are.
 */
-async function previewOf(raw: Raw, out: string, yawFraction = 0.5, hfovDeg = 100): Promise<void> {
-  await sharp(perspective(raw, yawFraction, hfovDeg), { raw: { width: 1200, height: 800, channels: 3 } })
+interface CardView { u?: number; hfov?: number; pitch?: number }
+
+async function previewOf(raw: Raw, out: string, view: CardView = {}): Promise<void> {
+  await sharp(perspective(raw, view.u ?? 0.5, view.hfov ?? 100, view.pitch ?? -4), { raw: { width: 1200, height: 800, channels: 3 } })
     .webp({ quality: 80 }).toFile(out)
 }
 
-function perspective(raw: Raw, yawFraction: number, hfovDeg: number): Buffer {
+function perspective(raw: Raw, yawFraction: number, hfovDeg: number, pitchDeg = -4): Buffer {
   const { data, width: W, height: H, channels: C } = raw
   const w = 1200
   const h = 800
   const hfov = (hfovDeg * Math.PI) / 180
   const tx = Math.tan(hfov / 2)
   const ty = tx * (h / w)
-  const pitch = (-4 * Math.PI) / 180
+  const pitch = (pitchDeg * Math.PI) / 180
   const pixels = Buffer.alloc(w * h * 3)
   const centre = yawFraction * 2 * Math.PI
   for (let j = 0; j < h; j++) {
@@ -350,7 +362,7 @@ function perspective(raw: Raw, yawFraction: number, hfovDeg: number): Buffer {
   return pixels
 }
 
-async function finish(id: string, original: Buffer, card = true) {
+async function finish(id: string, original: Buffer, card = true, cardView?: CardView) {
   /* Sizes come in 16-pixel steps, so the largest is 3824x1904 — a hair over 2:1;
      a sphere needs exactly 2:1, and a fraction of a percent of height is
      the cheapest place to make that true. */
@@ -369,7 +381,7 @@ async function finish(id: string, original: Buffer, card = true) {
   await sharp(raw.data, { raw: { width: raw.width, height: raw.height, channels: raw.channels as 3 } })
     .webp({ quality: 82, effort: 5 }).toFile(pano)
   /* Only a room's first place has a card on the overview. */
-  if (card) await previewOf(raw, join(OUT_DIR, `${id}-card.webp`))
+  if (card) await previewOf(raw, join(OUT_DIR, `${id}-card.webp`), cardView)
 
   const ok = Math.abs(ratio - 2) < 0.001 && after < 2
   console.log(`  ${id.padEnd(9)} ${raw.width}x${raw.height}  ratio ${ratio.toFixed(3)}  ` +
@@ -381,7 +393,69 @@ async function finish(id: string, original: Buffer, card = true) {
 const args = process.argv.slice(2)
 const reprocess = args.includes('--reprocess')
 const wanted = args.filter((a) => !a.startsWith('--'))
-const ALL = [...ROOMS, ...VIEWPOINTS]
+/*
+  THE SHOWROOM ITSELF — the building the rooms are displayed in, after the
+  reference tour: an entrance gallery of slabs and sample boards, then a hall
+  ringed with furnished room sets. In Tile Theory's own palette — charcoal,
+  deep forest green, brushed gold — rather than the reference's black, so it
+  reads as this brand's showroom.
+
+  Made in order: the entrance first (it shows a glimpse of the hall through
+  its portal), then the hall from that glimpse plus the four rooms' cards, so
+  the hall matches what the entrance promised and each room set matches the
+  room its arrow walks into.
+*/
+const SHOWROOM: RoomBrief[] = [
+  {
+    id: 'showroom-entrance', name: 'Showroom · Entrance',
+    /* Wide and a little raised, so the card holds the sign, the slabs and the boards. */
+    cardView: { u: 0.5, hfov: 118, pitch: 5 },
+    prompt: [
+      'The entrance gallery of a premium tile and stone showroom called Tile Theory, about 10 m by 8 m, 3.6 m ceiling.',
+      'Floor: large-format 1200x2400 mm polished charcoal-grey concrete-look porcelain slabs with fine joints.',
+      'Ceiling: matt charcoal, with a continuous rectangular frame of crisp white linear LED light strips',
+      'following the room perimeter and two more running towards the far opening.',
+      'Walls: charcoal, with one deep forest-green feature wall.',
+      'Straight ahead (image centre): a wide, tall open portal with a brushed-gold frame leading into a bright',
+      'main showroom hall beyond, where furnished room-set displays are glimpsed. Above the portal, the words',
+      '"TILE THEORY" in large, elegant brushed-gold capital letters mounted on the forest-green wall, softly backlit.',
+      'On the left (left quarter of the image): large book-matched marble-look porcelain slabs, 1600x3200 mm,',
+      'standing on slim black display easels in a row — white Calacatta, warm travertine, black Marquina, grey stone —',
+      'each lit by a spotlight.',
+      'On the right (right quarter of the image): a long wall of framed tile sample boards in a neat grid, each board',
+      'showing a different tile — marble-look, wood-look, terrazzo, patterned encaustic, subway, mosaic — with small',
+      'plain labels, and a low display counter of tile chips in front.',
+      'Behind the camera (at the left and right edges of the image): frameless glass entrance doors with daylight.',
+      'A few sculptural plants in black planters. No people.',
+    ].join(' '),
+  },
+  {
+    id: 'showroom-hall', name: 'Showroom · Room sets', seenFrom: { room: 'showroom-entrance', u: 0.5 }, noCard: true,
+    cards: ['living', 'kitchen', 'bedroom', 'bathroom'],
+    prompt: [
+      'Reference image 1 shows THIS hall as glimpsed through the portal from the entrance gallery: match its',
+      'ceiling, floor and lighting. Reference images 2, 3, 4 and 5 show the four finished rooms the room-set',
+      'displays must reproduce, as faithfully as possible: 2 = the living room, 3 = the kitchen, 4 = the bedroom,',
+      '5 = the bathroom.',
+      'The main hall of a premium tile showroom, about 16 m by 14 m, 4 m ceiling.',
+      'Floor: large-format 1200x2400 mm polished warm-grey concrete-look porcelain slabs, with slim white LED light',
+      'lines inlaid in the floor running from the centre towards each room set.',
+      'Ceiling: light, exactly as glimpsed in reference image 1, with crisp linear LED light lines forming a large',
+      'rectangle over the centre and diagonal lines running from its corners towards the corners of the hall.',
+      'Around the hall, four open-fronted furnished room-set displays, each a complete little room about 4 m wide and',
+      '3 m deep, framed by a slim white portal frame, fully lit, seen into from the hall:',
+      'at the left quarter of the image (90 degrees left of centre) the KITCHEN set exactly like reference image 3;',
+      'slightly left of the image centre the LIVING ROOM set exactly like reference image 2;',
+      'slightly right of the image centre the BEDROOM set exactly like reference image 4;',
+      'at the right quarter of the image (90 degrees right of centre) the BATHROOM set exactly like reference image 5.',
+      'Slim forest-green dividing walls with brushed-gold edges between the sets.',
+      'Behind the camera (at the left and right edges of the image): the brushed-gold portal leading back to the',
+      'entrance gallery with its charcoal walls. No people.',
+    ].join(' '),
+  },
+]
+
+const ALL = [...ROOMS, ...VIEWPOINTS, ...SHOWROOM]
 const rooms = wanted.length ? ALL.filter((r) => wanted.includes(r.id)) : ALL
 
 mkdirSync(RAW_DIR, { recursive: true })
@@ -423,6 +497,13 @@ for (const room of rooms) {
             label: `room panorama ${room.from}`,
           }]
         : []
+      for (const card of room.cards ?? []) {
+        images.push({
+          data: await sharp(readFileSync(join(OUT_DIR, `${card}-card.webp`))).jpeg({ quality: 90 }).toBuffer(),
+          mime: 'image/jpeg' as const,
+          label: `room set ${card}`,
+        })
+      }
       const out = await generateImage({
         prompt: room.from ? `${MOVED} ${TILE_TRUTH} ${room.prompt}` : `${PROJECTION} ${TILE_TRUTH} ${room.prompt}`,
         images,
@@ -438,7 +519,7 @@ for (const room of rooms) {
       console.log(`  ${room.id}: no original kept — generate it first`)
       continue
     }
-    await finish(room.id, readFileSync(rawPath), !room.from)
+    await finish(room.id, readFileSync(rawPath), !room.from && !room.noCard, room.cardView)
   } catch (err) {
     failed++
     console.error(`  ${room.id}: FAILED — ${(err as Error).message}`)

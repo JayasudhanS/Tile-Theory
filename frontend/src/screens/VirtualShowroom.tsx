@@ -4,7 +4,7 @@ import { ModuleHeader } from '../components/ModuleHeader'
 import { useUiStore } from '../store/useUiStore'
 import type { ViewerApi, ViewerStatus } from '../components/ShowroomViewer'
 import {
-  SHOWROOM_ROOMS, showroomRoom, viewpoint, viewpointsIn, type ShowroomRoom,
+  ALL_SPACES, SHOWROOM_HALL, SHOWROOM_ROOMS, showroomRoom, viewpoint, viewpointsIn, type ShowroomRoom,
 } from '../data/showroom'
 import './VirtualShowroom.css'
 
@@ -42,14 +42,15 @@ function ShowroomOverview() {
   const navigate = useNavigate()
   const presentMode = useUiStore((s) => s.presentMode)
   const enter = (r: ShowroomRoom) => navigate(`${BASE}/${r.id}`)
-  const hero = SHOWROOM_ROOMS[0]!
+  /* The way in is the showroom's own front door; the rooms are inside it. */
+  const hero = SHOWROOM_HALL
 
   return (
     <div className="vsr">
       {!presentMode && (
         <ModuleHeader
           title="TT Virtual Showroom"
-          kicker={`${SHOWROOM_ROOMS.length} rooms · 360° · look around and walk through`}
+          kicker={`A showroom and ${SHOWROOM_ROOMS.length} rooms · 360° · look around and walk through`}
           onBack={() => navigate('/')}
           backLabel="Home"
         />
@@ -62,6 +63,7 @@ function ShowroomOverview() {
             <span className="vsr__kicker">TT Virtual Showroom</span>
             <h1>Step inside inspiring interiors.</h1>
             <p>Explore beautiful rooms and discover how tiles transform a space.</p>
+            <p className="vsr__heroline">Walk in through the Tile Theory showroom — past the slabs and sample boards to the room sets, and step into any of them.</p>
             <div className="vsr__heroacts">
               <button className="vsr__enter" onClick={() => enter(hero)}>
                 Enter Showroom <ArrowRight />
@@ -71,7 +73,7 @@ function ShowroomOverview() {
           </div>
         </section>
 
-        <h2 className="vsr__title">Choose a room</h2>
+        <h2 className="vsr__title">Or go straight to a room</h2>
         <div className="vsr__rooms">
           {SHOWROOM_ROOMS.map((r) => {
             const n = viewpointsIn(r.id).length
@@ -279,7 +281,7 @@ function ShowroomRoomView({ roomId }: { roomId: string }) {
 
           {/* Every room, from anywhere in the house. */}
           <nav className="vsr__roombar" aria-label="Rooms">
-            {SHOWROOM_ROOMS.map((r) => (
+            {ALL_SPACES.map((r) => (
               <button key={r.id} className={`vsr__roomtab ${r.id === room.id ? 'is-on' : ''}`}
                 onClick={() => go(r.entry)} aria-current={r.id === room.id ? 'page' : undefined}>
                 <img src={r.card} alt="" aria-hidden />

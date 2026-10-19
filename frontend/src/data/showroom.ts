@@ -9,9 +9,17 @@ import livingCard from '../assets/showroom/living-card.webp'
 import kitchenCard from '../assets/showroom/kitchen-card.webp'
 import bedroomCard from '../assets/showroom/bedroom-card.webp'
 import bathroomCard from '../assets/showroom/bathroom-card.webp'
+import showroomEntrancePano from '../assets/showroom/showroom-entrance.webp'
+import showroomHallPano from '../assets/showroom/showroom-hall.webp'
+import showroomCard from '../assets/showroom/showroom-entrance-card.webp'
 
 /*
-  TT VIRTUAL SHOWROOM — one home, four rooms, seven places to stand.
+  TT VIRTUAL SHOWROOM — a showroom, one home inside it, nine places to stand.
+
+  You come in through the Tile Theory showroom itself, after the reference
+  tour: an entrance gallery of slabs and sample boards, then a hall ringed by
+  four furnished room sets. Each set is drawn after one of the four rooms,
+  and its arrow walks you into that room.
 
   Every place to stand is a real 360° equirectangular panorama
   (backend/scripts/generate-showroom.ts made them with the app's own image
@@ -37,7 +45,7 @@ import bathroomCard from '../assets/showroom/bathroom-card.webp'
   into the new room — away from the door you came in by.
 */
 
-export type ShowroomRoomId = 'living' | 'kitchen' | 'bedroom' | 'bathroom'
+export type ShowroomRoomId = 'showroom' | 'living' | 'kitchen' | 'bedroom' | 'bathroom'
 
 export interface Hotspot {
   /** The viewpoint it leads to. */
@@ -86,7 +94,33 @@ export const SHOWROOM_ROOMS: ShowroomRoom[] = [
   },
 ]
 
+/* The building the rooms are shown in — the front door, not one of the rooms. */
+export const SHOWROOM_HALL: ShowroomRoom = {
+  id: 'showroom', name: 'Showroom', card: showroomCard, entry: 'showroom-entrance',
+  line: 'Slabs, sample boards and four furnished room sets, under one roof.',
+}
+
+/* Everywhere you can be, in the order the room bar shows it. */
+export const ALL_SPACES: ShowroomRoom[] = [SHOWROOM_HALL, ...SHOWROOM_ROOMS]
+
 export const VIEWPOINTS: Viewpoint[] = [
+  {
+    id: 'showroom-entrance', room: 'showroom', name: 'Entrance', src: showroomEntrancePano, facing: 0.5,
+    hotspots: [
+      { to: 'showroom-hall', u: 0.497, v: 0.6 },
+    ],
+  },
+  {
+    /* The sets stand round the hall in the same order as their rooms' cards. */
+    id: 'showroom-hall', room: 'showroom', name: 'Room sets', src: showroomHallPano, facing: 0.5,
+    hotspots: [
+      { to: 'kitchen', u: 0.158, v: 0.6 },
+      { to: 'living', u: 0.385, v: 0.6 },
+      { to: 'bedroom', u: 0.611, v: 0.6 },
+      { to: 'bathroom', u: 0.848, v: 0.6 },
+      { to: 'showroom-entrance', u: 0, v: 0.63 },
+    ],
+  },
   {
     id: 'living', room: 'living', name: 'Centre', src: livingPano, facing: 0.5,
     hotspots: [
@@ -142,7 +176,7 @@ export const VIEWPOINTS: Viewpoint[] = [
 
 const byId = new Map(VIEWPOINTS.map((v) => [v.id, v]))
 export const viewpoint = (id: string | null | undefined) => (id ? byId.get(id) : undefined)
-export const showroomRoom = (id: string | null | undefined) => SHOWROOM_ROOMS.find((r) => r.id === id)
+export const showroomRoom = (id: string | null | undefined) => ALL_SPACES.find((r) => r.id === id)
 export const viewpointsIn = (room: ShowroomRoomId) => VIEWPOINTS.filter((v) => v.room === room)
 
 /** What an arrow says: the room's name through a doorway, the spot within a room. */

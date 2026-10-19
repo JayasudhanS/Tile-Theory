@@ -1,0 +1,86 @@
+/*
+  The room fills whatever it is given. The arrows are the only things drawn
+  on it, and they are drawn the way Street View draws them: a white ring on
+  the floor with a chevron, a shadow so it reads on a pale tile, and the
+  destination under it on a pill.
+*/
+
+.svw {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;          /* every drag and pinch here is ours */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: grab;
+  background: #0b0d0c;
+}
+.svw:active { cursor: grabbing; }
+.svw canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+
+.svw__hot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity .22s ease;
+  will-change: transform;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Lying on the floor: the ring is tilted back, the label stays upright. */
+.svw__ring {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, .95);
+  background: rgba(10, 12, 11, .26);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .35), inset 0 0 0 1px rgba(0, 0, 0, .12);
+  transform: perspective(240px) rotateX(52deg);
+  transition: background .18s ease, border-color .18s ease, transform .18s ease;
+}
+.svw__ring svg { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .45)); }
+/* A doorway into another room is the gold of the app's accent. */
+.svw__hot.is-door .svw__ring { border-color: var(--accent-soft, #E7C95A); }
+
+.svw__label {
+  max-width: 180px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(10, 12, 11, .62);
+  backdrop-filter: blur(6px);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: .02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .4);
+}
+
+.svw__hot:hover .svw__ring,
+.svw__hot:focus-visible .svw__ring {
+  background: rgba(10, 12, 11, .45);
+  transform: perspective(240px) rotateX(46deg) scale(1.08);
+}
+.svw__hot:focus-visible { outline: none; }
+.svw__hot:focus-visible .svw__label { box-shadow: 0 0 0 2px var(--accent, #D8A72B); }
+
+@media (max-width: 700px) {
+  .svw__ring { width: 54px; height: 54px; }
+  .svw__label { font-size: 11.5px; }
+}

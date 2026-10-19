@@ -352,12 +352,12 @@ export function TTMockup() {
                   </div>
                 )}
 
-                {/* Its room in TT Virtual Showroom — only a mockup with a
+                {/* Its room in the Mockup Hall — only a mockup with a
                     picture has one. */}
                 {room.renderKey && (
                   <div className="mkdet__tilesect">
                     <button className="rm__link" onClick={() => navigate(`/meta?m=${room.id}`)}>
-                      Walk to it in TT Virtual Showroom →
+                      Walk to it in the Mockup Hall →
                     </button>
                   </div>
                 )}

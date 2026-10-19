@@ -1,0 +1,550 @@
+import { useEffect, useRef, useState } from 'react'
+import * as THREE from 'three'
+import { arrivalFacing, hotspotLabel, viewpoint, type Viewpoint } from '../data/showroom'
+import './ShowroomViewer.css'
+
+/*
+  THE ROOM, as Street View shows one.
+
+  A 360° equirectangular photograph on the inside of a sphere, a camera at its
+  centre, and arrows on the floor that take you to the next place to stand.
+  The camera never leaves the centre — this is looking around and stepping
+  between photographs, not free movement through a 3D model, and nothing
+  here pretends otherwise.
+
+  VIEWING ONLY. There is nothing in the room to pick: no surface is a
+  target, a tap is either a drag (look) or an arrow (move). That is a
+  deliberate absence, not a missing feature.
+
+  ── THE STEP ───────────────────────────────────────────────────────────────
+
+  Street View's move is a lunge and a dissolve: the view turns to the arrow
+  and narrows, as if leaning in; the next photograph fades up over it already
+  turned to face the way you are walking; the view widens again. Here the
+  incoming sphere is rotated so that its arrival direction lands exactly where
+  the camera is looking, so the dissolve never shows a jump — then the
+  rotation is folded into the camera once the old sphere is gone.
+
+  ── WHAT IT COSTS ──────────────────────────────────────────────────────────
+
+  · RENDER ON DEMAND. No loop while nobody is touching it.
+  · One panorama is ~29 MB of texture. The current place and the ones an arrow
+    away are kept; anything further is released. The neighbours' FILES are
+    fetched ahead (into the HTTP cache, at low priority), not decoded.
+  · A device whose largest texture is smaller than the panorama gets a
+    downscaled copy rather than a black sphere.
+  · Everything disposed on unmount, including the WebGL context.
+*/
+
+const FOV = 75
+const FOV_MIN = 35
+const FOV_MAX = 100
+const LUNGE_FOV = 56
+const LAT_LIMIT = (Math.PI / 2) * 0.92
+const TURN_MS = 420
+const FADE_MS = 560
+const TAP_SLOP = 6
+
+export interface ViewerApi {
+  zoom(by: number): void
+  /** Try the last place asked for again, after a failed load. */
+  retry(): void
+}
+
+export interface ViewerStatus {
+  /** Fetching a panorama: 0–1, or null when nothing is being fetched. */
+  progress: number | null
+  error: { kind: 'webgl' | 'lost' | 'asset'; message: string } | null
+}
+
+const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2)
+/** The short way round between two positions on the circle (0–1). */
+const wrapDelta = (from: number, to: number) => ((to - from + 1.5) % 1) - 0.5
+
+/** A direction from panorama coordinates — the inverse of how the sphere is textured. */
+function direction(u: number, lat: number, out = new THREE.Vector3()) {
+  const phi = u * Math.PI * 2
+  return out.set(Math.cos(phi) * Math.cos(lat), Math.sin(lat), Math.sin(phi) * Math.cos(lat))
+}
+
+export function ShowroomViewer({ viewId, onGo, onReady, onStatus, onArrive }: {
+  viewId: string
+  /** An arrow was tapped. The page decides — the address is the source of truth. */
+  onGo: (to: string) => void
+  onReady?: (api: ViewerApi) => void
+  onStatus?: (status: ViewerStatus) => void
+  /** The dissolve finished and this place is now on screen. */
+  onArrive?: (id: string) => void
+}) {
+  const host = useRef<HTMLDivElement>(null)
+  const [shown, setShown] = useState<string | null>(null)
+  const hotRefs = useRef(new Map<number, HTMLButtonElement>())
+  /* True once a press has travelled far enough to be a look, not a tap — so
+     a drag that happens to start on an arrow turns the view instead of
+     walking through it. */
+  const dragged = useRef(false)
+  const engine = useRef<{
+    goTo: (id: string) => void
+    redraw: () => void
+  } | null>(null)
+  const cb = useRef({ onGo, onReady, onStatus, onArrive })
+  cb.current = { onGo, onReady, onStatus, onArrive }
+
+  /* ------------------------------------------------------------- engine */
+
+  useEffect(() => {
+    const el = host.current
+    if (!el) return
+    const status: ViewerStatus = { progress: null, error: null }
+    const report = (patch: Partial<ViewerStatus>) => {
+      Object.assign(status, patch)
+      cb.current.onStatus?.({ ...status })
+    }
+
+    let renderer: THREE.WebGLRenderer
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' })
+    } catch {
+      report({ error: { kind: 'webgl', message: 'This browser could not start 3D graphics, so the 360° rooms cannot be shown here.' } })
+      return
+    }
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+    renderer.setSize(el.clientWidth, el.clientHeight, false)
+    el.appendChild(renderer.domElement)
+    const maxTex = renderer.capabilities.maxTextureSize
+
+    const scene = new THREE.Scene()
+    const camera = new THREE.PerspectiveCamera(FOV, el.clientWidth / Math.max(1, el.clientHeight), 0.1, 1100)
+
+    const geometry = new THREE.SphereGeometry(500, 96, 64)
+    geometry.scale(-1, 1, 1)
+    /* Two spheres: the place you are in, and the one dissolving in over it. */
+    const make = (order: number) => {
+      const mat = new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, opacity: 1 })
+      const mesh = new THREE.Mesh(geometry, mat)
+      mesh.renderOrder = order
+      mesh.visible = false
+      scene.add(mesh)
+      return { mesh, mat }
+    }
+    const current = make(0)
+    const incoming = make(1)
+
+    const view = { u: 0.5, lat: -0.04, fov: FOV }
+    let disposed = false
+    let frame = 0
+    let anim: ((now: number) => boolean) | null = null
+    let here: Viewpoint | undefined
+    let velocity = { u: 0, lat: 0 }
+    let token = 0
+    let wanted: string | null = null
+
+    /* ---- textures: decoded on demand, kept only near where you are ---- */
+
+    const textures = new Map<string, Promise<THREE.Texture>>()
+    const loadTexture = (src: string, onProgress?: (p: number) => void) => {
+      let job = textures.get(src)
+      if (job) return job
+      job = (async () => {
+        const res = await fetch(src)
+        if (!res.ok) throw new Error(`The panorama could not be fetched (${res.status}).`)
+        /* Progress, where the server says how big the file is. */
+        const total = Number(res.headers.get('content-length')) || 0
+        let blob: Blob
+        if (res.body && total && onProgress) {
+          const reader = res.body.getReader()
+          const parts: Uint8Array[] = []
+          let got = 0
+          for (;;) {
+            const { done, value } = await reader.read()
+            if (done) break
+            parts.push(value)
+            got += value.length
+            onProgress(Math.min(1, got / total))
+          }
+          blob = new Blob(parts as BlobPart[])
+        } else {
+          blob = await res.blob()
+        }
+        const url = URL.createObjectURL(blob)
+        try {
+          const img = new Image()
+          img.decoding = 'async'
+          img.src = url
+          await img.decode().catch(() => { throw new Error('The panorama file could not be decoded.') })
+          /* A panorama is 2:1 or it is not a panorama — wrapping anything
+             else round a sphere bends the room. */
+          if (Math.abs(img.naturalWidth / img.naturalHeight - 2) > 0.02) {
+            throw new Error('That file is not a 360° equirectangular panorama.')
+          }
+          let source: HTMLImageElement | HTMLCanvasElement = img
+          if (img.naturalWidth > maxTex) {
+            const c = document.createElement('canvas')
+            c.width = maxTex
+            c.height = maxTex / 2
+            c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height)
+            source = c
+          }
+          const tex = new THREE.Texture(source)
+          tex.colorSpace = THREE.SRGBColorSpace
+          /* Magnified everywhere at these sizes, so mipmaps would only cost memory. */
+          tex.generateMipmaps = false
+          tex.minFilter = THREE.LinearFilter
+          tex.magFilter = THREE.LinearFilter
+          tex.needsUpdate = true
+          /* Upload now, so the dissolve does not stall on its first frame. */
+          renderer.initTexture(tex)
+          return tex
+        } finally {
+          URL.revokeObjectURL(url)
+        }
+      })()
+      job.catch(() => textures.delete(src))
+      textures.set(src, job)
+      return job
+    }
+
+    /* Keep here and its neighbours; let the rest go. Warm the neighbours' files. */
+    const settle = (at: Viewpoint) => {
+      const keep = new Set([at.src, ...at.hotspots.map((h) => viewpoint(h.to)?.src).filter(Boolean) as string[]])
+      for (const [src, job] of textures) {
+        if (keep.has(src)) continue
+        textures.delete(src)
+        void job.then((t) => t.dispose(), () => {})
+      }
+      for (const h of at.hotspots) {
+        const next = viewpoint(h.to)
+        if (next && !textures.has(next.src)) {
+          void fetch(next.src, { priority: 'low' } as RequestInit).catch(() => {})
+        }
+      }
+    }
+
+    /* ---- drawing ---- */
+
+    const tmp = new THREE.Vector3()
+    const draw = (now: number) => {
+      frame = 0
+      if (disposed) return
+      let more = false
+      if (anim) {
+        if (anim(now)) more = true
+        else anim = null
+      }
+      /* A flick keeps turning a little after the finger lifts. */
+      if (!anim && (Math.abs(velocity.u) > 0.00002 || Math.abs(velocity.lat) > 0.00002)) {
+        view.u = (view.u + velocity.u + 1) % 1
+        view.lat = Math.max(-LAT_LIMIT, Math.min(LAT_LIMIT, view.lat + velocity.lat))
+        velocity.u *= 0.9
+        velocity.lat *= 0.9
+        more = true
+      }
+      camera.fov = view.fov
+      camera.updateProjectionMatrix()
+      camera.lookAt(direction(view.u, view.lat, tmp))
+      renderer.render(scene, camera)
+      placeHotspots()
+      if (more) invalidate()
+    }
+    function invalidate() { if (!frame && !disposed) frame = requestAnimationFrame(draw) }
+
+    /* The arrows are DOM, pinned to the photograph by projecting their
+       direction each frame — crisp at any size, and real buttons. */
+    const w = new THREE.Vector3()
+    const placeHotspots = () => {
+      if (!here) return
+      const W = el.clientWidth
+      const H = el.clientHeight
+      here.hotspots.forEach((h, i) => {
+        const node = hotRefs.current.get(i)
+        if (!node) return
+        const lat = (0.5 - h.v) * Math.PI
+        direction(h.u, lat, w).applyMatrix4(current.mesh.matrixWorld)
+        /* Behind the camera, or hidden while a step is under way. */
+        const facing = w.clone().normalize().dot(camera.getWorldDirection(tmp)) > 0.05
+        w.project(camera)
+        const visible = facing && !anim && Math.abs(w.x) < 1.15 && Math.abs(w.y) < 1.15
+        node.style.opacity = visible ? '1' : '0'
+        node.style.pointerEvents = visible ? 'auto' : 'none'
+        const x = ((w.x + 1) / 2) * W
+        const y = ((1 - w.y) / 2) * H
+        /* Nearer the bottom of the photograph is nearer your feet: larger. */
+        const scale = Math.max(0.7, Math.min(1.25, 0.8 + (h.v - 0.58) * 4)) * (FOV / view.fov) ** 0.5
+        node.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${scale.toFixed(3)})`
+      })
+    }
+
+    /* ---- moving ---- */
+
+    const animate = (ms: number, step: (k: number) => void) => new Promise<void>((resolve) => {
+      const t0 = performance.now()
+      anim = (now) => {
+        const k = Math.min(1, (now - t0) / ms)
+        step(ease(k))
+        if (k >= 1) { resolve(); return false }
+        return true
+      }
+      invalidate()
+    })
+
+    const goTo = async (id: string) => {
+      const target = viewpoint(id)
+      if (!target) {
+        report({ error: { kind: 'asset', message: 'That place is not in the showroom.' } })
+        return
+      }
+      wanted = id
+      if (here?.id === id && !status.error) return
+      const mine = ++token
+      const from = here
+      velocity = { u: 0, lat: 0 }
+      report({ error: null })
+
+      /* Only say "loading" if it is going to take long enough to notice. */
+      let shownProgress = false
+      const timer = window.setTimeout(() => { shownProgress = true; report({ progress: 0 }) }, 160)
+      const textureJob = loadTexture(target.src, (p) => { if (shownProgress) report({ progress: p }) })
+
+      /* The lunge: turn to the arrow you tapped and lean in, while loading. */
+      const arrow = from?.hotspots.find((h) => h.to === id)
+      if (from && arrow) {
+        const u0 = view.u
+        const du = wrapDelta(u0, arrow.u)
+        const lat0 = view.lat
+        const fov0 = view.fov
+        const lunge = animate(TURN_MS, (k) => {
+          view.u = (u0 + du * k + 1) % 1
+          view.lat = lat0 + (-0.08 - lat0) * k
+          view.fov = fov0 + (LUNGE_FOV - fov0) * k
+        })
+        await lunge
+      }
+
+      let tex: THREE.Texture
+      try {
+        tex = await textureJob
+      } catch (err) {
+        window.clearTimeout(timer)
+        if (mine !== token) return
+        report({ progress: null, error: { kind: 'asset', message: (err as Error).message } })
+        /* Ease back out of the lunge so the room you are in is usable. */
+        const fov0 = view.fov
+        await animate(260, (k) => { view.fov = fov0 + (FOV - fov0) * k })
+        return
+      }
+      window.clearTimeout(timer)
+      if (mine !== token || disposed) return
+      report({ progress: null })
+
+      /* Turned so the arrival direction is exactly where the camera looks. */
+      const facing = arrivalFacing(from, target, view.u)
+      incoming.mat.map = tex
+      incoming.mat.needsUpdate = true
+      incoming.mat.opacity = 0
+      incoming.mesh.rotation.y = (facing - view.u) * Math.PI * 2
+      incoming.mesh.visible = true
+      setShown(null)
+
+      if (!current.mesh.visible) {
+        /* The first room: nothing to dissolve from. */
+        incoming.mat.opacity = 1
+      }
+      const fov0 = view.fov
+      const lat0 = view.lat
+      await animate(current.mesh.visible ? FADE_MS : 380, (k) => {
+        incoming.mat.opacity = k
+        view.fov = fov0 + (FOV - fov0) * k
+        view.lat = lat0 + (-0.04 - lat0) * k
+      })
+      if (mine !== token || disposed) return
+
+      /* Fold the rotation into the camera and make the new room the current one. */
+      current.mat.map = tex
+      current.mat.needsUpdate = true
+      current.mat.opacity = 1
+      current.mesh.visible = true
+      incoming.mesh.visible = false
+      incoming.mat.map = null
+      view.u = facing
+      here = target
+      setShown(target.id)
+      settle(target)
+      cb.current.onArrive?.(target.id)
+      invalidate()
+    }
+
+    engine.current = { goTo: (id) => void goTo(id), redraw: invalidate }
+    cb.current.onReady?.({
+      zoom: (by) => {
+        const f0 = view.fov
+        const f1 = Math.max(FOV_MIN, Math.min(FOV_MAX, f0 * by))
+        void animate(220, (k) => { view.fov = f0 + (f1 - f0) * k })
+      },
+      retry: () => { if (wanted) void goTo(wanted) },
+    })
+
+    /* ---- looking ---- */
+
+    const pointers = new Map<number, { x: number; y: number }>()
+    let pinchFrom: { dist: number; fov: number } | null = null
+    let travelled = 0
+    let last = { x: 0, y: 0, t: 0 }
+
+    const perPixel = () => (view.fov / FOV) * (1 / Math.max(500, el.clientWidth)) * 0.42
+
+    const onDown = (e: PointerEvent) => {
+      /* No capture when the press starts on an arrow: capture would steal its
+         click. The moves still reach us — they bubble from wherever the
+         pointer is inside the room. */
+      if (!(e.target as Element).closest('.svw__hot')) {
+        try { el.setPointerCapture(e.pointerId) } catch { /* turn without capture */ }
+      }
+      dragged.current = false
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
+      velocity = { u: 0, lat: 0 }
+      travelled = 0
+      last = { x: e.clientX, y: e.clientY, t: performance.now() }
+      if (pointers.size === 2) {
+        const [a, b] = [...pointers.values()] as [{ x: number; y: number }, { x: number; y: number }]
+        pinchFrom = { dist: Math.hypot(a.x - b.x, a.y - b.y), fov: view.fov }
+      }
+    }
+    const onMove = (e: PointerEvent) => {
+      if (!pointers.has(e.pointerId)) return
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
+      if (pointers.size === 2 && pinchFrom) {
+        const [a, b] = [...pointers.values()] as [{ x: number; y: number }, { x: number; y: number }]
+        const dist = Math.hypot(a.x - b.x, a.y - b.y)
+        view.fov = Math.max(FOV_MIN, Math.min(FOV_MAX, pinchFrom.fov * (pinchFrom.dist / Math.max(1, dist))))
+        invalidate()
+        return
+      }
+      if (anim) return
+      const dx = e.clientX - last.x
+      const dy = e.clientY - last.y
+      const now = performance.now()
+      travelled += Math.abs(dx) + Math.abs(dy)
+      if (travelled > TAP_SLOP) dragged.current = true
+      /* The photograph follows the finger: drag right, look left. */
+      const k = perPixel()
+      view.u = (view.u - dx * k + 1) % 1
+      view.lat = Math.max(-LAT_LIMIT, Math.min(LAT_LIMIT, view.lat + dy * k * Math.PI * 2 * 0.5))
+      const dt = Math.max(8, now - last.t)
+      velocity = { u: (-dx * k) * (16 / dt), lat: (dy * k * Math.PI) * (16 / dt) }
+      last = { x: e.clientX, y: e.clientY, t: now }
+      invalidate()
+    }
+    const onUp = (e: PointerEvent) => {
+      pointers.delete(e.pointerId)
+      try { el.releasePointerCapture(e.pointerId) } catch { /* already released */ }
+      if (pointers.size < 2) pinchFrom = null
+      /* A still tap is not a flick. */
+      if (travelled <= TAP_SLOP || performance.now() - last.t > 80) velocity = { u: 0, lat: 0 }
+      invalidate()
+    }
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault()
+      view.fov = Math.max(FOV_MIN, Math.min(FOV_MAX, view.fov * (1 + e.deltaY * 0.0012)))
+      invalidate()
+    }
+    const noGesture = (e: Event) => e.preventDefault()
+    const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof Element && e.target.closest('input, textarea, select')) return
+      const step = 0.02 * (view.fov / FOV)
+      if (e.key === 'ArrowLeft') view.u = (view.u - step + 1) % 1
+      else if (e.key === 'ArrowRight') view.u = (view.u + step) % 1
+      else if (e.key === 'ArrowUp') view.lat = Math.min(LAT_LIMIT, view.lat + step * 3)
+      else if (e.key === 'ArrowDown') view.lat = Math.max(-LAT_LIMIT, view.lat - step * 3)
+      else if (e.key === '+' || e.key === '=') view.fov = Math.max(FOV_MIN, view.fov * 0.9)
+      else if (e.key === '-' || e.key === '_') view.fov = Math.min(FOV_MAX, view.fov * 1.1)
+      else return
+      e.preventDefault()
+      invalidate()
+    }
+
+    el.addEventListener('pointerdown', onDown)
+    el.addEventListener('pointermove', onMove)
+    el.addEventListener('pointerup', onUp)
+    el.addEventListener('pointercancel', onUp)
+    el.addEventListener('wheel', onWheel, { passive: false })
+    el.addEventListener('gesturestart', noGesture)
+    window.addEventListener('keydown', onKey)
+
+    /* The GPU took its memory back (a backgrounded iPad tab, usually). */
+    const onLost = (e: Event) => {
+      e.preventDefault()
+      report({ error: { kind: 'lost', message: 'The display paused to free graphics memory.' } })
+    }
+    renderer.domElement.addEventListener('webglcontextlost', onLost)
+
+    const ro = new ResizeObserver(() => {
+      if (!el.clientWidth || !el.clientHeight) return
+      camera.aspect = el.clientWidth / el.clientHeight
+      camera.updateProjectionMatrix()
+      renderer.setSize(el.clientWidth, el.clientHeight, false)
+      invalidate()
+    })
+    ro.observe(el)
+
+    return () => {
+      disposed = true
+      engine.current = null
+      if (frame) cancelAnimationFrame(frame)
+      ro.disconnect()
+      el.removeEventListener('pointerdown', onDown)
+      el.removeEventListener('pointermove', onMove)
+      el.removeEventListener('pointerup', onUp)
+      el.removeEventListener('pointercancel', onUp)
+      el.removeEventListener('wheel', onWheel)
+      el.removeEventListener('gesturestart', noGesture)
+      window.removeEventListener('keydown', onKey)
+      renderer.domElement.removeEventListener('webglcontextlost', onLost)
+      for (const job of textures.values()) void job.then((t) => t.dispose(), () => {})
+      geometry.dispose()
+      current.mat.dispose()
+      incoming.mat.dispose()
+      renderer.dispose()
+      renderer.domElement.remove()
+    }
+  }, [])
+
+  /* The address changed: walk there. */
+  useEffect(() => { engine.current?.goTo(viewId) }, [viewId])
+
+  /* New arrows on screen need placing before the next frame shows them. */
+  useEffect(() => { engine.current?.redraw() }, [shown])
+
+  const at = viewpoint(shown)
+
+  return (
+    <div className="svw" ref={host} role="application"
+      aria-label="360 degree room. Drag to look around; use the arrows on the floor to move.">
+      {at?.hotspots.map((h, i) => {
+        const to = viewpoint(h.to)
+        if (!to) return null
+        const label = hotspotLabel(at, to)
+        return (
+          <button
+            key={`${at.id}-${h.to}`}
+            ref={(node) => { if (node) hotRefs.current.set(i, node); else hotRefs.current.delete(i) }}
+            className={`svw__hot ${to.room !== at.room ? 'is-door' : ''}`}
+            onClick={(e) => { if (e.detail === 0 || !dragged.current) cb.current.onGo(h.to) }}
+            aria-label={to.room !== at.room ? `Go through to the ${label}` : `Walk to ${label}`}
+          >
+            <span className="svw__ring" aria-hidden><ArrowGlyph /></span>
+            <span className="svw__label">{label}</span>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+function ArrowGlyph() {
+  return (
+    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor"
+      strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M5 15l7-7 7 7" />
+    </svg>
+  )
+}

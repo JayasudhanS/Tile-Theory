@@ -119,8 +119,8 @@ export function IMeta() {
     <div className={`meta ${focused ? 'is-focused' : ''}`}>
       {!presentMode && (
         <ModuleHeader
-          title="TT Virtual Showroom"
-          kicker={count === 0 ? 'Virtual showroom' : `${count} mockup${count === 1 ? '' : 's'} · walk in and look around`}
+          title="Mockup Hall"
+          kicker={count === 0 ? 'Every mockup, as a room' : `${count} mockup${count === 1 ? '' : 's'} · walk in and look around`}
           onBack={() => navigate('/')}
           backLabel="Home"
           actions={

@@ -117,17 +117,15 @@ export const MODULES: StudioModule[] = [
     tint: '#123331',
     name: 'TT Virtual Showroom',
     studio: 'Explore · Visualise · Design',
-    route: '/meta',
-    /* Every module is a board on the wall, so the depth of iMeta IS the
-       number of studios standing in it. It needs no photography at all. */
-    count: () => `${MODULES.filter((m) => m.available).length} studios inside`,
     /*
-      Built, and it needs no data of its own — the hall is geometry, and what
-      hangs on its walls is this registry. It cannot be empty.
+      Four finished rooms in 360°, walked like Street View (data/showroom.ts).
+      The panoramas ship with the app, so it is never empty and works offline.
 
-      360° PHOTOGRAPHY IS A DIFFERENT FEATURE and lives at /panorama. Merging
-      the two is what made iMeta look broken on a catalogue nobody had shot yet.
+      The older walk-through of TTMockup's own mockups is still at /meta, as
+      the Mockup Hall, reached from TTMockup and Rendered Mockups.
     */
+    route: '/virtual-showroom',
+    count: () => '4 rooms · 360°',
     available: true,
   },
 ]

@@ -55,8 +55,15 @@ export interface ReferenceImage {
 export interface GenerateRequest {
   prompt: string
   images: ReferenceImage[]
-  /** Landscape unless a room photo says otherwise. */
-  aspect: '16:9' | '3:2' | '4:3' | '1:1' | '3:4' | '2:3'
+  /** Landscape unless a room photo says otherwise. 2:1 is a 360° panorama. */
+  aspect: '2:1' | '16:9' | '3:2' | '4:3' | '1:1' | '3:4' | '2:3'
+  /*
+    Per-request overrides of IMAGE_AI_MEGAPIXELS and IMAGE_AI_QUALITY, for a
+    one-off job that needs more than a mockup does — a showroom panorama is
+    looked at from inside, so it needs every pixel the model can give it.
+  */
+  megapixels?: number
+  quality?: string
 }
 
 export interface Generated {
@@ -269,6 +276,7 @@ async function gemini(req: GenerateRequest, key: string, model: string, deadline
 */
 
 const OPENAI_STANDARD_SIZES: Record<GenerateRequest['aspect'], string> = {
+  '2:1': '1536x1024',
   '16:9': '1536x1024',
   '3:2': '1536x1024',
   '4:3': '1536x1024',
@@ -278,6 +286,7 @@ const OPENAI_STANDARD_SIZES: Record<GenerateRequest['aspect'], string> = {
 }
 
 const ASPECT_RATIO: Record<GenerateRequest['aspect'], number> = {
+  '2:1': 2,
   '16:9': 16 / 9, '3:2': 3 / 2, '4:3': 4 / 3, '1:1': 1, '3:4': 3 / 4, '2:3': 2 / 3,
 }
 
@@ -301,16 +310,16 @@ const MAX_PX = 8_294_400
 const MAX_EDGE = 3840
 const DEFAULT_MP = 2.36
 
-function pixelBudget(): number {
-  const asked = Number(process.env.IMAGE_AI_MEGAPIXELS)
+function pixelBudget(override?: number): number {
+  const asked = override ?? Number(process.env.IMAGE_AI_MEGAPIXELS)
   const mp = Number.isFinite(asked) && asked > 0 ? asked : DEFAULT_MP
   return Math.min(MAX_PX, Math.max(MIN_PX, mp * 1_000_000))
 }
 
-function openaiSize(model: string, aspect: GenerateRequest['aspect']): string {
+function openaiSize(model: string, aspect: GenerateRequest['aspect'], megapixels?: number): string {
   if (!takesAnySize(model)) return OPENAI_STANDARD_SIZES[aspect]
   const ratio = Math.min(3, Math.max(1 / 3, ASPECT_RATIO[aspect]))
-  const area = pixelBudget()
+  const area = pixelBudget(megapixels)
   /* Round DOWN to 16 so rounding can never push a size past a limit… */
   const down16 = (v: number) => Math.max(16, Math.floor(v / 16) * 16)
   let w = down16(Math.min(MAX_EDGE, Math.sqrt(area * ratio)))
@@ -338,11 +347,11 @@ const TUNING = ['input_fidelity', 'moderation', 'output_compression', 'output_fo
 async function openai(
   req: GenerateRequest, key: string, model: string, deadline: number, drop: readonly string[] = [],
 ): Promise<Generated> {
-  const size = openaiSize(model, req.aspect)
+  const size = openaiSize(model, req.aspect, req.megapixels)
   const gpt = isGptImage(model)
 
   const options: Record<string, string> = {
-    model, prompt: req.prompt, size, quality: openaiQuality(model), n: '1',
+    model, prompt: req.prompt, size, quality: req.quality ?? openaiQuality(model), n: '1',
   }
   if (gpt) {
     /* An empty room is not a moderation risk, and a false positive mid-demo is. */
@@ -379,7 +388,12 @@ async function openai(
     res = await call('https://api.openai.com/v1/images/generations', {
       method: 'POST',
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...options, n: 1 }),
+      /* The form above sends every field as text, which is what multipart is;
+         JSON is typed, and the API refuses a compression level sent as "100". */
+      body: JSON.stringify({
+        ...options, n: 1,
+        ...(options.output_compression ? { output_compression: Number(options.output_compression) } : {}),
+      }),
     }, 'OpenAI', deadline)
   }
   } catch (err) {

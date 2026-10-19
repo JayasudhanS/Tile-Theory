@@ -12,6 +12,7 @@ import { RenderedMockups } from './screens/RenderedMockups'
 import { TTMockup } from './screens/TTMockup'
 import { IMeta } from './screens/IMeta'
 import { Panorama } from './screens/Panorama'
+import { VirtualShowroom } from './screens/VirtualShowroom'
 import { MODULES } from './data/modules'
 import { ResetPassword } from './screens/ResetPassword'
 import { AdminPortal } from './screens/admin/AdminPortal'
@@ -160,6 +161,10 @@ function Shell({ presentMode }: { presentMode: boolean }) {
           {/* Old addresses, for bookmarks. */}
           <Route path="/deco/moodboard" element={<Navigate to="/deco/moodboards" replace />} />
           <Route path="/deco/materials" element={<Navigate to="/deco" replace />} />
+          {/* TT Virtual Showroom: the overview, and standing in a room. */}
+          <Route path="/virtual-showroom" element={<VirtualShowroom />} />
+          <Route path="/virtual-showroom/:room" element={<VirtualShowroom />} />
+          {/* The Mockup Hall: TTMockup's mockups as rooms off an atrium. */}
           <Route path="/meta" element={<IMeta />} />
           {/* 360° photography, kept as its own feature rather than as iMeta:
               one is a BUILT showroom, the other a PHOTOGRAPHED room. */}

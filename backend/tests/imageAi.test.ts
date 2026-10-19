@@ -342,6 +342,26 @@ describe('the OpenAI request', () => {
     delete process.env.IMAGE_AI_TIMEOUT_MS
   })
 
+  it('sends numbers as numbers when there are no references to send', async () => {
+    withKey()
+    let body: Record<string, unknown> = {}
+    let url = ''
+    globalThis.fetch = (async (u: string | URL | Request, init?: RequestInit) => {
+      url = String(u)
+      body = JSON.parse(String(init!.body))
+      return new Response(JSON.stringify({ data: [{ b64_json: png.toString('base64') }] }), { status: 200 })
+    }) as typeof fetch
+
+    await generateImage({ prompt: 'a room', images: [], aspect: '2:1', megapixels: 7.37, quality: 'high' })
+
+    expect(url).toBe('https://api.openai.com/v1/images/generations')
+    expect(body.output_compression).toBe(100)
+    expect(body.n).toBe(1)
+    /* A panorama asks for the largest 2:1 the model takes, at the quality asked. */
+    expect(body.size).toBe('3824x1904')
+    expect(body.quality).toBe('high')
+  })
+
   it('says it is not set up when no key is present', async () => {
     expect(imageAiStatus()).toMatchObject({ configured: false })
     await expect(askOpenAi()).rejects.toBeInstanceOf(ImageAiError)

@@ -81,6 +81,24 @@ Information Panel · iCollection · Present Mode.
 the Share → What to Include → Preview → Generate QR flow · the client's phone
 page · PDF download.
 
+**TT Virtual Showroom** (`/virtual-showroom`) — four finished rooms (living
+room, kitchen, bedroom, bathroom) as connected 360° panoramas, walked like
+Street View: drag to look, follow the floor arrows through doorways, room bar,
+zoom and fullscreen. Viewing only — nothing in a room can be picked or edited.
+The panoramas ship in `frontend/src/assets/showroom/` and were made with the
+app's own image integration; to remake them (OpenAI gpt-image-2.x required):
+
+```bash
+cd backend
+npx tsx scripts/generate-showroom.ts              # every room and viewpoint
+npx tsx scripts/generate-showroom.ts kitchen      # one of them
+npx tsx scripts/generate-showroom.ts --reprocess  # redo seam/pole finishing only
+```
+
+After remaking one, check the arrows in `frontend/src/data/showroom.ts` still
+sit on its doorways. The older walk-through of TTMockup's own mockups is the
+Mockup Hall at `/meta`.
+
 Still to come: iMockup (Stage 4), DECO COVER and iMerchandise (Stage 3),
 AI Search and IVA (Stage 5). Doors to those modules appear in the Product
 Information Panel labelled with the stage they arrive in, rather than silently

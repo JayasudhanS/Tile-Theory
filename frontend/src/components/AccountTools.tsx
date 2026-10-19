@@ -80,7 +80,7 @@ function SmartReport() {
     )
   }
   if (figures.panoramas === 0) {
-    gaps.push('No room has a 360° photograph yet, so TT Virtual Showroom has no positions to walk.')
+    gaps.push('No mockup has a 360° photograph yet, so the Panoramas walk has no positions.')
   }
   if (figures.films === 0) gaps.push('No films on the shelf.')
 

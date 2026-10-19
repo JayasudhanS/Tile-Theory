@@ -299,10 +299,10 @@ export function RenderedMockups() {
               </div>
             )}
 
-            {/* Where it hangs: the AI gallery in TT Virtual Showroom. */}
+            {/* Where it hangs: the AI gallery in the Mockup Hall. */}
             <div className="mkdet__tilesect">
               <button className="rm__link" onClick={() => navigate(`/meta?r=${current.id}`)}>
-                See it in TT Virtual Showroom →
+                See it in the Mockup Hall →
               </button>
             </div>
 

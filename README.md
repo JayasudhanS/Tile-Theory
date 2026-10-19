@@ -97,6 +97,16 @@ npx tsx scripts/generate-showroom.ts kitchen      # one of them
 npx tsx scripts/generate-showroom.ts --reprocess  # redo seam/pole finishing only
 ```
 
+Each panorama also ships a sharp 2x version (`<id>-hd.webp`, made with
+[Real-ESRGAN ncnn-vulkan](https://github.com/xinntao/Real-ESRGAN/releases)),
+which the viewer swaps in where you stand on tablets and desktops. To remake
+them, point `REALESRGAN_BIN` at the downloaded `realesrgan-ncnn-vulkan`
+executable and add `--hd`:
+
+```bash
+REALESRGAN_BIN=/path/to/realesrgan-ncnn-vulkan npx tsx scripts/generate-showroom.ts --reprocess --hd
+```
+
 After remaking one, check the arrows in `frontend/src/data/showroom.ts` still
 sit on its doorways. The older walk-through of TTMockup's own mockups is the
 Mockup Hall at `/meta`.

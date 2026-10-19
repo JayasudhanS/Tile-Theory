@@ -1,4 +1,6 @@
-import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync, existsSync, rmSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
@@ -13,6 +15,9 @@ import { generateImage, imageAiStatus } from '../src/ai/imageGen.js'
     npx tsx scripts/generate-showroom.ts --reprocess     redo the finishing
                                                          from the kept
                                                          originals, no AI call
+    REALESRGAN_BIN=… npx tsx scripts/generate-showroom.ts --reprocess --hd
+                                                         and make the sharp
+                                                         2x versions too
 
   The showroom is four 360° panoramas joined by doorways. They are made ONCE,
   here, through the app's own image integration (ai/imageGen.ts — the same
@@ -37,6 +42,17 @@ import { generateImage, imageAiStatus } from '../src/ai/imageGen.js'
 
   The originals are kept in backend/.data/showroom-raw (gitignored), so the
   finishing can be changed and re-run without paying for a picture twice.
+
+  ── SHARPER THAN THE MODEL DRAWS (--hd) ────────────────────────────────────
+
+  The model's largest 2:1 picture is 3824 px round the whole room — about 10
+  pixels a degree, where an iPad's screen wants nearer 25. So each finished
+  panorama is also upscaled with Real-ESRGAN (realesrgan-ncnn-vulkan, the
+  realesrgan-x4plus photo model; REALESRGAN_BIN points at the executable): 4x
+  on the GPU, then down to 2x with Lanczos, which is cleaner than a 2x model.
+  The picture is padded with its OWN opposite edges first, so the upscaler
+  sees the seam as the continuous surface it is and the join stays invisible.
+  The result is `<id>-hd.webp`, which the viewer swaps in where you stand.
 */
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -362,7 +378,40 @@ function perspective(raw: Raw, yawFraction: number, hfovDeg: number, pitchDeg = 
   return pixels
 }
 
-async function finish(id: string, original: Buffer, card = true, cardView?: CardView) {
+/* The 2x version, made from the finished panorama (see "SHARPER THAN THE MODEL DRAWS"). */
+async function upscale(id: string, raw: Raw) {
+  const bin = process.env.REALESRGAN_BIN
+  if (!bin || !existsSync(bin)) {
+    throw new Error('Set REALESRGAN_BIN to realesrgan-ncnn-vulkan(.exe) to make the HD panoramas.')
+  }
+  const { width: W, height: H } = raw
+  const P = 64
+  const asRaw = { raw: { width: W, height: H, channels: 3 as const } }
+  const strip = (left: number) => sharp(raw.data, asRaw).extract({ left, top: 0, width: P, height: H }).png().toBuffer()
+  const dir = join(tmpdir(), `tt-showroom-${process.pid}`)
+  mkdirSync(dir, { recursive: true })
+  const input = join(dir, `${id}-in.png`)
+  const output = join(dir, `${id}-x4.png`)
+  try {
+    await sharp({ create: { width: W + P * 2, height: H, channels: 3, background: '#000' } })
+      .composite([
+        { input: await strip(W - P), left: 0, top: 0 },
+        { input: await sharp(raw.data, asRaw).png().toBuffer(), left: P, top: 0 },
+        { input: await strip(0), left: W + P, top: 0 },
+      ])
+      .png().toFile(input)
+    execFileSync(bin, ['-i', input, '-o', output, '-n', 'realesrgan-x4plus', '-s', '4', '-f', 'png'], { stdio: 'ignore' })
+    await sharp(output, { limitInputPixels: false })
+      .extract({ left: P * 4, top: 0, width: W * 4, height: H * 4 })
+      .resize(W * 2, H * 2, { kernel: 'lanczos3' })
+      .webp({ quality: 88, effort: 5 })
+      .toFile(join(OUT_DIR, `${id}-hd.webp`))
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+
+async function finish(id: string, original: Buffer, card = true, cardView?: CardView, hd = false) {
   /* Sizes come in 16-pixel steps, so the largest is 3824x1904 — a hair over 2:1;
      a sphere needs exactly 2:1, and a fraction of a percent of height is
      the cheapest place to make that true. */
@@ -379,9 +428,11 @@ async function finish(id: string, original: Buffer, card = true, cardView?: Card
 
   const pano = join(OUT_DIR, `${id}.webp`)
   await sharp(raw.data, { raw: { width: raw.width, height: raw.height, channels: raw.channels as 3 } })
-    .webp({ quality: 82, effort: 5 }).toFile(pano)
+    .webp({ quality: 86, effort: 5 }).toFile(pano)
   /* Only a room's first place has a card on the overview. */
   if (card) await previewOf(raw, join(OUT_DIR, `${id}-card.webp`), cardView)
+
+  if (hd) await upscale(id, raw)
 
   const ok = Math.abs(ratio - 2) < 0.001 && after < 2
   console.log(`  ${id.padEnd(9)} ${raw.width}x${raw.height}  ratio ${ratio.toFixed(3)}  ` +
@@ -392,6 +443,7 @@ async function finish(id: string, original: Buffer, card = true, cardView?: Card
 
 const args = process.argv.slice(2)
 const reprocess = args.includes('--reprocess')
+const hd = args.includes('--hd')
 const wanted = args.filter((a) => !a.startsWith('--'))
 /*
   THE SHOWROOM ITSELF — a large, open-plan flagship, not a room.
@@ -603,7 +655,7 @@ for (const room of rooms) {
       console.log(`  ${room.id}: no original kept — generate it first`)
       continue
     }
-    await finish(room.id, readFileSync(rawPath), !room.from && !room.noCard, room.cardView)
+    await finish(room.id, readFileSync(rawPath), !room.from && !room.noCard, room.cardView, hd)
   } catch (err) {
     failed++
     console.error(`  ${room.id}: FAILED — ${(err as Error).message}`)

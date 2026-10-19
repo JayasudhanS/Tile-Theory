@@ -181,42 +181,75 @@ export function ShowroomViewer({ viewId, onGo, onReady, onStatus, onArrive }: {
         } else {
           blob = await res.blob()
         }
-        const url = URL.createObjectURL(blob)
-        try {
-          const img = new Image()
-          img.decoding = 'async'
-          img.src = url
-          await img.decode().catch(() => { throw new Error('The panorama file could not be decoded.') })
-          /* A panorama is 2:1 or it is not a panorama — wrapping anything
-             else round a sphere bends the room. */
-          if (Math.abs(img.naturalWidth / img.naturalHeight - 2) > 0.02) {
-            throw new Error('That file is not a 360° equirectangular panorama.')
-          }
-          let source: HTMLImageElement | HTMLCanvasElement = img
-          if (img.naturalWidth > maxTex) {
-            const c = document.createElement('canvas')
-            c.width = maxTex
-            c.height = maxTex / 2
-            c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height)
-            source = c
-          }
-          const tex = new THREE.Texture(source)
-          tex.colorSpace = THREE.SRGBColorSpace
-          /* Magnified everywhere at these sizes, so mipmaps would only cost memory. */
-          tex.generateMipmaps = false
-          tex.minFilter = THREE.LinearFilter
-          tex.magFilter = THREE.LinearFilter
-          tex.needsUpdate = true
-          /* Upload now, so the dissolve does not stall on its first frame. */
-          renderer.initTexture(tex)
-          return tex
-        } finally {
-          URL.revokeObjectURL(url)
-        }
+        return toTexture(blob)
       })()
       job.catch(() => textures.delete(src))
       textures.set(src, job)
       return job
+    }
+
+    /* A downloaded panorama, checked, sized for this GPU and uploaded. */
+    const toTexture = async (blob: Blob) => {
+      const url = URL.createObjectURL(blob)
+      try {
+        const img = new Image()
+        img.decoding = 'async'
+        img.src = url
+        await img.decode().catch(() => { throw new Error('The panorama file could not be decoded.') })
+        /* A panorama is 2:1 or it is not a panorama — wrapping anything
+           else round a sphere bends the room. */
+        if (Math.abs(img.naturalWidth / img.naturalHeight - 2) > 0.02) {
+          throw new Error('That file is not a 360° equirectangular panorama.')
+        }
+        let source: HTMLImageElement | HTMLCanvasElement = img
+        if (img.naturalWidth > maxTex) {
+          const c = document.createElement('canvas')
+          c.width = maxTex
+          c.height = maxTex / 2
+          c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height)
+          source = c
+        }
+        const tex = new THREE.Texture(source)
+        tex.colorSpace = THREE.SRGBColorSpace
+        /* Magnified everywhere at these sizes, so mipmaps would only cost memory. */
+        tex.generateMipmaps = false
+        tex.minFilter = THREE.LinearFilter
+        tex.magFilter = THREE.LinearFilter
+        tex.needsUpdate = true
+        /* Upload now, so the dissolve does not stall on its first frame. */
+        renderer.initTexture(tex)
+        return tex
+      } finally {
+        URL.revokeObjectURL(url)
+      }
+    }
+
+    /*
+      THE SHARP VERSION, where you stand. Each place also has a 2x panorama;
+      once you have arrived it is fetched and swapped in over the ordinary one
+      (same picture, same alignment, so nothing moves), and released when you
+      walk on. Only one is ever held: at 7648x3824 it is ~117 MB of texture,
+      which a tablet can spare once but not three times. A phone, or a GPU that
+      cannot take an 8K texture, keeps the ordinary panorama.
+    */
+    const hdAllowed = maxTex >= 8192 && Math.min(window.screen.width, window.screen.height) >= 600
+    let hd: THREE.Texture | null = null
+    const releaseHd = () => { hd?.dispose(); hd = null }
+    const sharpen = async (at: Viewpoint, mine: number) => {
+      if (!hdAllowed || !at.hd) return
+      try {
+        const res = await fetch(at.hd)
+        if (!res.ok) return
+        const tex = await toTexture(await res.blob())
+        if (disposed || mine !== token || here?.id !== at.id) { tex.dispose(); return }
+        current.mat.map = tex
+        current.mat.needsUpdate = true
+        releaseHd()
+        hd = tex
+        invalidate()
+      } catch {
+        /* The ordinary panorama stays up; it is still the room. */
+      }
     }
 
     /* Keep here and its neighbours; let the rest go. Warm the neighbours' files. */
@@ -376,6 +409,8 @@ export function ShowroomViewer({ viewId, onGo, onReady, onStatus, onArrive }: {
       /* Fold the rotation into the camera and make the new room the current one. */
       current.mat.map = tex
       current.mat.needsUpdate = true
+      /* The last place's sharp version is off screen now. */
+      releaseHd()
       current.mat.opacity = 1
       current.mesh.visible = true
       incoming.mesh.visible = false
@@ -384,6 +419,7 @@ export function ShowroomViewer({ viewId, onGo, onReady, onStatus, onArrive }: {
       here = target
       setShown(target.id)
       settle(target)
+      void sharpen(target, mine)
       cb.current.onArrive?.(target.id)
       invalidate()
     }
@@ -529,6 +565,7 @@ export function ShowroomViewer({ viewId, onGo, onReady, onStatus, onArrive }: {
       window.removeEventListener('keydown', onKey)
       renderer.domElement.removeEventListener('webglcontextlost', onLost)
       for (const job of textures.values()) void job.then((t) => t.dispose(), () => {})
+      releaseHd()
       geometry.dispose()
       current.mat.dispose()
       incoming.mat.dispose()

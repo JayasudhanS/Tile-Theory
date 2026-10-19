@@ -14,6 +14,18 @@ import galleryPano from '../assets/showroom/showroom-gallery.webp'
 import livingWingPano from '../assets/showroom/showroom-living-wing.webp'
 import kitchenWingPano from '../assets/showroom/showroom-kitchen-wing.webp'
 import bedroomWingPano from '../assets/showroom/showroom-bedroom-wing.webp'
+import livingPanoHd from '../assets/showroom/living-hd.webp'
+import livingTvPanoHd from '../assets/showroom/living-tv-hd.webp'
+import kitchenPanoHd from '../assets/showroom/kitchen-hd.webp'
+import kitchenIslandPanoHd from '../assets/showroom/kitchen-island-hd.webp'
+import bedroomPanoHd from '../assets/showroom/bedroom-hd.webp'
+import bedroomWindowPanoHd from '../assets/showroom/bedroom-window-hd.webp'
+import bathroomPanoHd from '../assets/showroom/bathroom-hd.webp'
+import lobbyPanoHd from '../assets/showroom/showroom-lobby-hd.webp'
+import galleryPanoHd from '../assets/showroom/showroom-gallery-hd.webp'
+import livingWingPanoHd from '../assets/showroom/showroom-living-wing-hd.webp'
+import kitchenWingPanoHd from '../assets/showroom/showroom-kitchen-wing-hd.webp'
+import bedroomWingPanoHd from '../assets/showroom/showroom-bedroom-wing-hd.webp'
 import showroomCard from '../assets/showroom/showroom-lobby-card.webp'
 
 /*
@@ -66,6 +78,12 @@ export interface Viewpoint {
   /** Where in the room, for the indicator — "Centre", "TV wall". */
   name: string
   src: string
+  /*
+    The same panorama upscaled 2x (generate-showroom.ts --hd). Swapped in only
+    where you are standing, on a device with the texture size and the screen
+    to show it — everywhere else, and first, the ordinary one is used.
+  */
+  hd?: string
   /** Which way to face on arriving here directly (from the overview or a chip). */
   facing: number
   /** Places with the same compass were drawn facing the same way round. */
@@ -118,7 +136,7 @@ export const VIEWPOINTS: Viewpoint[] = [
     after. Arrows sit on the floor just in front of each opening or display.
   */
   {
-    id: 'showroom-lobby', room: 'showroom', name: 'Reception', src: lobbyPano, facing: 0.5,
+    id: 'showroom-lobby', room: 'showroom', name: 'Reception', src: lobbyPano, hd: lobbyPanoHd, facing: 0.5,
     hotspots: [
       { to: 'showroom-living-wing', u: 0.165, v: 0.59 },
       { to: 'showroom-gallery', u: 0.34, v: 0.58 },
@@ -127,20 +145,20 @@ export const VIEWPOINTS: Viewpoint[] = [
     ],
   },
   {
-    id: 'showroom-gallery', room: 'showroom', name: 'Tiles Collection', src: galleryPano, facing: 0.5,
+    id: 'showroom-gallery', room: 'showroom', name: 'Tiles Collection', src: galleryPano, hd: galleryPanoHd, facing: 0.5,
     hotspots: [
       { to: 'showroom-lobby', u: 0, v: 0.62 },
     ],
   },
   {
-    id: 'showroom-living-wing', room: 'showroom', name: 'Living & Dining', src: livingWingPano, facing: 0.5,
+    id: 'showroom-living-wing', room: 'showroom', name: 'Living & Dining', src: livingWingPano, hd: livingWingPanoHd, facing: 0.5,
     hotspots: [
       { to: 'living', u: 0.23, v: 0.61 },
       { to: 'showroom-lobby', u: 0, v: 0.62 },
     ],
   },
   {
-    id: 'showroom-kitchen-wing', room: 'showroom', name: 'Kitchen & Bath', src: kitchenWingPano, facing: 0.5,
+    id: 'showroom-kitchen-wing', room: 'showroom', name: 'Kitchen & Bath', src: kitchenWingPano, hd: kitchenWingPanoHd, facing: 0.5,
     hotspots: [
       { to: 'kitchen', u: 0.21, v: 0.61 },
       { to: 'bathroom', u: 0.82, v: 0.61 },
@@ -148,14 +166,14 @@ export const VIEWPOINTS: Viewpoint[] = [
     ],
   },
   {
-    id: 'showroom-bedroom-wing', room: 'showroom', name: 'Bedroom Suites', src: bedroomWingPano, facing: 0.5,
+    id: 'showroom-bedroom-wing', room: 'showroom', name: 'Bedroom Suites', src: bedroomWingPano, hd: bedroomWingPanoHd, facing: 0.5,
     hotspots: [
       { to: 'bedroom', u: 0.18, v: 0.61 },
       { to: 'showroom-lobby', u: 0, v: 0.62 },
     ],
   },
   {
-    id: 'living', room: 'living', name: 'Centre', src: livingPano, facing: 0.5, compass: 'living',
+    id: 'living', room: 'living', name: 'Centre', src: livingPano, hd: livingPanoHd, facing: 0.5, compass: 'living',
     hotspots: [
       { to: 'living-tv', u: 0.5, v: 0.66 },
       { to: 'kitchen', u: 0.243, v: 0.6 },
@@ -163,7 +181,7 @@ export const VIEWPOINTS: Viewpoint[] = [
     ],
   },
   {
-    id: 'living-tv', room: 'living', name: 'TV wall', src: livingTvPano, facing: 0.5, compass: 'living',
+    id: 'living-tv', room: 'living', name: 'TV wall', src: livingTvPano, hd: livingTvPanoHd, facing: 0.5, compass: 'living',
     hotspots: [
       { to: 'living', u: 0, v: 0.68 },
       { to: 'kitchen', u: 0.194, v: 0.6 },
@@ -171,21 +189,21 @@ export const VIEWPOINTS: Viewpoint[] = [
     ],
   },
   {
-    id: 'kitchen', room: 'kitchen', name: 'Centre', src: kitchenPano, facing: 0.5, compass: 'kitchen',
+    id: 'kitchen', room: 'kitchen', name: 'Centre', src: kitchenPano, hd: kitchenPanoHd, facing: 0.5, compass: 'kitchen',
     hotspots: [
       { to: 'kitchen-island', u: 0.25, v: 0.66 },
       { to: 'living', u: 0.9, v: 0.6 },
     ],
   },
   {
-    id: 'kitchen-island', room: 'kitchen', name: 'By the ovens', src: kitchenIslandPano, facing: 0.5, compass: 'kitchen',
+    id: 'kitchen-island', room: 'kitchen', name: 'By the ovens', src: kitchenIslandPano, hd: kitchenIslandPanoHd, facing: 0.5, compass: 'kitchen',
     hotspots: [
       { to: 'kitchen', u: 0.75, v: 0.66 },
       { to: 'living', u: 0.88, v: 0.59 },
     ],
   },
   {
-    id: 'bedroom', room: 'bedroom', name: 'Centre', src: bedroomPano, facing: 0.5, compass: 'bedroom',
+    id: 'bedroom', room: 'bedroom', name: 'Centre', src: bedroomPano, hd: bedroomPanoHd, facing: 0.5, compass: 'bedroom',
     hotspots: [
       { to: 'bedroom-window', u: 0.29, v: 0.66 },
       { to: 'living', u: 0.125, v: 0.6 },
@@ -193,14 +211,14 @@ export const VIEWPOINTS: Viewpoint[] = [
     ],
   },
   {
-    id: 'bedroom-window', room: 'bedroom', name: 'By the window', src: bedroomWindowPano, facing: 0.5, compass: 'bedroom',
+    id: 'bedroom-window', room: 'bedroom', name: 'By the window', src: bedroomWindowPano, hd: bedroomWindowPanoHd, facing: 0.5, compass: 'bedroom',
     hotspots: [
       { to: 'bedroom', u: 0.7, v: 0.66 },
       { to: 'bathroom', u: 0.8, v: 0.6 },
     ],
   },
   {
-    id: 'bathroom', room: 'bathroom', name: 'Centre', src: bathroomPano, facing: 0.5,
+    id: 'bathroom', room: 'bathroom', name: 'Centre', src: bathroomPano, hd: bathroomPanoHd, facing: 0.5,
     hotspots: [
       { to: 'bedroom', u: 0.215, v: 0.6 },
     ],

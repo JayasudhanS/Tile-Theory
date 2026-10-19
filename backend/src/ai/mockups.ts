@@ -1,6 +1,7 @@
 import sharp from 'sharp'
 import { storage } from '../storage/index.js'
 import { tileFaceSvg } from '../render/tileFace.js'
+import { laidSwatch, loadFace, renderStage, sizeOf, type LaidTile } from './tileStage.js'
 import type { ApiProduct } from '../repo/catalogue.js'
 import type { GenerateRequest, ReferenceImage } from './imageGen.js'
 
@@ -17,10 +18,14 @@ import type { GenerateRequest, ReferenceImage } from './imageGen.js'
 
   ── WHAT THE MODEL IS GIVEN ────────────────────────────────────────────────
 
-  Each tile's own photograph (or, for a tile never photographed, the face the
-  app draws for it) as a reference image, named in the prompt by position, with
-  its real size and finish. For Try IVA Custom the client's room photograph
-  goes FIRST and the prompt says to keep its architecture and camera.
+  FIRST, the room itself: either the client's own photograph (Try IVA Custom),
+  or — for a room the AI is to invent — the TILE LAYOUT drawn here
+  (ai/tileStage.ts): the room in perspective with every surface already laid
+  from the real tile image at its exact size. Either way the prompt says to
+  keep it and build the photograph on it.
+
+  THEN, per tile, a swatch: a 2.4 m patch of it laid at true scale, named in
+  the prompt by position, with its real size and finish.
 */
 
 export const SURFACES = ['Floor', 'Walls', 'Feature wall', 'Accents'] as const
@@ -128,10 +133,12 @@ export function buildPrompt(opts: {
   description: string
   placed: { surface: string; product: ApiProduct; size?: string }[]
   hasRoom: boolean
+  /** Reference image 1 is the tile layout drawn by tileStage (no room photo). */
+  stage?: boolean
   /** Which tiles had no photograph, so the brief does not oversell a drawing. */
   drawnTiles?: string[]
 }): string {
-  const offset = opts.hasRoom ? 2 : 1
+  const offset = opts.hasRoom || opts.stage ? 2 : 1
   const drawn = new Set(opts.drawnTiles ?? [])
 
   const tiles = opts.placed.map(({ surface, product, size: chosen }, i) => {
@@ -140,11 +147,16 @@ export function buildPrompt(opts: {
     const facts = [product.type, `${product.finish} finish`, product.colour, mm(size)]
       .filter(Boolean).join(', ')
     const scale = scaleNote(size)
+    /*
+      A drawn face is copied as drawn — not "kept plain". Telling the model to
+      tone it down is what made tiles lose the texture clients could see on
+      the tile card.
+    */
     const fidelity = drawn.has(product.id)
-      ? 'This tile has no photograph yet: match its colour and finish faithfully, and keep the veining plain and understated.'
-      : 'Reproduce its colour, veining, pattern, texture and sheen exactly as the reference shows them.'
+      ? 'This tile has no photograph yet: its reference is the face the app draws from its colour and finish. Match that colour, finish and surface exactly as drawn, and add no veining, spots or pattern the reference does not show.'
+      : 'Reproduce its colour, veining, pattern, texture and sheen exactly as the reference shows them — every spot, chip and vein at the size and spacing shown, tile after tile.'
     return [
-      `${i + 1}. "${product.name}" — reference image ${i + offset}.`,
+      `${i + 1}. "${product.name}" — reference image ${i + offset}, a ${swatchMetres(size)} patch of it laid at true scale.`,
       `   What it is: ${facts}.`,
       `   Lay it on: ${SURFACE_WORDS[surface] ?? surface.toLowerCase()}.`,
       scale ? `   Scale: ${scale}.` : '',
@@ -154,7 +166,21 @@ export function buildPrompt(opts: {
 
   const brief = opts.description.trim() || 'a calm, contemporary room'
 
-  const scene = opts.hasRoom
+  const scene = opts.stage
+    ? [
+        'REFERENCE IMAGE 1 IS THE TILE LAYOUT OF THIS ROOM, drawn to exact scale from the real tiles: the camera,',
+        'the room\'s shape, and every tiled surface — the size of each tile, how many there are, every joint line,',
+        'and the colour, pattern, spots and veining on each tile — are already correct. KEEP THEM EXACTLY.',
+        'Turn it into a finished photograph: add furniture, a window with daylight, lighting, skirting, doors and',
+        'styling, and give the tiles photorealistic light, shadow and reflection for their finish. Do not move,',
+        'resize, re-grid, re-pattern, recolour or redraw a single tile or joint, and do not change the camera.',
+        'Furniture may stand on the floor and in front of the walls, but most of every tiled surface stays in view.',
+        '',
+        'Finish it to the standard of a premium architectural visualisation in a high-end tile showroom',
+        'catalogue: layered warm lighting (daylight plus concealed strip lights and one or two quiet fittings)',
+        'and real styling — textiles, a plant, timber or brass accents — kept uncluttered: the tiles are the subject.',
+      ]
+    : opts.hasRoom
     ? [
         'REFERENCE IMAGE 1 IS THE CLIENT\'S OWN ROOM. This is a retiling of that exact room, not a new one.',
         'Keep its architecture, walls, windows, doors, ceiling height, furniture layout, camera position,',
@@ -191,14 +217,27 @@ export function buildPrompt(opts: {
     '  bury a feature wall behind furniture — the tiles are the subject of the photograph.',
     '- Compose the picture around its hero: the feature wall when there is one, otherwise the floor. Frame the',
     '  shot so the hero and the main floor area are both in view, at the angle that shows each at its best.',
-    '- Lay each tile at the real-world scale given above, in straight courses aligned to the room, with fine,',
-    '  even grout lines in a grout colour that suits the tile.',
+    ...(opts.stage
+      ? [
+          '- The tile layout in reference image 1 IS the scale: keep its grid and joint lines exactly where they are.',
+        ]
+      : [
+          '- Lay each tile at the real-world scale given above, in straight courses aligned to the room, with fine,',
+          '  even grout lines in a grout colour that suits the tile. Match the grid in each tile\'s swatch.',
+        ]),
     '- Keep reflections, sheen and wear physically plausible for the stated finish: a matt tile does not',
     '  mirror the window, and a polished one does.',
     '- No text, no lettering, no logos, no watermarks, no signage, no people and no pets anywhere in the image.',
     '',
     `Photograph the finished result: ${brief}`,
   ].join('\n')
+}
+
+/* How much of the tile a swatch shows — the same rule as laidSwatch. */
+function swatchMetres(size: string): string {
+  const s = sizeOf(size)
+  const patch = s ? Math.max(2400, 2 * Math.max(s[0], s[1])) / 1000 : 2.4
+  return `${patch} m × ${patch} m`
 }
 
 /* ------------------------------------------------------------- references */
@@ -223,27 +262,59 @@ export function buildPrompt(opts: {
   trying to reproduce. withoutEnlargement keeps a small source small rather
   than faking detail.
 */
-const TILE_REF_PX = 1024
+const FACE_PX = 1024
 
-export async function tileReference(product: ApiProduct): Promise<ReferenceImage> {
+/** The tile's face image, and whether it is only the app's drawing of one. */
+export async function tileFace(product: ApiProduct): Promise<{ image: Buffer; drawn: boolean }> {
   const candidates = [
     product.textureKey && `${product.textureKey}/full.webp`,
     product.imageKey && `${product.imageKey}/full.webp`,
     product.imageKey && `${product.imageKey}/card.webp`,
   ].filter((k): k is string => Boolean(k))
 
-  let source: Buffer | null = null
   for (const key of candidates) {
-    source = await storage.get(key)
-    if (source) break
+    const source = await storage.get(key)
+    if (source) return { image: source, drawn: false }
   }
-  const drawn = !source
-  if (!source) source = Buffer.from(tileFaceSvg(product, TILE_REF_PX))
+  return { image: Buffer.from(tileFaceSvg(product, FACE_PX)), drawn: true }
+}
 
-  const data = await sharp(source)
-    .resize(TILE_REF_PX, TILE_REF_PX, { fit: 'inside', withoutEnlargement: true })
-    .png().toBuffer()
-  return { data, mime: 'image/png', label: `tile ${product.name}`, drawn }
+/** The tile as laid in this room: its face, at the size chosen on the board. */
+export async function laidTile(product: ApiProduct, size?: string): Promise<{ tile: LaidTile; drawn: boolean }> {
+  const [w, h] = sizeOf(size ?? product.size) ?? sizeOf(product.size) ?? [600, 600]
+  const { image, drawn } = await tileFace(product)
+  return { tile: { face: await loadFace(image, w, h), widthMm: w, heightMm: h }, drawn }
+}
+
+/*
+  A TILE'S REFERENCE: a 2.4 m patch of it laid at true scale (see
+  ai/tileStage.ts) — the repeat and the size, not just one square — at 1536 px,
+  where a 400 mm tile is still 256 px and its spots are spots.
+*/
+export async function tileReference(product: ApiProduct, size?: string): Promise<ReferenceImage> {
+  const { tile, drawn } = await laidTile(product, size)
+  return { data: await laidSwatch(tile), mime: 'image/png', label: `tile ${product.name}`, drawn }
+}
+
+/*
+  THE TILE LAYOUT, for a room the AI is to invent: floor, walls and feature
+  wall laid from the board's tiles at their exact sizes. Surfaces follow the
+  placements; a wall with no tile on the board is left as plain paint for the
+  model to finish.
+*/
+export async function stageReference(
+  placed: { surface: string; product: ApiProduct; size?: string }[],
+): Promise<ReferenceImage> {
+  const lay = async (surface: string) => {
+    const p = placed.find((x) => x.surface === surface)
+    return p ? (await laidTile(p.product, p.size)).tile : undefined
+  }
+  const data = await renderStage({
+    floor: await lay('Floor'),
+    walls: await lay('Walls'),
+    feature: await lay('Feature wall'),
+  })
+  return { data, mime: 'image/png', label: 'room layout' }
 }
 
 /*

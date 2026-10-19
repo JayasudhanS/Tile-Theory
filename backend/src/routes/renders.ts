@@ -9,7 +9,7 @@ import * as rendersRepo from '../repo/renders.js'
 import * as admin from '../repo/admin.js'
 import * as cache from '../repo/cache.js'
 import { generateImage, imageAiStatus, ImageAiError, type ReferenceImage, type GenerateRequest } from '../ai/imageGen.js'
-import { buildPrompt, placementsFor, roomReference, tileReference } from '../ai/mockups.js'
+import { buildPrompt, placementsFor, roomReference, stageReference, tileReference } from '../ai/mockups.js'
 import { record, requireReason } from '../activity.js'
 
 /*
@@ -147,27 +147,37 @@ rendersRouter.post('/renders/generate', requireAuth, route(async (req, res) => {
     /* 3:2, the proportion the reference visualisations are made in and the one
        a share lays out best; a room photo overrides it with its own shape. */
     let aspect: GenerateRequest['aspect'] = '3:2'
+    const placed = placements.map((pl, i) => ({ surface: pl.surface, product: products[i]!, size: pl.size }))
+    /*
+      REFERENCE IMAGE 1 IS THE ROOM: the client's own photograph, or — for a
+      room the AI invents — the tile layout drawn to exact scale from the
+      board's tiles (ai/tileStage.ts), so the grid size and every spot on the
+      tiles are fixed before the model starts. The first image is the one these
+      models keep most faithfully.
+    */
     if (input.roomImageKey) {
       const room = await roomReference(input.roomImageKey)
       images.push(room.ref)
       aspect = room.aspect
+    } else {
+      images.push(await stageReference(placed))
     }
     /*
-      Tile references in BOARD ORDER, so the floor tile is the first one the
-      model sees after the room photo — the image whose texture survives best,
-      and the largest surface in the picture.
+      Then each tile's swatch in BOARD ORDER, laid at the size chosen for this
+      room — so the floor tile comes straight after the room.
     */
     const drawnTiles: string[] = []
-    for (const p of products) {
-      const ref = await tileReference(p!)
+    for (const [i, p] of products.entries()) {
+      const ref = await tileReference(p!, placements[i]!.size)
       if (ref.drawn) drawnTiles.push(p!.id)
       images.push(ref)
     }
 
     const prompt = buildPrompt({
       description: input.description ?? '',
-      placed: placements.map((pl, i) => ({ surface: pl.surface, product: products[i]!, size: pl.size })),
+      placed,
       hasRoom: Boolean(input.roomImageKey),
+      stage: !input.roomImageKey,
       drawnTiles,
     })
 

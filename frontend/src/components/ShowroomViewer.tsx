@@ -36,10 +36,24 @@ import './ShowroomViewer.css'
   · Everything disposed on unmount, including the WebGL context.
 */
 
-const FOV = 75
+/*
+  HOW WIDE THE VIEW IS, set from the screen's shape rather than fixed. A fixed
+  vertical angle is far too wide horizontally on a landscape screen, and the
+  room bulges at the edges — the "standing in a ball" look. Street View aims
+  at a natural horizontal angle and lets the vertical one follow; so does
+  this, within limits that keep an upright phone from tunnel vision.
+*/
+const HFOV = 95
+const VFOV_MIN = 52
+const VFOV_MAX = 82
+const baseFovFor = (aspect: number) => {
+  const v = (2 * Math.atan(Math.tan((HFOV * Math.PI) / 360) / Math.max(0.3, aspect)) * 180) / Math.PI
+  return Math.max(VFOV_MIN, Math.min(VFOV_MAX, v))
+}
 const FOV_MIN = 35
 const FOV_MAX = 100
-const LUNGE_FOV = 56
+/* How far the view narrows when leaning in towards an arrow, as a share of the base. */
+const LUNGE = 0.74
 const LAT_LIMIT = (Math.PI / 2) * 0.92
 const TURN_MS = 420
 const FADE_MS = 560
@@ -114,7 +128,8 @@ export function ShowroomViewer({ viewId, onGo, onReady, onStatus, onArrive }: {
     const maxTex = renderer.capabilities.maxTextureSize
 
     const scene = new THREE.Scene()
-    const camera = new THREE.PerspectiveCamera(FOV, el.clientWidth / Math.max(1, el.clientHeight), 0.1, 1100)
+    let base = baseFovFor(el.clientWidth / Math.max(1, el.clientHeight))
+    const camera = new THREE.PerspectiveCamera(base, el.clientWidth / Math.max(1, el.clientHeight), 0.1, 1100)
 
     const geometry = new THREE.SphereGeometry(500, 96, 64)
     geometry.scale(-1, 1, 1)
@@ -130,7 +145,7 @@ export function ShowroomViewer({ viewId, onGo, onReady, onStatus, onArrive }: {
     const current = make(0)
     const incoming = make(1)
 
-    const view = { u: 0.5, lat: -0.04, fov: FOV }
+    const view = { u: 0.5, lat: -0.04, fov: base }
     let disposed = false
     let frame = 0
     let anim: ((now: number) => boolean) | null = null
@@ -269,7 +284,7 @@ export function ShowroomViewer({ viewId, onGo, onReady, onStatus, onArrive }: {
         const x = ((w.x + 1) / 2) * W
         const y = ((1 - w.y) / 2) * H
         /* Nearer the bottom of the photograph is nearer your feet: larger. */
-        const scale = Math.max(0.7, Math.min(1.25, 0.8 + (h.v - 0.58) * 4)) * (FOV / view.fov) ** 0.5
+        const scale = Math.max(0.7, Math.min(1.25, 0.8 + (h.v - 0.58) * 4)) * (base / view.fov) ** 0.5
         node.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${scale.toFixed(3)})`
       })
     }
@@ -315,7 +330,7 @@ export function ShowroomViewer({ viewId, onGo, onReady, onStatus, onArrive }: {
         const lunge = animate(TURN_MS, (k) => {
           view.u = (u0 + du * k + 1) % 1
           view.lat = lat0 + (-0.08 - lat0) * k
-          view.fov = fov0 + (LUNGE_FOV - fov0) * k
+          view.fov = fov0 + (base * LUNGE - fov0) * k
         })
         await lunge
       }
@@ -329,7 +344,7 @@ export function ShowroomViewer({ viewId, onGo, onReady, onStatus, onArrive }: {
         report({ progress: null, error: { kind: 'asset', message: (err as Error).message } })
         /* Ease back out of the lunge so the room you are in is usable. */
         const fov0 = view.fov
-        await animate(260, (k) => { view.fov = fov0 + (FOV - fov0) * k })
+        await animate(260, (k) => { view.fov = fov0 + (base - fov0) * k })
         return
       }
       window.clearTimeout(timer)
@@ -353,7 +368,7 @@ export function ShowroomViewer({ viewId, onGo, onReady, onStatus, onArrive }: {
       const lat0 = view.lat
       await animate(current.mesh.visible ? FADE_MS : 380, (k) => {
         incoming.mat.opacity = k
-        view.fov = fov0 + (FOV - fov0) * k
+        view.fov = fov0 + (base - fov0) * k
         view.lat = lat0 + (-0.04 - lat0) * k
       })
       if (mine !== token || disposed) return
@@ -390,7 +405,11 @@ export function ShowroomViewer({ viewId, onGo, onReady, onStatus, onArrive }: {
     let travelled = 0
     let last = { x: 0, y: 0, t: 0 }
 
-    const perPixel = () => (view.fov / FOV) * (1 / Math.max(500, el.clientWidth)) * 0.42
+    /* Exactly the angle one pixel covers, so the room stays under the finger. */
+    const perPixel = () => {
+      const h = 2 * Math.atan(Math.tan((view.fov * Math.PI) / 360) * camera.aspect)
+      return h / (Math.PI * 2) / Math.max(1, el.clientWidth)
+    }
 
     const onDown = (e: PointerEvent) => {
       /* No capture when the press starts on an arrow: capture would steal its
@@ -428,9 +447,15 @@ export function ShowroomViewer({ viewId, onGo, onReady, onStatus, onArrive }: {
       /* The photograph follows the finger: drag right, look left. */
       const k = perPixel()
       view.u = (view.u - dx * k + 1) % 1
-      view.lat = Math.max(-LAT_LIMIT, Math.min(LAT_LIMIT, view.lat + dy * k * Math.PI * 2 * 0.5))
+      view.lat = Math.max(-LAT_LIMIT, Math.min(LAT_LIMIT, view.lat + dy * k * Math.PI * 2))
       const dt = Math.max(8, now - last.t)
-      velocity = { u: (-dx * k) * (16 / dt), lat: (dy * k * Math.PI) * (16 / dt) }
+      /* A flick carries on, but never faster than a comfortable turn —
+         an uncapped fast swipe spun the room half way round. */
+      const cap = (v: number, max: number) => Math.max(-max, Math.min(max, v))
+      velocity = {
+        u: cap((-dx * k) * (16 / dt), 0.004),
+        lat: cap((dy * k * Math.PI * 2) * (16 / dt), 0.012),
+      }
       last = { x: e.clientX, y: e.clientY, t: now }
       invalidate()
     }
@@ -450,7 +475,7 @@ export function ShowroomViewer({ viewId, onGo, onReady, onStatus, onArrive }: {
     const noGesture = (e: Event) => e.preventDefault()
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof Element && e.target.closest('input, textarea, select')) return
-      const step = 0.02 * (view.fov / FOV)
+      const step = 0.02 * (view.fov / base)
       if (e.key === 'ArrowLeft') view.u = (view.u - step + 1) % 1
       else if (e.key === 'ArrowRight') view.u = (view.u + step) % 1
       else if (e.key === 'ArrowUp') view.lat = Math.min(LAT_LIMIT, view.lat + step * 3)
@@ -480,6 +505,10 @@ export function ShowroomViewer({ viewId, onGo, onReady, onStatus, onArrive }: {
     const ro = new ResizeObserver(() => {
       if (!el.clientWidth || !el.clientHeight) return
       camera.aspect = el.clientWidth / el.clientHeight
+      /* Turning the iPad keeps the same zoom, relative to the new shape. */
+      const next = baseFovFor(camera.aspect)
+      view.fov *= next / base
+      base = next
       camera.updateProjectionMatrix()
       renderer.setSize(el.clientWidth, el.clientHeight, false)
       invalidate()

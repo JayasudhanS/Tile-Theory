@@ -81,8 +81,9 @@ Information Panel · iCollection · Present Mode.
 the Share → What to Include → Preview → Generate QR flow · the client's phone
 page · PDF download.
 
-**TT Virtual Showroom** (`/virtual-showroom`) — the Tile Theory showroom (an
-entrance gallery and a hall of room sets) and four finished rooms (living
+**TT Virtual Showroom** (`/virtual-showroom`) — a Tile Theory flagship
+showroom (reception rotunda, Tiles Collection gallery, and Living & Dining,
+Kitchen & Bath and Bedroom Suites wings of room collections) and four finished rooms (living
 room, kitchen, bedroom, bathroom) as connected 360° panoramas, walked like
 Street View: drag to look, follow the floor arrows through doorways, room bar,
 zoom and fullscreen. Viewing only — nothing in a room can be picked or edited.

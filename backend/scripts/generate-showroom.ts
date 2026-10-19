@@ -394,63 +394,147 @@ const args = process.argv.slice(2)
 const reprocess = args.includes('--reprocess')
 const wanted = args.filter((a) => !a.startsWith('--'))
 /*
-  THE SHOWROOM ITSELF — the building the rooms are displayed in, after the
-  reference tour: an entrance gallery of slabs and sample boards, then a hall
-  ringed with furnished room sets. In Tile Theory's own palette — charcoal,
-  deep forest green, brushed gold — rather than the reference's black, so it
-  reads as this brand's showroom.
+  THE SHOWROOM ITSELF — a large, open-plan flagship, not a room.
 
-  Made in order: the entrance first (it shows a glimpse of the hall through
-  its portal), then the hall from that glimpse plus the four rooms' cards, so
-  the hall matches what the entrance promised and each room set matches the
-  room its arrow walks into.
+  Laid out like a real tile flagship (and the owner's reference picture): a
+  reception rotunda in the middle, and the floor opening off it in every
+  direction — a Tiles Collection gallery, and three wings of furnished room
+  collections (Living & Dining, Kitchen & Bath, Bedroom Suites). Long
+  sightlines, partitions and columns rather than four walls: there is always
+  somewhere else worth walking to in view.
+
+  One look throughout, written once: warm 3000 K light with a track spot on
+  every display, warm LED coves, backlit signage pylons, polished marble-look
+  floors. The arrows are the app's, so the floor itself carries no markings.
+
+  Made in order: reception first; then every other place from the view of
+  its opening out of reception (so walking through it is continuous) plus the
+  cards of the rooms its sets must match (so the set you step into IS the
+  room you arrive in).
 */
+const SHOWROOM_LOOK = [
+  'A premium flagship tile and stone showroom of about 2,000 square metres, designed by a top retail architect.',
+  'OPEN PLAN WITH DEPTH: not a box room — zones open off one another through wide openings, partitions and',
+  'columns, with long sightlines into further lit displays in the distance.',
+  'Floor: polished 1200x1200 mm greige marble-look porcelain tiles with slim borders of black Marquina-look tile;',
+  'no arrows, symbols or markings on the floor.',
+  'Lighting: warm 3000 K, layered and professional — black track spotlights aimed at every display, warm LED cove',
+  'lighting in the ceiling recesses, softly backlit signs, gentle reflections in the polished floor, no harsh glare.',
+  'Signage: tall matt-black pylons with crisp white lettering and a simple line icon, spelled exactly as given.',
+  'Planters with tall indoor plants. No people.',
+].join(' ')
+
+/* A wing of furnished room displays, the same way round every time. */
+const WING = [
+  'an aisle about 20 m long with furnished, open-fronted room displays on both sides, each a complete little',
+  'room about 5 m wide, separated by slim black partitions, each with its own small black pylon sign.',
+].join(' ')
+const WING_END = [
+  'Straight ahead (image centre): the aisle continuing into the distance to more lit displays.',
+  'Behind the camera (at the left and right edges of the image): the wide opening back to the reception rotunda.',
+].join(' ')
+
 const SHOWROOM: RoomBrief[] = [
   {
-    id: 'showroom-entrance', name: 'Showroom · Entrance',
-    /* Wide and a little raised, so the card holds the sign, the slabs and the boards. */
-    cardView: { u: 0.5, hfov: 118, pitch: 5 },
+    id: 'showroom-lobby', name: 'Reception',
+    /* Wide and a little raised, so the card holds the brand column and its rotunda. */
+    cardView: { u: 0.5, hfov: 110, pitch: 14 },
     prompt: [
-      'The entrance gallery of a premium tile and stone showroom called Tile Theory, about 10 m by 8 m, 3.6 m ceiling.',
-      'Floor: large-format 1200x2400 mm polished charcoal-grey concrete-look porcelain slabs with fine joints.',
-      'Ceiling: matt charcoal, with a continuous rectangular frame of crisp white linear LED light strips',
-      'following the room perimeter and two more running towards the far opening.',
-      'Walls: charcoal, with one deep forest-green feature wall.',
-      'Straight ahead (image centre): a wide, tall open portal with a brushed-gold frame leading into a bright',
-      'main showroom hall beyond, where furnished room-set displays are glimpsed. Above the portal, the words',
-      '"TILE THEORY" in large, elegant brushed-gold capital letters mounted on the forest-green wall, softly backlit.',
-      'On the left (left quarter of the image): large book-matched marble-look porcelain slabs, 1600x3200 mm,',
-      'standing on slim black display easels in a row — white Calacatta, warm travertine, black Marquina, grey stone —',
-      'each lit by a spotlight.',
-      'On the right (right quarter of the image): a long wall of framed tile sample boards in a neat grid, each board',
-      'showing a different tile — marble-look, wood-look, terrazzo, patterned encaustic, subway, mosaic — with small',
-      'plain labels, and a low display counter of tile chips in front.',
-      'Behind the camera (at the left and right edges of the image): frameless glass entrance doors with daylight.',
-      'A few sculptural plants in black planters. No people.',
+      SHOWROOM_LOOK,
+      'The camera stands in the central reception rotunda.',
+      'Straight ahead (image centre): a curved reception desk of white marble-look porcelain with a warm LED',
+      'underglow, in front of a tall cylindrical column clad in dark Marquina-look marble slabs and fluted walnut,',
+      'with the words "TILE THEORY" in large brushed-brass letters and a square tile-grid logo mounted on it.',
+      'Above: a circular ceiling recess with a warm LED cove and a sculptural chandelier of interlocking light rings.',
+      'A large circular inlay of black and greige marble-look tiles on the floor around the desk.',
+      'At the left quarter of the image (90 degrees left of centre): a wide opening into the Living & Dining wing, a',
+      'furnished living room display visible beyond, marked by a pylon reading "Living & Dining".',
+      'Between that and the centre (about 45 degrees left): a wide opening into the tile gallery, with rows of',
+      'large slabs and sample boards visible beyond, marked by a pylon reading "Tiles Collection".',
+      'About 45 degrees right of centre: a wide opening into the Kitchen & Bath wing, a furnished kitchen display',
+      'visible beyond, marked by a pylon reading "Kitchen & Bath".',
+      'At the right quarter of the image (90 degrees right of centre): a wide opening into the Bedroom Suites wing,',
+      'a furnished bedroom display visible beyond, marked by a pylon reading "Bedroom Suites".',
+      'Behind the camera (at the left and right edges of the image): a full-height glass shopfront with entrance',
+      'doors and soft daylight, and a small waiting lounge with two armchairs.',
     ].join(' '),
   },
   {
-    id: 'showroom-hall', name: 'Showroom · Room sets', seenFrom: { room: 'showroom-entrance', u: 0.5 }, noCard: true,
-    cards: ['living', 'kitchen', 'bedroom', 'bathroom'],
+    id: 'showroom-gallery', name: 'Tiles Collection', seenFrom: { room: 'showroom-lobby', u: 0.34 }, noCard: true,
     prompt: [
-      'Reference image 1 shows THIS hall as glimpsed through the portal from the entrance gallery: match its',
-      'ceiling, floor and lighting. Reference images 2, 3, 4 and 5 show the four finished rooms the room-set',
-      'displays must reproduce, as faithfully as possible: 2 = the living room, 3 = the kitchen, 4 = the bedroom,',
-      '5 = the bathroom.',
-      'The main hall of a premium tile showroom, about 16 m by 14 m, 4 m ceiling.',
-      'Floor: large-format 1200x2400 mm polished warm-grey concrete-look porcelain slabs, with slim white LED light',
-      'lines inlaid in the floor running from the centre towards each room set.',
-      'Ceiling: light, exactly as glimpsed in reference image 1, with crisp linear LED light lines forming a large',
-      'rectangle over the centre and diagonal lines running from its corners towards the corners of the hall.',
-      'Around the hall, four open-fronted furnished room-set displays, each a complete little room about 4 m wide and',
-      '3 m deep, framed by a slim white portal frame, fully lit, seen into from the hall:',
-      'at the left quarter of the image (90 degrees left of centre) the KITCHEN set exactly like reference image 3;',
-      'slightly left of the image centre the LIVING ROOM set exactly like reference image 2;',
-      'slightly right of the image centre the BEDROOM set exactly like reference image 4;',
-      'at the right quarter of the image (90 degrees right of centre) the BATHROOM set exactly like reference image 5.',
-      'Slim forest-green dividing walls with brushed-gold edges between the sets.',
-      'Behind the camera (at the left and right edges of the image): the brushed-gold portal leading back to the',
-      'entrance gallery with its charcoal walls. No people.',
+      'Reference image 1 shows THIS gallery as glimpsed from the reception rotunda: match its displays, finishes',
+      'and lighting.',
+      SHOWROOM_LOOK,
+      'The camera stands in the middle of the Tiles Collection gallery, a long hall about 24 m deep.',
+      'Straight ahead (image centre) the gallery runs away into the distance between displays, ending at a',
+      'feature wall of one huge book-matched Calacatta marble-look slab, lit from above.',
+      'On the left: a row of large-format 1600x3200 mm slabs standing on slim black easels — white Calacatta,',
+      'warm travertine, black Marquina, grey stone, onyx — each under its own spotlight.',
+      'On the right: long walls of framed tile sample boards in neat grids — marble-look, wood-look, terrazzo,',
+      'patterned encaustic, subway, mosaic, outdoor anti-skid — with small plain labels, and low display counters',
+      'of tile chips and swatch books in front, with two consultation tables and chairs.',
+      'Exactly two signs in this gallery: a pylon reading "Slabs" beside the slab row on the left, and a pylon',
+      'reading "Sample Boards" beside the sample walls on the right. No other lettering anywhere.',
+      'Behind the camera (at the left and right edges of the image): the wide opening back to the reception',
+      'rotunda, its marble column and ring chandelier visible.',
+    ].join(' '),
+  },
+  {
+    id: 'showroom-living-wing', name: 'Living & Dining', seenFrom: { room: 'showroom-lobby', u: 0.165 }, noCard: true,
+    cards: ['living'],
+    prompt: [
+      'Reference image 1 shows THIS wing as glimpsed from the reception rotunda: match its finishes and lighting.',
+      'Reference image 2 shows the finished living room that the living room display must reproduce faithfully.',
+      SHOWROOM_LOOK,
+      `The camera stands in the aisle of the Living & Dining wing, ${WING}`,
+      'At the left quarter of the image (90 degrees left of centre): the LIVING ROOM display, exactly like reference',
+      'image 2, sign "Living Room".',
+      'At the right quarter of the image (90 degrees right of centre): a DINING ROOM display — a six-seat walnut',
+      'table, a linear pendant light, a tiled stone-look feature wall — sign "Dining".',
+      'About 40 degrees left of centre, further along: a POOJA ROOM display — white marble-look tiles, a carved',
+      'brass-accented shrine niche, warm diyas — sign "Pooja Room".',
+      'About 40 degrees right of centre, further along: a HOME STUDY display — oak desk, bookshelves, a terrazzo-look',
+      'tiled floor — sign "Study".',
+      WING_END,
+    ].join(' '),
+  },
+  {
+    id: 'showroom-kitchen-wing', name: 'Kitchen & Bath', seenFrom: { room: 'showroom-lobby', u: 0.65 }, noCard: true,
+    cards: ['kitchen', 'bathroom'],
+    prompt: [
+      'Reference image 1 shows THIS wing as glimpsed from the reception rotunda: match its finishes and lighting.',
+      'Reference image 2 shows the finished kitchen and reference image 3 the finished bathroom that the kitchen and',
+      'bathroom displays must reproduce faithfully.',
+      SHOWROOM_LOOK,
+      `The camera stands in the aisle of the Kitchen & Bath wing, ${WING}`,
+      'At the left quarter of the image (90 degrees left of centre): the KITCHEN display, exactly like reference',
+      'image 2, sign "Kitchen".',
+      'At the right quarter of the image (90 degrees right of centre): the BATHROOM display, exactly like reference',
+      'image 3, sign "Bathroom".',
+      'About 40 degrees left of centre, further along: a POWDER ROOM display — a fluted green-tiled wall, a',
+      'stone vessel basin, a round brass mirror — sign "Powder Room".',
+      'About 40 degrees right of centre, further along: a UTILITY and LAUNDRY display — white cabinets, a',
+      'patterned encaustic-look floor — sign "Utility".',
+      WING_END,
+    ].join(' '),
+  },
+  {
+    id: 'showroom-bedroom-wing', name: 'Bedroom Suites', seenFrom: { room: 'showroom-lobby', u: 0.83 }, noCard: true,
+    cards: ['bedroom'],
+    prompt: [
+      'Reference image 1 shows THIS wing as glimpsed from the reception rotunda: match its finishes and lighting.',
+      'Reference image 2 shows the finished bedroom that the master bedroom display must reproduce faithfully.',
+      SHOWROOM_LOOK,
+      `The camera stands in the aisle of the Bedroom Suites wing, ${WING}`,
+      'At the left quarter of the image (90 degrees left of centre): the MASTER BEDROOM display, exactly like',
+      'reference image 2, sign "Master Bedroom".',
+      'At the right quarter of the image (90 degrees right of centre): a KIDS BEDROOM display — playful pastel',
+      'patterned floor tiles, twin beds, a study corner — sign "Kids Room".',
+      'About 40 degrees left of centre, further along: a WALK-IN WARDROBE display — oak wardrobes, a',
+      'herringbone wood-look tiled floor — sign "Wardrobe".',
+      'About 40 degrees right of centre, further along: a BALCONY display — anti-skid outdoor stone-look tiles,',
+      'planters, a swing chair, a painted sky backdrop — sign "Balcony".',
+      WING_END,
     ].join(' '),
   },
 ]

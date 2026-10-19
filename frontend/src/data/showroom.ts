@@ -9,17 +9,22 @@ import livingCard from '../assets/showroom/living-card.webp'
 import kitchenCard from '../assets/showroom/kitchen-card.webp'
 import bedroomCard from '../assets/showroom/bedroom-card.webp'
 import bathroomCard from '../assets/showroom/bathroom-card.webp'
-import showroomEntrancePano from '../assets/showroom/showroom-entrance.webp'
-import showroomHallPano from '../assets/showroom/showroom-hall.webp'
-import showroomCard from '../assets/showroom/showroom-entrance-card.webp'
+import lobbyPano from '../assets/showroom/showroom-lobby.webp'
+import galleryPano from '../assets/showroom/showroom-gallery.webp'
+import livingWingPano from '../assets/showroom/showroom-living-wing.webp'
+import kitchenWingPano from '../assets/showroom/showroom-kitchen-wing.webp'
+import bedroomWingPano from '../assets/showroom/showroom-bedroom-wing.webp'
+import showroomCard from '../assets/showroom/showroom-lobby-card.webp'
 
 /*
-  TT VIRTUAL SHOWROOM — a showroom, one home inside it, nine places to stand.
+  TT VIRTUAL SHOWROOM — a flagship showroom, one home inside it, twelve places
+  to stand.
 
-  You come in through the Tile Theory showroom itself, after the reference
-  tour: an entrance gallery of slabs and sample boards, then a hall ringed by
-  four furnished room sets. Each set is drawn after one of the four rooms,
-  and its arrow walks you into that room.
+  You come in at the Tile Theory showroom's reception rotunda. The floor
+  opens off it in every direction: the Tiles Collection gallery, and three
+  wings of furnished room collections — Living & Dining, Kitchen & Bath,
+  Bedroom Suites — fourteen displays in all. Four of those displays are drawn
+  after the four full rooms, and their arrows walk you into them.
 
   Every place to stand is a real 360° equirectangular panorama
   (backend/scripts/generate-showroom.ts made them with the app's own image
@@ -39,10 +44,11 @@ import showroomCard from '../assets/showroom/showroom-entrance-card.webp'
   That keeps them pinned to the doorway they lead through, whatever the
   viewer does with its camera.
 
-  Two places in the SAME room share a compass (each second viewpoint was made
-  from the first with "same compass" in its brief), so stepping across a room
-  keeps the way you are facing. Going through a doorway turns you to face
-  into the new room — away from the door you came in by.
+  Places that share a COMPASS (a room's second viewpoint was made from its
+  first with "same compass" in its brief) keep the way you are facing when
+  you step between them. Every other move — through a doorway, out of the
+  reception into a wing — turns you to face onward, away from the opening you
+  came in by.
 */
 
 export type ShowroomRoomId = 'showroom' | 'living' | 'kitchen' | 'bedroom' | 'bathroom'
@@ -62,6 +68,8 @@ export interface Viewpoint {
   src: string
   /** Which way to face on arriving here directly (from the overview or a chip). */
   facing: number
+  /** Places with the same compass were drawn facing the same way round. */
+  compass?: string
   hotspots: Hotspot[]
 }
 
@@ -96,33 +104,58 @@ export const SHOWROOM_ROOMS: ShowroomRoom[] = [
 
 /* The building the rooms are shown in — the front door, not one of the rooms. */
 export const SHOWROOM_HALL: ShowroomRoom = {
-  id: 'showroom', name: 'Showroom', card: showroomCard, entry: 'showroom-entrance',
-  line: 'Slabs, sample boards and four furnished room sets, under one roof.',
+  id: 'showroom', name: 'Showroom', card: showroomCard, entry: 'showroom-lobby',
+  line: 'A reception rotunda, the Tiles Collection gallery and three wings of room collections.',
 }
 
 /* Everywhere you can be, in the order the room bar shows it. */
 export const ALL_SPACES: ShowroomRoom[] = [SHOWROOM_HALL, ...SHOWROOM_ROOMS]
 
 export const VIEWPOINTS: Viewpoint[] = [
+  /*
+    THE FLAGSHIP. Reception is the hub; every other place is one opening away
+    from it, and the wings' displays lead on into the rooms they were drawn
+    after. Arrows sit on the floor just in front of each opening or display.
+  */
   {
-    id: 'showroom-entrance', room: 'showroom', name: 'Entrance', src: showroomEntrancePano, facing: 0.5,
+    id: 'showroom-lobby', room: 'showroom', name: 'Reception', src: lobbyPano, facing: 0.5,
     hotspots: [
-      { to: 'showroom-hall', u: 0.497, v: 0.6 },
+      { to: 'showroom-living-wing', u: 0.165, v: 0.59 },
+      { to: 'showroom-gallery', u: 0.34, v: 0.58 },
+      { to: 'showroom-kitchen-wing', u: 0.65, v: 0.58 },
+      { to: 'showroom-bedroom-wing', u: 0.83, v: 0.59 },
     ],
   },
   {
-    /* The sets stand round the hall in the same order as their rooms' cards. */
-    id: 'showroom-hall', room: 'showroom', name: 'Room sets', src: showroomHallPano, facing: 0.5,
+    id: 'showroom-gallery', room: 'showroom', name: 'Tiles Collection', src: galleryPano, facing: 0.5,
     hotspots: [
-      { to: 'kitchen', u: 0.158, v: 0.6 },
-      { to: 'living', u: 0.385, v: 0.6 },
-      { to: 'bedroom', u: 0.611, v: 0.6 },
-      { to: 'bathroom', u: 0.848, v: 0.6 },
-      { to: 'showroom-entrance', u: 0, v: 0.63 },
+      { to: 'showroom-lobby', u: 0, v: 0.62 },
     ],
   },
   {
-    id: 'living', room: 'living', name: 'Centre', src: livingPano, facing: 0.5,
+    id: 'showroom-living-wing', room: 'showroom', name: 'Living & Dining', src: livingWingPano, facing: 0.5,
+    hotspots: [
+      { to: 'living', u: 0.23, v: 0.61 },
+      { to: 'showroom-lobby', u: 0, v: 0.62 },
+    ],
+  },
+  {
+    id: 'showroom-kitchen-wing', room: 'showroom', name: 'Kitchen & Bath', src: kitchenWingPano, facing: 0.5,
+    hotspots: [
+      { to: 'kitchen', u: 0.21, v: 0.61 },
+      { to: 'bathroom', u: 0.82, v: 0.61 },
+      { to: 'showroom-lobby', u: 0, v: 0.62 },
+    ],
+  },
+  {
+    id: 'showroom-bedroom-wing', room: 'showroom', name: 'Bedroom Suites', src: bedroomWingPano, facing: 0.5,
+    hotspots: [
+      { to: 'bedroom', u: 0.18, v: 0.61 },
+      { to: 'showroom-lobby', u: 0, v: 0.62 },
+    ],
+  },
+  {
+    id: 'living', room: 'living', name: 'Centre', src: livingPano, facing: 0.5, compass: 'living',
     hotspots: [
       { to: 'living-tv', u: 0.5, v: 0.66 },
       { to: 'kitchen', u: 0.243, v: 0.6 },
@@ -130,7 +163,7 @@ export const VIEWPOINTS: Viewpoint[] = [
     ],
   },
   {
-    id: 'living-tv', room: 'living', name: 'TV wall', src: livingTvPano, facing: 0.5,
+    id: 'living-tv', room: 'living', name: 'TV wall', src: livingTvPano, facing: 0.5, compass: 'living',
     hotspots: [
       { to: 'living', u: 0, v: 0.68 },
       { to: 'kitchen', u: 0.194, v: 0.6 },
@@ -138,21 +171,21 @@ export const VIEWPOINTS: Viewpoint[] = [
     ],
   },
   {
-    id: 'kitchen', room: 'kitchen', name: 'Centre', src: kitchenPano, facing: 0.5,
+    id: 'kitchen', room: 'kitchen', name: 'Centre', src: kitchenPano, facing: 0.5, compass: 'kitchen',
     hotspots: [
       { to: 'kitchen-island', u: 0.25, v: 0.66 },
       { to: 'living', u: 0.9, v: 0.6 },
     ],
   },
   {
-    id: 'kitchen-island', room: 'kitchen', name: 'By the ovens', src: kitchenIslandPano, facing: 0.5,
+    id: 'kitchen-island', room: 'kitchen', name: 'By the ovens', src: kitchenIslandPano, facing: 0.5, compass: 'kitchen',
     hotspots: [
       { to: 'kitchen', u: 0.75, v: 0.66 },
       { to: 'living', u: 0.88, v: 0.59 },
     ],
   },
   {
-    id: 'bedroom', room: 'bedroom', name: 'Centre', src: bedroomPano, facing: 0.5,
+    id: 'bedroom', room: 'bedroom', name: 'Centre', src: bedroomPano, facing: 0.5, compass: 'bedroom',
     hotspots: [
       { to: 'bedroom-window', u: 0.29, v: 0.66 },
       { to: 'living', u: 0.125, v: 0.6 },
@@ -160,7 +193,7 @@ export const VIEWPOINTS: Viewpoint[] = [
     ],
   },
   {
-    id: 'bedroom-window', room: 'bedroom', name: 'By the window', src: bedroomWindowPano, facing: 0.5,
+    id: 'bedroom-window', room: 'bedroom', name: 'By the window', src: bedroomWindowPano, facing: 0.5, compass: 'bedroom',
     hotspots: [
       { to: 'bedroom', u: 0.7, v: 0.66 },
       { to: 'bathroom', u: 0.8, v: 0.6 },
@@ -186,12 +219,14 @@ export function hotspotLabel(from: Viewpoint, to: Viewpoint): string {
 }
 
 /*
-  WHICH WAY YOU FACE ON ARRIVAL, by the rule above: across a room, unchanged;
-  through a doorway, into the new room — the opposite of its own door back.
+  WHICH WAY YOU FACE ON ARRIVAL, by the rule above: between places drawn on
+  one compass, unchanged; otherwise onward — the opposite of the way back to
+  where you came from (that exact place, or failing that its room).
 */
 export function arrivalFacing(from: Viewpoint | undefined, to: Viewpoint, current: number): number {
   if (!from) return to.facing
-  if (from.room === to.room) return current
-  const back = to.hotspots.find((h) => viewpoint(h.to)?.room === from.room)
+  if (from.compass && from.compass === to.compass) return current
+  const back = to.hotspots.find((h) => h.to === from.id)
+    ?? to.hotspots.find((h) => viewpoint(h.to)?.room === from.room)
   return back ? (back.u + 0.5) % 1 : to.facing
 }

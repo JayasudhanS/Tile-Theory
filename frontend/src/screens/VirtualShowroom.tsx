@@ -63,7 +63,7 @@ function ShowroomOverview() {
             <span className="vsr__kicker">TT Virtual Showroom</span>
             <h1>Step inside inspiring interiors.</h1>
             <p>Explore beautiful rooms and discover how tiles transform a space.</p>
-            <p className="vsr__heroline">Walk in through the Tile Theory showroom — past the slabs and sample boards to the room sets, and step into any of them.</p>
+            <p className="vsr__heroline">Walk in at reception, browse the Tiles Collection, and stroll the Living, Kitchen & Bath and Bedroom wings — then step into any room.</p>
             <div className="vsr__heroacts">
               <button className="vsr__enter" onClick={() => enter(hero)}>
                 Enter Showroom <ArrowRight />
@@ -72,6 +72,16 @@ function ShowroomOverview() {
             </div>
           </div>
         </section>
+
+        {/* Every part of the showroom floor, one tap away. */}
+        <h2 className="vsr__title">Inside the showroom</h2>
+        <div className="vsr__zones">
+          {viewpointsIn('showroom').map((z) => (
+            <button key={z.id} className="vsr__zone" onClick={() => navigate(`${BASE}/showroom?v=${z.id}`)}>
+              {z.name} <ArrowRight />
+            </button>
+          ))}
+        </div>
 
         <h2 className="vsr__title">Or go straight to a room</h2>
         <div className="vsr__rooms">

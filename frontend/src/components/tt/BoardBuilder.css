@@ -75,15 +75,43 @@
 
 /* ------------------------------------------------------------ the stage */
 
+/*
+  ONE PAGE, SCROLLED SIDEWAYS.
+
+  The shelves, the tray, the round faces of the tiles on it, the tile a face
+  opens, and the mockup the board made all stand in a row. Opening a panel
+  adds a column to the right rather than covering anything, and the panel
+  scrolls itself into view — so the board never leaves the screen while its
+  tile is being read.
+*/
 .bb2__stage {
   flex: 1 1 auto;
   min-height: 0;
-  display: grid;
-  grid-template-columns: minmax(290px, 28%) minmax(0, 1fr) minmax(260px, 25%);
+  display: flex;
+  align-items: stretch;
   gap: 14px;
   padding: 2px var(--edge, 20px) 16px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: var(--edge, 20px);
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--ink) 22%, transparent) transparent;
 }
-.bb2.is-readonly .bb2__stage { grid-template-columns: minmax(0, 1fr) minmax(280px, 30%); }
+.bb2__stage::-webkit-scrollbar { height: 8px; }
+.bb2__stage::-webkit-scrollbar-thumb {
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--ink) 20%, transparent);
+}
+.bb2__stage::-webkit-scrollbar-track { background: transparent; }
+
+/* Each column keeps its own width; none of them squeeze to fit. */
+.bb2__shelf { flex: 0 0 clamp(286px, 27vw, 372px); }
+.bb2__boardcol { flex: 0 0 clamp(430px, 46vw, 760px); }
+.bb2__rail { flex: 0 0 clamp(196px, 18vw, 248px); }
+.bb2__detail { flex: 0 0 clamp(284px, 26vw, 344px); }
+.bb2__render { flex: 0 0 clamp(300px, 30vw, 430px); }
+.bb2.is-readonly .bb2__boardcol { flex-basis: clamp(430px, 52vw, 820px); }
 
 .bb2__col {
   min-height: 0;
@@ -105,6 +133,145 @@
   color: var(--ink);
 }
 .bb2__count { font-size: 13px; font-weight: 600; color: var(--ink-faint); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* ----------------------------------------------- the round tile faces */
+
+/*
+  Every tile on the board, as a round sample with its name beside it — the way
+  a showroom board carries its key down one edge. Tapping one opens the tile.
+*/
+.bb2__rail .bb2__coltitle { margin-bottom: 14px; }
+.bb2__railscroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; margin: 0 -6px; padding: 0 6px; }
+
+.bb2__dot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 10px 7px 7px;
+  border: 1px solid transparent;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+.bb2__dot:hover { background: var(--ground-sunken); }
+.bb2__dot.is-open { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+
+.bb2__dotface {
+  position: relative;
+  flex: 0 0 auto;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--ground-sunken);
+  box-shadow: 0 1px 2px rgba(62, 46, 28, .16), 0 6px 14px -8px rgba(62, 46, 28, .5),
+    inset 0 0 0 1px color-mix(in srgb, var(--ink) 12%, transparent);
+}
+.bb2__dotface > :first-child { width: 100%; height: 100%; display: block; object-fit: cover; }
+/* Its place in the board order — the same number the sample wears on the tray. */
+.bb2__dotface b {
+  position: absolute;
+  left: 2px;
+  bottom: 2px;
+  min-width: 17px;
+  height: 17px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--ground-raised);
+  color: var(--ink);
+  font-size: 10.5px;
+  font-weight: 700;
+  box-shadow: 0 1px 3px rgba(62, 46, 28, .3);
+}
+.bb2__dottext { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.bb2__dottext strong { font-size: 14px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.bb2__dottext em { font-style: normal; font-size: 12px; color: var(--ink-faint); font-variant-numeric: tabular-nums; }
+
+/* -------------------------------------- the tile a round face opens */
+
+.bb2__detailhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px; }
+.bb2__panelclose {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--bb-edge);
+  background: var(--ground-raised);
+  color: var(--ink-soft);
+  font-size: 19px;
+  line-height: 1;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.bb2__panelclose:hover { border-color: var(--accent); color: var(--accent); }
+.bb2__detailscroll, .bb2__renderscroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; margin: 0 -4px; padding: 0 4px; }
+.bb2__detail, .bb2__render { animation: bbPanelIn .3s var(--ease-out) both; }
+@keyframes bbPanelIn { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+
+/* -------------------------------------- the mockups this board made */
+
+.bb2__renderscroll { display: flex; flex-direction: column; gap: 14px; }
+.bb2__result { margin: 0; border-radius: 16px; overflow: hidden; border: 1px solid var(--bb-edge); background: var(--ground-sunken); }
+.bb2__result.is-picked { border-color: var(--accent); }
+.bb2__result img { width: 100%; display: block; aspect-ratio: 4 / 3; object-fit: cover; background: var(--ground-sunken); }
+.bb2__result figcaption { display: flex; flex-direction: column; gap: 9px; padding: 12px; }
+.bb2__result figcaption em { font-style: normal; font-size: 12.5px; line-height: 1.5; color: var(--ink-soft); }
+.bb2__result label { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--ink); cursor: pointer; }
+.bb2__result input { width: 17px; height: 17px; accent-color: var(--accent); }
+.bb2__danger {
+  align-self: flex-start;
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--negative);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.bb2__sentrow {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 13px 15px;
+  border-radius: 14px;
+  border: 1px solid var(--bb-edge);
+  background: var(--ground-sunken);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease);
+}
+.bb2__sentrow:hover { border-color: var(--accent); }
+.bb2__sentrow strong { font-size: 14.5px; font-weight: 600; color: var(--ink); }
+.bb2__sentrow em { font-style: normal; font-size: 12.5px; color: var(--ink-faint); }
+
+.bb2__renderfoot { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--bb-edge); }
+.bb2__renderfoot .bb2__act { justify-content: center; }
+.bb2__textbtn {
+  border: 0;
+  background: none;
+  padding: 4px;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.bb2__textbtn:hover { color: var(--accent); }
 
 /* ---------------------------------------------------------- the shelves */
 
@@ -464,9 +631,6 @@
 
 /* --------------------------------------------------------- selected tile */
 
-.bb2__selcol { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
-.bb2__selcol::-webkit-scrollbar { display: none; }
-.bb2__selcol .bb2__coltitle { margin-bottom: 14px; }
 .bb2__sel { display: flex; flex-direction: column; animation: fadeIn .28s var(--ease-out) both; }
 .bb2__selface {
   aspect-ratio: 1;
@@ -548,57 +712,6 @@
 }
 .bb2__ghost > * { width: 100%; height: 100%; display: block; object-fit: cover; }
 body.is-dragging-tile, body.is-dragging-tile * { cursor: grabbing !important; user-select: none; }
-
-/* ------------------------------------------------------- mockups sheet */
-
-.bb2__sheetwrap { position: fixed; inset: 0; z-index: 60; }
-.bb2__scrim { position: absolute; inset: 0; background: rgba(46, 39, 32, .34); animation: fadeIn .2s both; }
-.bb2__sheet {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  bottom: 12px;
-  width: min(440px, calc(100% - 24px));
-  display: flex;
-  flex-direction: column;
-  border-radius: 22px;
-  border: 1px solid var(--bb-edge);
-  background: var(--ground-raised);
-  box-shadow: var(--shadow-float);
-  animation: panelInRight .3s var(--ease-out) both;
-}
-.bb2__sheethead { display: flex; align-items: center; justify-content: space-between; padding: 18px 20px 12px; }
-.bb2__sheethead h3 { margin: 0; font-family: var(--font-display); font-size: 24px; font-weight: 500; color: var(--ink); }
-.bb2__sheethead button { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--bb-edge); background: var(--ground-sunken); color: var(--ink); font-size: 20px; cursor: pointer; }
-.bb2__sheetbody { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0 20px 16px; display: flex; flex-direction: column; gap: 14px; scrollbar-width: none; }
-.bb2__result { margin: 0; border-radius: 16px; overflow: hidden; border: 2px solid var(--bb-edge); background: var(--ground-sunken); }
-.bb2__result.is-picked { border-color: var(--accent); }
-.bb2__result img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
-.bb2__result figcaption { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px 12px; }
-.bb2__result label { display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 600; color: var(--ink); cursor: pointer; }
-.bb2__result label input { width: 18px; height: 18px; accent-color: var(--accent); }
-.bb2__result em { font-style: normal; font-size: 12.5px; color: var(--ink-soft); }
-.bb2__danger { align-self: flex-start; border: 0; background: none; padding: 0; color: var(--negative); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
-.bb2__sent { display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 14px; background: var(--ground-sunken); }
-.bb2__sent > span { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-faint); }
-.bb2__sent button { display: flex; justify-content: space-between; padding: 8px 0; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
-.bb2__sent button em { font-style: normal; color: var(--accent); }
-.bb2__sheetfoot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 20px 18px; border-top: 1px solid var(--line-divider); }
-.bb2__textbtn { border: 0; background: none; color: var(--ink-soft); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
-.bb2__textbtn:hover { color: var(--accent); }
-
-@media (prefers-reduced-motion: reduce) {
-  .bb2__piece, .bb2__tick, .bb2__sel { animation: none; }
-  .bb2__piece { transition: none; }
-}
-
-/* A medium sample: a smaller label so "Feature wall" still fits. */
-@container (min-width: 118px) and (max-width: 190px) {
-  .bb2__chip { gap: 6px; padding: 4px 9px 4px 4px; }
-  .bb2__chip b { width: 26px; height: 26px; font-size: 13px; }
-  .bb2__chip strong { font-size: 12px; }
-  .bb2__chip em { font-size: 10.5px; }
-}
 
 /* ------------------------------------------- moving and cropping samples */
 
@@ -710,4 +823,8 @@ body.is-dragging-tile, body.is-dragging-tile * { cursor: grabbing !important; us
   cursor: pointer;
 }
 .bb2__sizeform button:hover { background: var(--accent-deep); }
+/* The size as the catalogue states it — the one number that is never rounded. */
+.bb2__exact { margin: 10px 0 0; font-size: 13px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.bb2__exact b { font-weight: 700; color: var(--ink); }
+.bb2__exact span { color: var(--ink-faint); }
 .bb2__sizenote { margin: 8px 0 0; font-size: 12px; line-height: 1.45; color: var(--ink-faint); }

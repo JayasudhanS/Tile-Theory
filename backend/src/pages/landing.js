@@ -1,4 +1,5 @@
 import { tileFaceSvg } from '../render/tileFace.js'
+import { foldBoards, tileFacts } from '../share/boards.js'
 /* Catalogue data now comes from the database, via the in-memory cache. Same
    lookup names, still synchronous — the page markup below is unchanged. */
 import {
@@ -15,8 +16,15 @@ import {
 */
 
 export function renderLandingPage(bundle, { pdfUrl, shareUrl }) {
-  const groups = bundle.sections.map(resolveSection).filter(Boolean)
-  const productCount = groups.reduce((n, g) => n + g.products.length, 0)
+  /* A board and the mockups made from it are one unit, as in the reference
+     document; everything else keeps its own section. */
+  let boardNo = 0
+  const groups = foldBoards(bundle.sections).map((s) => {
+    if (s.kind === 'board') return { ...s, board: true, no: boardNo++, facts: tileFacts(s.productIds) }
+    return resolveSection(s)
+  }).filter(Boolean)
+  const productCount = groups.reduce(
+    (n, g) => n + (g.board ? g.facts.length : g.products.length), 0)
 
   return `<!doctype html>
 <html lang="en"><head>
@@ -24,6 +32,9 @@ export function renderLandingPage(bundle, { pdfUrl, shareUrl }) {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(bundle.title)} — HYBRID</title>
 <link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;800&display=swap" rel="stylesheet">
 <meta name="theme-color" content="#F9F8F6">
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
@@ -56,6 +67,26 @@ export function renderLandingPage(bundle, { pdfUrl, shareUrl }) {
   .dl a{display:flex;align-items:center;justify-content:center;gap:10px;height:58px;border-radius:999px;background:var(--accent);color:#fff;text-decoration:none;font-size:17px;font-weight:600;box-shadow:0 10px 24px -12px rgba(217,116,82,.8);transition:background .16s,transform .16s}
   .dl a:hover{background:var(--accent-deep);transform:translateY(-1px)}
   .dl a:active{transform:scale(.98)}
+  .bd{padding:24px 20px 8px;font-family:"Montserrat",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+  .bd *{font-family:inherit}
+  .bd-sheet{display:grid;grid-template-columns:1fr;gap:30px;margin-top:14px;background:#fff;padding:20px;box-shadow:0 0 10px rgba(0,0,0,.1)}
+  .bd-img{display:block;width:100%;height:auto}
+  .bd-tiles{display:flex;flex-direction:column;gap:10px}
+  .bd-tile{display:grid;grid-template-columns:1fr;gap:20px;align-items:center;text-align:center;border:1px solid #ddd;border-radius:5px;padding:15px;background:#fff}
+  .bd-thumb{width:100%;max-height:180px;margin:0 auto;display:flex;justify-content:center;background:#fff}
+  .bd-thumb img,.bd-thumb svg{max-height:180px;max-width:100%;width:auto;height:auto;object-fit:contain;display:block}
+  .bd-title{font-size:20px;font-weight:800;margin:0 0 10px;color:#000;text-transform:uppercase}
+  .bd-meta{font-size:11px;font-weight:600;color:#555;text-transform:uppercase;margin-bottom:2px}
+  .bd-val{font-size:14px;font-weight:800;color:#000;text-transform:uppercase;margin-bottom:12px}
+  .bd-3d{grid-column:1/-1;border-top:2px solid #eaeaea;padding-top:30px;display:grid;gap:20px}
+  .bd-3d figure{border:1px solid #ddd;border-radius:5px;padding:15px;background:#fff}
+  .bd-3d img{width:100%;height:auto;display:block;border-radius:3px}
+  .bd-3d figcaption{font-size:12px;font-weight:500;color:#555;margin-top:12px;line-height:1.55}
+  @media (min-width:900px){
+    .bd-sheet{grid-template-columns:1fr 1fr;max-width:1100px;margin-left:auto;margin-right:auto}
+    .bd-tile{grid-template-columns:1fr 2fr;text-align:left}
+    .bd-thumb{margin:0}
+  }
   footer{padding:26px 20px 10px;color:var(--faint);font-size:12px;line-height:1.6;text-align:center}
 </style></head>
 <body>
@@ -71,7 +102,7 @@ export function renderLandingPage(bundle, { pdfUrl, shareUrl }) {
   </div>
 </header>
 
-${groups.map(renderGroup).join('')}
+${groups.map((g) => renderGroup(g, shareUrl)).join('')}
 
 <footer>
   Specifications are drawn live from the HYBRID catalogue.<br>
@@ -83,7 +114,51 @@ ${groups.map(renderGroup).join('')}
 </body></html>`
 }
 
-function renderGroup(g) {
+function renderBoard(g, shareUrl) {
+  const tiles = g.facts.map((f) => {
+    const p = f.product
+    const thumb = p.imageKey
+      ? `<img src="/assets/${esc(p.imageKey)}/card.webp" alt="${esc(p.name)}" loading="lazy">`
+      : tileFaceSvg(p, 300)
+    return `<div class="bd-tile">
+      <div class="bd-thumb">${thumb}</div>
+      <div>
+        <h3 class="bd-title">${esc(f.title)}</h3>
+        <div class="bd-meta">Available Size</div>
+        <div class="bd-val">${esc(f.sizes.join(' | '))}</div>
+        <div class="bd-meta">Available Surface</div>
+        <div class="bd-val">${esc(f.surface || '-')}</div>
+        <div class="bd-meta">Collection Name</div>
+        <div class="bd-val">${esc(f.collection || '-')}</div>
+      </div>
+    </div>`
+  }).join('')
+
+  const mockups = g.renders.map((r) => {
+    const placed = (r.render.placements ?? [])
+      .map((pl) => { const p = getProduct(pl.productId); return p ? `${esc(pl.surface)} — ${esc(p.name)}${pl.size ? ` (${esc(pl.size.replace('x', ' × '))} mm)` : ''}` : null })
+      .filter(Boolean)
+      .join(' &nbsp;·&nbsp; ')
+    const caption = [placed, r.render.description ? esc(r.render.description) : ''].filter(Boolean).join('<br>')
+    return `<figure>
+      <img src="/assets/${esc(r.render.imageKey)}/full.webp" alt="${esc(r.render.name || 'Mockup')}" loading="lazy">
+      ${caption ? `<figcaption>${caption}</figcaption>` : ''}
+    </figure>`
+  }).join('')
+
+  return `<section class="bd">
+  <div class="skicker">${esc(g.label)}</div>
+  <h2>${esc(g.title)}</h2>
+  <div class="bd-sheet">
+    ${g.facts.length ? `<div><img class="bd-img" src="${esc(shareUrl)}/board/${g.no}.jpg" alt="${esc(g.title)}"></div>` : '<div></div>'}
+    <div class="bd-tiles">${tiles}</div>
+    ${mockups ? `<div class="bd-3d">${mockups}</div>` : ''}
+  </div>
+</section>`
+}
+
+function renderGroup(g, shareUrl) {
+  if (g.board) return renderBoard(g, shareUrl)
   return `<section>
   <div class="skicker">${esc(g.kicker)}</div>
   <h2>${esc(g.title)}</h2>
@@ -119,22 +194,6 @@ function resolveSection(s) {
     if (!cat) return null
     return { kicker: 'Catalogue', title: cat.title, products: cat.productIds.map(getProduct).filter(Boolean) }
   }
-  if (s.kind === 'render') {
-    /* A mockup made in TT Moodboards: the picture, what was asked, the tiles. */
-    const r = s.render
-    if (!r) return null
-    const label = r.source === 'iva' ? 'Try IVA Custom' : r.source === 'moodboard' ? 'Moodboard' : 'Free Style'
-    const placed = (r.placements ?? [])
-      .map((pl) => { const p = getProduct(pl.productId); return p ? `${pl.surface}: ${p.name}` : null })
-      .filter(Boolean)
-    return {
-      kicker: `Mockup · ${label}`,
-      title: r.name || 'Mockup',
-      story: [r.description, placed.join(' · ')].filter(Boolean).join('\n\n'),
-      image: `/assets/${r.imageKey}/full.webp`,
-      products: (r.productIds ?? []).map(getProduct).filter(Boolean),
-    }
-  }
   if (s.kind === 'room') {
     /* A TTMockup mockup: the picture the client saw, and what was said about it. */
     const room = getRoom(s.roomId)
@@ -145,21 +204,6 @@ function resolveSection(s) {
       story: room.description,
       image: room.renderKey ? `/assets/${room.renderKey}/full.webp` : null,
       products: [],
-    }
-  }
-  if (s.kind === 'design') {
-    const d = s.design
-    if (!d) return null
-    /* Older bundles may carry incomplete items — degrade rather than throw. */
-    const items = Array.isArray(d.items) ? d.items.filter((i) => i && typeof i === 'object') : []
-    const seen = []
-    for (const i of [...items].sort((a, b) => (a.z ?? 0) - (b.z ?? 0))) {
-      if (i.kind === 'material' && i.productId && !seen.includes(i.productId)) seen.push(i.productId)
-    }
-    return {
-      kicker: d.kind === 'moodboard' ? 'Moodboard' : 'Free Style design',
-      title: d.name,
-      products: seen.map(getProduct).filter(Boolean),
     }
   }
   return null

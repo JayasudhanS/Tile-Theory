@@ -82,6 +82,20 @@ describe('is the AI set up', () => {
   })
 })
 
+describe('one picture at a time', () => {
+  it('refuses a second generation while the first is still being drawn', async () => {
+    const body = { source: 'freestyle', productIds: tiles.slice(0, 1) }
+    const [a, b] = await Promise.all([generate(asOwner(), body), generate(asOwner(), body)])
+    expect([a.status, b.status].sort()).toEqual([201, 409])
+    const refused = a.status === 409 ? a : b
+    expect(refused.body.error).toMatch(/already being made/)
+
+    /* And lets the next one through once the first is done. */
+    const next = await generate(asOwner(), body)
+    expect(next.status).toBe(201)
+  })
+})
+
 describe('Free Style', () => {
   it('makes a draft that says which tile went where, and keeps it only when approved', async () => {
     const res = await generate(asOwner(), {
@@ -102,6 +116,20 @@ describe('Free Style', () => {
     expect(kept.body).toMatchObject({ destination: 'rendered', render: { status: 'saved', name: 'Free Style mockup' } })
     const after = await request(app).get('/api/renders').set(asOwner())
     expect(after.body.some((r: { id: string }) => r.id === res.body.id)).toBe(true)
+  })
+
+  it('keeps the size chosen on the board with the tile it was chosen for', async () => {
+    const res = await generate(asOwner(), {
+      source: 'freestyle', productIds: tiles.slice(0, 3), description: 'A bathroom',
+      /* one real choice, one that is not a size, one for a tile not on the board */
+      sizes: { [tiles[1]!]: '300 x 600', [tiles[2]!]: 'huge', 'not-on-the-board': '100x100' },
+    })
+    expect(res.status).toBe(201)
+    expect(res.body.placements).toEqual([
+      { surface: 'Floor', productId: tiles[0] },
+      { surface: 'Walls', productId: tiles[1], size: '300x600' },
+      { surface: 'Feature wall', productId: tiles[2] },
+    ])
   })
 
   it('regenerating replaces the preview and deletes the old picture', async () => {

@@ -390,6 +390,8 @@ function TileEditor({ tile, facets, collections, onClose, onDone, onCollectionAd
     pattern: tile?.pattern ?? '',
     /* Every format it is made in, the tile's own included. */
     sizes: tile?.sizes?.length ? tile.sizes : (tile ? [tile.size] : []),
+    /* And every face, on the same reasoning. */
+    finishes: tile?.finishes?.length ? tile.finishes : (tile?.finish ? [tile.finish] : []),
     type: tile?.type ?? '',
     finish: tile?.finish ?? '',
     colour: tile?.colour ?? '',
@@ -526,15 +528,30 @@ function TileEditor({ tile, facets, collections, onClose, onDone, onCollectionAd
 
   const photoCount = (mainKey ? 1 : 0) + gallery.length + queued.length
 
-  /* Formats, as chips. The tile's own size is always among them and cannot be
-     taken off — a tile is made in the format it is. */
+  /*
+    FORMATS AND FACES, AS CHIPS.
+
+    The tile's own size and its own finish are always among them and cannot be
+    taken off — a tile is made in the format and the face it IS. Everything
+    else is another way the same body is sold, which is exactly what a client
+    asking "does this come in matt?" wants to know.
+  */
   const [sizeDraft, setSizeDraft] = useState('')
+  const [finishDraft, setFinishDraft] = useState('')
   const tidySize = (v: string) => v.trim().replace(/\s*[xX×]\s*/g, 'x')
   const addSize = () => {
     const value = tidySize(sizeDraft)
     if (!value) return
     setForm((f) => (f.sizes.includes(value) ? f : { ...f, sizes: [...f.sizes, value] }))
     setSizeDraft('')
+  }
+  const addFinish = () => {
+    const value = finishDraft.trim()
+    if (!value) return
+    setForm((f) => (f.finishes.some((x) => x.toLowerCase() === value.toLowerCase())
+      ? f
+      : { ...f, finishes: [...f.finishes, value] }))
+    setFinishDraft('')
   }
 
   /* ---- a new collection, without leaving the form ---- */
@@ -603,7 +620,7 @@ function TileEditor({ tile, facets, collections, onClose, onDone, onCollectionAd
     return {
       name: f.name, code: f.code, collectionId: f.collectionId,
       brand: f.brand, category: f.category, pattern: f.pattern,
-      sizes: f.sizes,
+      sizes: f.sizes, finishes: f.finishes,
       type: f.type, finish: f.finish, colour: f.colour,
       size: f.size, thickness: f.thickness, description: f.description,
       price: price === null ? null : Math.round(price),
@@ -858,9 +875,10 @@ function TileEditor({ tile, facets, collections, onClose, onDone, onCollectionAd
                 <Suggest label="Thickness" value={form.thickness} options={facets.thickness} onChange={(v) => set('thickness', v)} placeholder="9mm" />
               </div>
 
-              {/* A tile is rarely sold in one format, and a separate product
-                  per format is not how a showroom talks about it. */}
-              <Field label="Also made in">
+              {/* A tile is rarely sold in one format or one face, and a
+                  separate product per variant is not how a showroom talks
+                  about it. */}
+              <Field label="Also available in — sizes">
                 <div className="ted__sizes">
                   {form.sizes.map((s) => {
                     const own = tidySize(s) === tidySize(form.size)
@@ -882,6 +900,37 @@ function TileEditor({ tile, facets, collections, onClose, onDone, onCollectionAd
                       onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addSize() } }}
                       placeholder="800x2400" />
                     <button type="button" onClick={addSize} disabled={!sizeDraft.trim()}>Add</button>
+                  </span>
+                </div>
+              </Field>
+
+              <Field label="Also available in — finishes">
+                <div className="ted__sizes">
+                  {form.finishes.map((s) => {
+                    const own = s.toLowerCase() === form.finish.trim().toLowerCase()
+                    return (
+                      <span key={s} className={`ted__sizechip ${own ? 'is-own' : ''}`}>
+                        {s}
+                        {own ? <em>this tile</em> : (
+                          <button type="button" aria-label={`Remove ${s}`}
+                            onClick={() => setForm((f) => ({ ...f, finishes: f.finishes.filter((x) => x !== s) }))}>
+                            ×
+                          </button>
+                        )}
+                      </span>
+                    )
+                  })}
+                  <span className="ted__sizeadd">
+                    <input autoComplete="off" name="tile-finish-add" list="ted-finishes" value={finishDraft}
+                      onChange={(e) => setFinishDraft(e.target.value)}
+                      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addFinish() } }}
+                      placeholder="Glossy" />
+                    {/* The faces this showroom already sells, so nobody spells
+                        "Lappato" three ways across the catalogue. */}
+                    <datalist id="ted-finishes">
+                      {facets.finish.map((f) => <option key={f} value={f} />)}
+                    </datalist>
+                    <button type="button" onClick={addFinish} disabled={!finishDraft.trim()}>Add</button>
                   </span>
                 </div>
               </Field>

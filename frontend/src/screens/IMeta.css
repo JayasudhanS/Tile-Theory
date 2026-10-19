@@ -1,9 +1,15 @@
 /*
-  iMeta — the virtual showroom.
+  TT VIRTUAL SHOWROOM.
 
-  The header sits above the hall in the ordinary way; everything else is the
-  hall. The stage is `position: relative` and nothing else, because the scene
-  fills it absolutely and any control here floats on top in its own layer.
+  The header sits above the building in the ordinary way; everything else IS
+  the building. The stage is `position: relative` and nothing else, because
+  the scene fills it absolutely and every control floats on it in its own
+  layer — so the renderer could be replaced without a single button moving.
+
+  The chrome is plaster and cream on a plaster room, not dark glass. Every
+  other screen in HYBRID floats dark panels over photographs; here the room
+  behind is already the app's own light palette, and a dark card on it would
+  read as a different application.
 */
 
 .meta { height: 100%; min-height: 0; display: flex; flex-direction: column; }
@@ -15,7 +21,8 @@
   overflow: hidden;
   border-radius: var(--r-lg, 16px);
   margin: 0 var(--edge) var(--edge);
-  background: #0A0F0E;
+  border: 1px solid var(--line-soft);
+  background: var(--ground);
 }
 
 .meta__loading {
@@ -29,12 +36,36 @@
   color: var(--ink-faint);
 }
 
-/* ------------------------------------------------------------- the hint */
+/* --------------------------------------------------- nothing to walk yet */
+
+.meta__zero {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 40px;
+  text-align: center;
+  background: var(--ground);
+}
+.meta__zero strong {
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 500;
+  color: var(--ink);
+}
+.meta__zero p { margin: 0; max-width: 46ch; font-size: 15px; line-height: 1.6; color: var(--ink-soft); }
+.meta__zeroacts { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+
+/* ----------------------------------------------------------- the controls */
 
 /*
-  The whole card is the dismiss button. A separate × on a three-line hint is a
-  4px target beside a 300px one, and the only thing anybody wants to do with
-  this card is make it go away.
+  The whole hint card is the dismiss button. A separate × on a three-line hint
+  is a 4px target beside a 300px one, and the only thing anybody wants to do
+  with this card is make it go away.
 */
 .meta__hint {
   position: absolute;
@@ -47,22 +78,23 @@
   gap: 5px;
   padding: 14px 18px;
   border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, .10);
-  background: rgba(8, 16, 14, .82);
+  border: 1px solid var(--line-soft);
+  background: color-mix(in srgb, var(--ground-raised) 92%, transparent);
   backdrop-filter: blur(10px);
+  box-shadow: var(--shadow-xs, 0 2px 8px rgba(46, 39, 32, .10));
   text-align: left;
   cursor: pointer;
-  animation: metaHint .35s ease-out both;
+  animation: metaRise .35s ease-out both;
   transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
 }
-.meta__hint:hover { background: rgba(8, 16, 14, .92); border-color: rgba(255, 255, 255, .18); }
+.meta__hint:hover { background: var(--ground-raised); border-color: var(--accent); }
 
-@keyframes metaHint {
+@keyframes metaRise {
   from { opacity: 0; transform: translateY(8px); }
   to   { opacity: 1; transform: none; }
 }
 
-.meta__hint span { font-size: 12.5px; color: var(--ink-faint); white-space: nowrap; }
+.meta__hint span { font-size: 12.5px; color: var(--ink-soft); white-space: nowrap; }
 .meta__hint b { font-weight: 600; color: var(--ink); }
 .meta__hint em {
   margin-top: 4px;
@@ -73,7 +105,329 @@
   color: var(--accent);
 }
 
+/* Back to the middle of the floor, from anywhere in the building. */
+.meta__centre {
+  position: absolute;
+  right: 18px;
+  bottom: 18px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 17px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line-soft);
+  background: color-mix(in srgb, var(--ground-raised) 92%, transparent);
+  backdrop-filter: blur(10px);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: var(--shadow-xs, 0 2px 8px rgba(46, 39, 32, .10));
+  transition: border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.meta__centre:hover { border-color: var(--accent); color: var(--accent); }
+/* Stepped up to a picture, the way back is the card's own, not this. */
+.meta.is-focused .meta__centre { opacity: 0; pointer-events: none; }
+
+/* ------------------------------------------------ where you are */
+
+/*
+  The same plaster glass as every other control here, top left: the name of
+  the place you are standing in, and — once you have moved — the way back.
+*/
+.meta__where {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(420px, calc(100% - 200px));
+  padding: 6px 16px 6px 6px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line-soft);
+  background: color-mix(in srgb, var(--ground-raised) 92%, transparent);
+  backdrop-filter: blur(10px);
+  box-shadow: var(--shadow-xs, 0 2px 8px rgba(46, 39, 32, .10));
+  animation: metaRise .3s ease-out both;
+}
+.meta__where:not(:has(.meta__back)) { padding-left: 16px; }
+.meta__back {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--line-soft);
+  background: var(--ground-raised);
+  color: var(--ink);
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.meta__back:hover { border-color: var(--accent); color: var(--accent); }
+.meta__whereText { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.meta__whereText em {
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.meta__whereText strong {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Pictures still on their way — said, rather than left as blank frames. */
+.meta__fetch {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  z-index: 2;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  height: 34px;
+  padding: 0 15px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line-soft);
+  background: color-mix(in srgb, var(--ground-raised) 92%, transparent);
+  backdrop-filter: blur(10px);
+  font-size: 12.5px;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+.meta__spin {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  border-top-color: var(--accent);
+  animation: metaSpin .8s linear infinite;
+}
+@keyframes metaSpin { to { transform: rotate(360deg); } }
+
+/* The plan, top right: you, the places to stand, and how they join. */
+.meta__plan {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 8px 7px;
+  border-radius: 16px;
+  border: 1px solid var(--line-soft);
+  background: color-mix(in srgb, var(--ground-raised) 90%, transparent);
+  backdrop-filter: blur(10px);
+  box-shadow: var(--shadow-xs, 0 2px 8px rgba(46, 39, 32, .10));
+}
+.meta__plan svg { display: block; overflow: visible; }
+.meta__planlink { stroke: var(--line); stroke-width: 1.6; }
+.meta__plandot { cursor: pointer; }
+.meta__planhit { fill: transparent; }
+.meta__plandotmark {
+  fill: var(--ground-raised);
+  stroke: var(--ink-faint);
+  stroke-width: 1.6;
+  transition: fill var(--dur-fast) var(--ease), stroke var(--dur-fast) var(--ease);
+}
+.meta__plandot.is-hub .meta__plandotmark { stroke: var(--ink-soft); }
+.meta__plandot.is-wing .meta__plandotmark { stroke: var(--studio, #72B7FF); }
+.meta__plandot:hover .meta__plandotmark { fill: var(--accent); stroke: var(--accent); }
+/* Where you are is drawn as the arrow, not as a dot under it. */
+.meta__plandot.is-here .meta__plandotmark { display: none; }
+.meta__planme { fill: var(--accent); stroke: var(--ground-raised); stroke-width: 1.4; stroke-linejoin: round; }
+.meta__plankey {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  letter-spacing: .04em;
+  color: var(--ink-faint);
+}
+.meta__plankey i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1.6px solid var(--ink-faint);
+}
+.meta__plankey i.is-wing { margin-left: 6px; border-color: var(--studio, #72B7FF); }
+
+/* ------------------------------------------- stepped up to a mockup */
+
+/*
+  The picture itself is the 3D panel filling the view behind this. What
+  belongs in the DOM is the reading matter — the name, the tiles, the way
+  back — so it sits to one side and never covers the mockup it describes.
+*/
+.metacard {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  bottom: 16px;
+  z-index: 4;
+  width: min(360px, 42%);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  overflow-y: auto;
+  border-radius: 20px;
+  border: 1px solid var(--line-soft);
+  background: color-mix(in srgb, var(--ground-raised) 95%, transparent);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 18px 44px -24px rgba(46, 39, 32, .5);
+  animation: metaSlide .32s var(--ease-out, cubic-bezier(.2,.8,.3,1)) both;
+}
+@keyframes metaSlide {
+  from { opacity: 0; transform: translateX(18px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.metacard__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.metacard__cat {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.metacard__head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 25px;
+  font-weight: 500;
+  line-height: 1.12;
+  color: var(--ink);
+}
+.metacard__close {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--line-soft);
+  background: var(--ground-raised);
+  color: var(--ink-soft);
+  font-size: 19px;
+  line-height: 1;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.metacard__close:hover { border-color: var(--accent); color: var(--accent); }
+
+.metacard__text { margin: 0; font-size: 14px; line-height: 1.6; color: var(--ink-soft); }
+.metacard__text.is-empty { color: var(--ink-faint); }
+
+.metacard__tiles h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 10px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.metacard__tiles h3 em { font-style: normal; font-weight: 600; color: var(--accent); }
+
+.metacard__faces { display: grid; grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); gap: 12px 10px; }
+.metacard__tile {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.metacard__face {
+  display: block;
+  aspect-ratio: 1;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--line-soft);
+  background: var(--ground-sunken);
+  transition: border-color var(--dur-fast) var(--ease);
+}
+.metacard__face > :first-child { width: 100%; height: 100%; display: block; object-fit: cover; }
+.metacard__tile:hover .metacard__face { border-color: var(--accent); }
+.metacard__name { font-size: 12px; line-height: 1.3; color: var(--ink); overflow-wrap: anywhere; }
+
+/* The AI's picture, labelled as what it is. */
+.metacard__ai {
+  margin: 0;
+  padding: 11px 13px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  background: color-mix(in srgb, var(--accent) 7%, var(--ground-raised));
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+.metacard__ai b { color: var(--ink); font-weight: 600; }
+
+.metacard__placed { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.metacard__placed li {
+  display: grid;
+  grid-template-columns: 92px 1fr auto;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 13px;
+}
+.metacard__placed span { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-faint); }
+.metacard__placed b { font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.metacard__placed em { font-style: normal; font-size: 12px; color: var(--ink-soft); }
+
+.metacard__acts { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
+.metacard__acts .pillbtn { justify-content: center; width: 100%; }
+
+/* ------------------------------------------------------------- narrow */
+
 @media (max-width: 900px) {
   .meta__hint { left: 12px; bottom: 12px; padding: 11px 14px; }
   .meta__hint span { font-size: 11.5px; }
+  .meta__centre { right: 12px; bottom: 12px; }
+  .meta__where { top: 12px; left: 12px; max-width: calc(100% - 150px); }
+  .meta__fetch { top: auto; bottom: 66px; }
+  /* Small and out of the way upright; the plan is a glance, not a map. */
+  .meta__plan { top: 12px; right: 12px; padding: 6px; }
+  .meta__plan svg { width: 96px; height: 96px; }
+  .meta__plankey { display: none; }
+  /* Upright, the card takes the bottom of the screen rather than a third of
+     its width — which would leave the mockup a letterbox. */
+  .metacard {
+    top: auto;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    width: auto;
+    max-height: 56%;
+  }
+  @keyframes metaSlide {
+    from { opacity: 0; transform: translateY(18px); }
+    to   { opacity: 1; transform: none; }
+  }
 }

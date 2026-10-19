@@ -4,8 +4,8 @@ import { arrange, toItems } from './trayLayout'
 import type { Design, DesignItem, Render, RenderSource, ShareSection } from './types'
 
 /*
-  TT MOODBOARDS — the calls behind Moodboards, Free Style, Try IVA Custom and
-  Rendered Mockups, in one place so the screens stay about layout.
+  TT MOODBOARDS — the calls behind Moodboards, Free Style and Rendered
+  Mockups, in one place so the screens stay about layout.
 
   A BOARD is an ordered list of tiles. Order matters: the first tile is the
   floor when the AI makes a mockup, the second the walls, the third a feature
@@ -42,16 +42,31 @@ export function boardSection(name: string, productIds: string[], id?: string, it
 
 /* ------------------------------------------------------------- moodboards */
 
-/* Changing or deleting a saved moodboard needs a reason (Activity); making one does not. */
-export async function saveMoodboard(input: { id?: string; name: string; items: DesignItem[]; reason?: string }) {
-  const body = { kind: 'moodboard', name: input.name, items: input.items }
+/*
+  Changing or deleting a saved moodboard needs a reason (Activity); making one
+  does not.
+
+  KIND MATTERS. 'moodboard' is showroom content and travels in the catalogue
+  payload, so it appears in Moodboards for everyone. 'freestyle' is the board
+  somebody built on their way to a mockup: it is stored so a rendered mockup
+  can still name — and reopen — what it was made from, and the catalogue
+  filters it out, so it never turns up in the Moodboards list.
+*/
+export async function saveMoodboard(input: {
+  id?: string; name: string; items: DesignItem[]; reason?: string; kind?: Design['kind']
+}) {
+  const body = { kind: input.kind ?? 'moodboard', name: input.name, items: input.items }
   const res = input.id
     ? await api<Design>(`/api/designs/${input.id}`, { method: 'PUT', body, reason: input.reason })
     : await api<Design>('/api/designs', { method: 'POST', body })
-  /* Moodboards travel in the catalogue payload, so the list catches up. */
-  if (res.ok) await refreshCatalogue()
+  /* Moodboards travel in the catalogue payload, so the list catches up. A
+     freestyle board is not in it, so there is nothing to refresh for. */
+  if (res.ok && (input.kind ?? 'moodboard') === 'moodboard') await refreshCatalogue()
   return res
 }
+
+/* A board by id — how a rendered mockup reopens the one it was made from. */
+export const getDesign = (id: string) => api<Design>('/api/designs/' + id)
 
 export async function deleteMoodboard(id: string, reason: string) {
   const res = await api(`/api/designs/${id}`, { method: 'DELETE', reason })
@@ -78,6 +93,8 @@ export const aiStatus = () => (getToken() ? api<AiStatus>('/api/ai/status') : si
 export function generateMockup(input: {
   source: RenderSource
   productIds: string[]
+  /** Per tile, the format it is laid in for this room, in mm — "800x800". */
+  sizes?: Record<string, string>
   description: string
   roomImageKey?: string | null
   boardId?: string | null

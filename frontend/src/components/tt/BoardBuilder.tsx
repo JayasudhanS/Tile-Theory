@@ -13,11 +13,11 @@ import {
   type AiStatus, type Approved,
 } from '../../data/ttMoodboards'
 import {
-  arrange, clamp, feet, fit, layoutOf, parseSize, presetRect, reshape, toItems,
+  arrange, clamp, feet, fit, layoutOf, millimetres, parseSize, presetRect, reshape, toItems,
   type Layout, type Piece, type Rect,
 } from '../../data/trayLayout'
 import type { ActiveFilter, Design, Product, Render } from '../../data/types'
-import { AiMockupDialog } from './AiMockupDialog'
+import { AiMockupPanel } from './AiMockupPanel'
 import { askReason } from '../ReasonPrompt'
 import { AddMockupDialog } from './AddMockupDialog'
 import trayArt from '../../assets/tt/tray.webp'
@@ -59,7 +59,7 @@ import './BoardBuilder.css'
     iva        Free Style, on a photo of the client's own room.
 */
 
-export type BoardMode = 'moodboard' | 'freestyle' | 'iva'
+export type BoardMode = 'moodboard' | 'freestyle'
 
 const MAX_TILES = 8
 const sizeOf = (id: string) => repository.getProduct(id)?.size ?? ''
@@ -109,20 +109,24 @@ export function BoardBuilder({ mode, board, initialTiles, title, onBack, backLab
   const [dirty, setDirty] = useState(false)
   const [busy, setBusy] = useState<string | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(() => tileIds[0] ?? null)
+  const [detailId, setDetailId] = useState<string | null>(null)
   const [cropping, setCropping] = useState(false)
+  /* Tapping the same round face again closes its panel. */
+  const openDetail = (id: string) => { setSelectedId(id); setDetailId((cur) => (cur === id ? null : id)) }
 
   const tiles = useMemo(
     () => tileIds.map((id) => repository.getProduct(id)).filter((p): p is Product => Boolean(p && p.status === 'published')),
     [tileIds, version],
   )
-  const selected = tiles.find((t) => t.id === selectedId) ?? null
-  const selectedAt = selected ? tiles.indexOf(selected) : -1
+  const detailTile = tiles.find((t) => t.id === detailId) ?? null
+  const detailAt = detailTile ? tiles.indexOf(detailTile) : -1
 
   /* ------------------------------------------------ board, with undo */
   const [past, setPast] = useState<Layout[]>([])
   const [future, setFuture] = useState<Layout[]>([])
   const keepSelection = (next: Layout) => {
     if (selectedId && !next.ids.includes(selectedId)) { setSelectedId(next.ids[0] ?? null); setCropping(false) }
+    if (detailId && !next.ids.includes(detailId)) setDetailId(null)
   }
   const commit = (next: Layout) => {
     setPast((p) => [...p.slice(-60), layout])
@@ -301,7 +305,7 @@ export function BoardBuilder({ mode, board, initialTiles, title, onBack, backLab
     if (!p.started) {
       /* A tap. */
       if (p.kind === 'shelf') toggleTile(p.id)
-      else setSelectedId(p.id)
+      else { setSelectedId(p.id); setDetailId(p.id) }
     } else if (p.kind === 'shelf') {
       if (overAt(e.clientX, e.clientY) === 'tray') {
         const pt = toFloor(e.clientX, e.clientY)
@@ -355,7 +359,8 @@ export function BoardBuilder({ mode, board, initialTiles, title, onBack, backLab
   const [aiOpen, setAiOpen] = useState(false)
   const [addOpen, setAddOpen] = useState(false)
 
-  /* Try IVA Custom: the client's room. */
+  /* Free Style, on the client's own room: optional, and the AI imagines the
+     room when there is none. */
   const [room, setRoom] = useState<{ key: string; url: string } | null>(null)
   const roomInput = useRef<HTMLInputElement>(null)
   async function chooseRoom(file: File | undefined) {
@@ -368,15 +373,42 @@ export function BoardBuilder({ mode, board, initialTiles, title, onBack, backLab
     push('Room photo added')
   }
 
-  /* Kept mockups from this visit (Free Style / IVA), and which go in the share. */
+  /* Kept mockups from this visit (Free Style). */
   const [results, setResults] = useState<Render[]>([])
   const [picked, setPicked] = useState<Set<string>>(new Set())
+  const togglePick = (id: string) =>
+    setPicked((p) => { const next = new Set(p); if (next.has(id)) next.delete(id); else next.add(id); return next })
   /* Mockups this board sent to TTMockup (Moodboard). */
   const [sent, setSent] = useState<{ id: string; name: string }[]>([])
-  const [sheetOpen, setSheetOpen] = useState(false)
+
+  /*
+    A FREE STYLE BOARD IS KEPT BEFORE THE AI RUNS.
+
+    A rendered mockup has to be able to say which board made it, and to open
+    that board again for editing — so the board is saved (as a 'freestyle'
+    design, which the catalogue filters out of Moodboards) and its id travels
+    with the render. Saving again updates the same board rather than leaving a
+    trail of copies behind every regenerate.
+  */
+  async function keepBoard(): Promise<string | null> {
+    if (mode !== 'freestyle' || tiles.length === 0) return savedId
+    const res = await saveMoodboard({
+      id: savedId ?? undefined,
+      kind: 'freestyle',
+      name: boardName,
+      items: toItems(liveLayout()),
+    })
+    /* A board that will not save is not worth blocking the mockup for — the
+       picture is what the client is waiting on. It simply has no board to
+       reopen. */
+    if (!res.ok) return savedId
+    setSavedId(res.data.id)
+    setDirty(false)
+    return res.data.id
+  }
 
   /* Say why the AI cannot run instead of greying the button out. */
-  function tryAi() {
+  async function tryAi() {
     if (!signedIn) { push('AI mockups need an account — sign in first.'); openAccountSheet(); return }
     if (!ai?.configured) {
       push(isAdmin
@@ -385,7 +417,9 @@ export function BoardBuilder({ mode, board, initialTiles, title, onBack, backLab
       return
     }
     if (tiles.length === 0) { push('Put a few tiles on the tray first — the AI builds the room from them.'); return }
-    if (mode === 'iva' && !room) { push('Add the photo of the room first.'); roomInput.current?.click(); return }
+    setBusy('Saving the board…')
+    await keepBoard()
+    setBusy(null)
     setAiOpen(true)
   }
 
@@ -400,7 +434,6 @@ export function BoardBuilder({ mode, board, initialTiles, title, onBack, backLab
       setSent((s) => [...s, { id: result.mockupId, name: made?.name ?? 'Mockup' }])
       push('Saved to TTMockup')
     }
-    setSheetOpen(true)
   }
 
   async function removeResult(r: Render) {
@@ -417,7 +450,7 @@ export function BoardBuilder({ mode, board, initialTiles, title, onBack, backLab
   }
 
   /* --------------------------------------------------- save, share, delete */
-  const boardName = name.trim() || (mode === 'iva' ? 'My room' : mode === 'freestyle' ? 'Free Style board' : '')
+  const boardName = name.trim() || (mode === 'freestyle' ? (room ? 'My room' : 'Free Style board') : '')
   /* Only the tiles still in the catalogue go into what is saved and shared. */
   const liveLayout = (): Layout => ({ ids: tiles.map((t) => t.id), at: layout.at })
 
@@ -468,13 +501,27 @@ export function BoardBuilder({ mode, board, initialTiles, title, onBack, backLab
     navigate('/deco/moodboards')
   }
 
+  /*
+    The stage is ONE PAGE SCROLLED SIDEWAYS, so a panel that opens past the
+    right edge would otherwise appear where nobody is looking. Each one brings
+    itself into view as it opens.
+  */
+  const detailCol = useRef<HTMLElement>(null)
+  const aiCol = useRef<HTMLElement>(null)
+  const renderCol = useRef<HTMLElement>(null)
+  const bring = (el: HTMLElement | null) =>
+    el?.scrollIntoView({ behavior: 'smooth', inline: 'end', block: 'nearest' })
+  useEffect(() => { if (detailId) bring(detailCol.current) }, [detailId])
+  useEffect(() => { if (aiOpen) bring(aiCol.current) }, [aiOpen])
+  useEffect(() => { if (results.length + sent.length > 0) bring(renderCol.current) }, [results.length, sent.length])
+
   /* ------------------------------------------------------ header actions */
   const made = results.length + sent.length
   const actions = readOnly ? (
     <button className="bb2__act bb2__act--primary" onClick={share}><ShareGlyph /> Share</button>
   ) : (
     <>
-      {mode === 'iva' && (
+      {mode === 'freestyle' && (
         <button className={`bb2__act bb2__roombtn ${room ? 'is-set' : ''}`} onClick={() => roomInput.current?.click()}
           disabled={Boolean(busy)}>
           {room ? <img src={room.url} alt="" /> : <PictureGlyph />}
@@ -482,14 +529,15 @@ export function BoardBuilder({ mode, board, initialTiles, title, onBack, backLab
         </button>
       )}
       {made > 0 && (
-        <button className="bb2__act" onClick={() => setSheetOpen(true)}>Mockups <em>{made}</em></button>
+        <button className="bb2__act" onClick={() => bring(renderCol.current)}>Mockups <em>{made}</em></button>
       )}
       {mode === 'moodboard' && (
         <button className="bb2__act" onClick={() => (tiles.length ? setAddOpen(true) : push('Put some tiles on the tray first.'))}>
           <PictureGlyph /> Add mockup
         </button>
       )}
-      <button className={`bb2__act ${mode === 'moodboard' ? '' : 'bb2__act--primary'}`} onClick={tryAi}>
+      <button className={`bb2__act ${mode === 'moodboard' ? '' : 'bb2__act--primary'}`} onClick={() => void tryAi()}
+        disabled={busy === 'Saving the board…'}>
         <SparkGlyph /> {mode === 'moodboard' ? 'AI mockup' : 'Create mockup'}
       </button>
       {(mode !== 'moodboard' || savedId) && (
@@ -508,6 +556,13 @@ export function BoardBuilder({ mode, board, initialTiles, title, onBack, backLab
   )
 
   const ghostTile = ghost ? repository.getProduct(ghost.id) : null
+
+  /* The format each tile is laid in on THIS board — what the owner set in the
+     size box, or the catalogue's own. The AI draws these, not the catalogue's. */
+  const boardSizes = useMemo(
+    () => Object.fromEntries(tiles.map((t) => [t.id, layout.at[t.id]?.size || t.size])),
+    [tiles, layout],
+  )
 
   return (
     <div className={`bb2 bb2--${mode} ${readOnly ? 'is-readonly' : ''}`}>
@@ -536,7 +591,7 @@ export function BoardBuilder({ mode, board, initialTiles, title, onBack, backLab
                   value={name}
                   maxLength={120}
                   onChange={(e) => { setName(e.target.value); setDirty(true) }}
-                  placeholder={mode === 'moodboard' ? 'Name this moodboard' : mode === 'iva' ? 'Name this room (optional)' : 'Name this board (optional)'}
+                  placeholder={mode === 'moodboard' ? 'Name this moodboard' : room ? 'Name this room (optional)' : 'Name this board (optional)'}
                   aria-label="Board name"
                 />
                 <PencilGlyph />
@@ -603,30 +658,112 @@ export function BoardBuilder({ mode, board, initialTiles, title, onBack, backLab
           )}
         </section>
 
-        {/* ------------------------------------------------ the tile */}
-        <aside className="bb2__col bb2__selcol" aria-label="Selected tile">
-          <h2 className="bb2__coltitle">Selected Tile</h2>
-          {selected ? (
-            <SelectedTile
-              key={selected.id}
-              tile={selected}
-              index={selectedAt}
-              count={tiles.length}
-              piece={layout.at[selected.id] ?? { ...presetRect(selectedAt, tiles.length), size: selected.size }}
-              readOnly={readOnly}
-              cropping={cropping}
-              onCrop={() => setCropping((c) => !c)}
-              onSize={(size) => setSize(selected.id, size)}
-              onMove={(by) => move(selected.id, by)}
-              onRemove={() => takeOff(selected.id)}
-              onMore={() => openProduct(selected.id, 'ttmoodboards')}
-            />
-          ) : (
-            <p className="bb2__selnone">
-              {tiles.length === 0 ? 'Tiles you put on the tray show here, with everything about them.' : 'Tap a tile on the tray to see it here.'}
-            </p>
-          )}
+        {/* ------------------------- the tiles on the board, as round faces */}
+        <aside className="bb2__col bb2__rail" aria-label="Tiles on this board">
+          <h2 className="bb2__coltitle">Tiles used</h2>
+          <div className="bb2__railscroll scroll">
+            {tiles.map((t, i) => (
+              <button
+                key={t.id}
+                className={`bb2__dot ${detailId === t.id ? 'is-open' : ''}`}
+                onClick={() => openDetail(t.id)}
+                aria-expanded={detailId === t.id}
+                aria-label={`${t.name}, ${surfaceFor(i)} — see its details`}
+              >
+                <span className="bb2__dotface"><TileImage product={t} /><b>{i + 1}</b></span>
+                <span className="bb2__dottext">
+                  <strong>{t.name}</strong>
+                  <em>{t.size.replace(/x/i, '×')}</em>
+                </span>
+              </button>
+            ))}
+            {tiles.length === 0 && (
+              <p className="bb2__selnone">
+                {readOnly ? 'This board is empty.' : 'Tiles you put on the tray show here. Tap one for everything about it.'}
+              </p>
+            )}
+          </div>
         </aside>
+
+        {/* ------------------------------- what the tapped round face opens */}
+        {detailTile && (
+          <aside className="bb2__col bb2__detail" ref={detailCol} aria-label={`About ${detailTile.name}`}>
+            <header className="bb2__detailhead">
+              <h2 className="bb2__coltitle">Tile details</h2>
+              <button className="bb2__panelclose" onClick={() => setDetailId(null)} aria-label="Close tile details">×</button>
+            </header>
+            <div className="bb2__detailscroll scroll">
+              <SelectedTile
+                key={detailTile.id}
+                tile={detailTile}
+                index={detailAt}
+                count={tiles.length}
+                piece={layout.at[detailTile.id] ?? { ...presetRect(detailAt, tiles.length), size: detailTile.size }}
+                readOnly={readOnly}
+                cropping={cropping}
+                onCrop={() => setCropping((c) => !c)}
+                onSize={(size) => setSize(detailTile.id, size)}
+                onMove={(by) => move(detailTile.id, by)}
+                onRemove={() => takeOff(detailTile.id)}
+                onMore={() => openProduct(detailTile.id, 'ttmoodboards')}
+              />
+            </div>
+          </aside>
+        )}
+
+        {/* --------------------------- describe the room, beside the tile */}
+        {aiOpen && (
+          <AiMockupPanel
+            panelRef={aiCol}
+            source={mode}
+            tiles={tiles}
+            sizes={boardSizes}
+            roomImageKey={room?.key}
+            roomPreview={room?.url}
+            boardId={savedId}
+            boardName={boardName}
+            onClose={() => setAiOpen(false)}
+            onApproved={approved}
+          />
+        )}
+
+        {/* ------------------------------------ the mockups this board made */}
+        {made > 0 && (
+          <aside className="bb2__col bb2__render" ref={renderCol} aria-label="Mockups from this board">
+            <header className="bb2__detailhead">
+              <h2 className="bb2__coltitle">Mockup</h2>
+              <span className="bb2__count">{made}</span>
+            </header>
+            <div className="bb2__renderscroll scroll">
+              {results.map((r) => (
+                <figure key={r.id} className={`bb2__result ${picked.has(r.id) ? 'is-picked' : ''}`}>
+                  <img src={assetUrl(r.imageKey, 'card')} alt={r.name} />
+                  <figcaption>
+                    <em>{r.placements.map((pl) => `${pl.surface}: ${repository.getProduct(pl.productId)?.name ?? '—'}`).join(' · ')}</em>
+                    <label>
+                      <input type="checkbox" name={`share-${r.id}`} checked={picked.has(r.id)} onChange={() => togglePick(r.id)} />
+                      <span>{picked.has(r.id) ? 'In the share' : 'Add to the share'}</span>
+                    </label>
+                    <button className="bb2__danger" onClick={() => void removeResult(r)}>Delete</button>
+                  </figcaption>
+                </figure>
+              ))}
+              {sent.map((m) => (
+                <button key={m.id} className="bb2__sentrow" onClick={() => navigate(`/mockup?m=${m.id}`)}>
+                  <strong>{m.name}</strong><em>In TTMockup — open</em>
+                </button>
+              ))}
+            </div>
+            {results.length > 0 && (
+              <footer className="bb2__renderfoot">
+                <button className="bb2__act bb2__act--primary" onClick={share}>
+                  <ShareGlyph /> Share {picked.size > 0 ? `board + ${picked.size}` : 'the board'}
+                </button>
+                <button className="bb2__textbtn" onClick={() => navigate('/deco/rendered')}>All Rendered Mockups</button>
+              </footer>
+            )}
+          </aside>
+        )}
       </div>
 
       {/* The tile following the finger. */}
@@ -636,32 +773,6 @@ export function BoardBuilder({ mode, board, initialTiles, title, onBack, backLab
         </div>
       )}
 
-      {sheetOpen && (
-        <MockupsSheet
-          results={results}
-          sent={sent}
-          picked={picked}
-          onPick={(id) => setPicked((p) => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n })}
-          onDelete={(r) => void removeResult(r)}
-          onShare={share}
-          onOpenMockup={(id) => navigate(`/mockup?m=${id}`)}
-          onAll={() => navigate('/deco/rendered')}
-          onClose={() => setSheetOpen(false)}
-        />
-      )}
-
-      {aiOpen && (
-        <AiMockupDialog
-          source={mode}
-          tiles={tiles}
-          roomImageKey={room?.key}
-          roomPreview={room?.url}
-          boardId={mode === 'moodboard' ? savedId : null}
-          boardName={boardName}
-          onClose={() => setAiOpen(false)}
-          onApproved={approved}
-        />
-      )}
       {addOpen && (
         <AddMockupDialog
           tiles={tiles}
@@ -828,23 +939,41 @@ function SelectedTile({ tile, index, count, piece, readOnly, cropping, onCrop, o
   const collection = repository.getCollection(tile.collectionId)?.name ?? '—'
   const formats = [...new Set([tile.size, ...(tile.sizes ?? [])])].filter((s) => parseSize(s))
 
-  /* The size box: what the sample stands for, in the unit the owner thinks in. */
+  /*
+    The size box: what the sample stands for, in the unit the owner thinks in.
+
+    EXACT, not rounded to a friendly step. It used to show 800 mm as 2.5 ft (it
+    is 2.62), and worse, pressing Apply on that number wrote 762 mm back — the
+    tile changed size by being looked at. Two rules now: the field shows the
+    real value, and a dimension the owner did not touch keeps its exact
+    millimetres however it was displayed.
+  */
   const [unit, setUnit] = useState<Unit>('ft')
   const show = (mm: number) => {
     const v = mm / TO_MM[unit]
-    return String(unit === 'ft' ? Math.round(v * 4) / 4 : Math.round(v * 10) / 10)
+    if (unit === 'mm') return String(Math.round(v))
+    return String(Math.round(v * (unit === 'cm' ? 10 : 100)) / (unit === 'cm' ? 10 : 100))
   }
   const current = parseSize(piece.size) ?? parseSize(tile.size) ?? [600, 600]
   const [w, setW] = useState(() => show(current[0]))
   const [h, setH] = useState(() => show(current[1]))
-  useEffect(() => { setW(show(current[0])); setH(show(current[1])) }, [piece.size, unit])
+  /* What the fields said when they were last filled in from the real size. */
+  const filled = useRef({ w: show(current[0]), h: show(current[1]) })
+  useEffect(() => {
+    const nw = show(current[0])
+    const nh = show(current[1])
+    filled.current = { w: nw, h: nh }
+    setW(nw)
+    setH(nh)
+  }, [piece.size, unit])
 
   function apply(e: React.FormEvent) {
     e.preventDefault()
-    const a = Number(w) * TO_MM[unit]
-    const b = Number(h) * TO_MM[unit]
+    const a = w === filled.current.w ? current[0] : Number(w) * TO_MM[unit]
+    const b = h === filled.current.h ? current[1] : Number(h) * TO_MM[unit]
     if (!(a > 0 && b > 0)) return
-    onSize(`${Math.round(a)}x${Math.round(b)}`)
+    const next = `${Math.round(a)}x${Math.round(b)}`
+    if (next !== piece.size) onSize(next)
   }
 
   const rows: [string, string][] = [
@@ -905,6 +1034,10 @@ function SelectedTile({ tile, index, count, piece, readOnly, cropping, onCrop, o
             </select>
             <button type="submit">Apply</button>
           </form>
+          <p className="bb2__exact">
+            Exactly <b>{millimetres(piece.size)}</b>
+            <span> · {feet(piece.size)}</span>
+          </p>
           <p className="bb2__sizenote">
             {cropping ? 'Drag the handles on the tray to crop the sample; drag the sample to move it.' : 'The sample takes this size’s shape. Drag it on the tray to move it.'}
           </p>
@@ -916,67 +1049,6 @@ function SelectedTile({ tile, index, count, piece, readOnly, cropping, onCrop, o
       </dl>
       {tile.description && <p className="bb2__seldesc">{tile.description}</p>}
       <button className="bb2__more" onClick={onMore}>More details <ArrowGlyph dir={1} /></button>
-    </div>
-  )
-}
-
-/* ============================================================ mockups sheet */
-
-function MockupsSheet({ results, sent, picked, onPick, onDelete, onShare, onOpenMockup, onAll, onClose }: {
-  results: Render[]
-  sent: { id: string; name: string }[]
-  picked: Set<string>
-  onPick: (id: string) => void
-  onDelete: (r: Render) => void
-  onShare: () => void
-  onOpenMockup: (id: string) => void
-  onAll: () => void
-  onClose: () => void
-}) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
-
-  return (
-    <div className="bb2__sheetwrap">
-      <div className="bb2__scrim" onClick={onClose} />
-      <aside className="bb2__sheet" role="dialog" aria-label="Mockups from this board">
-        <header className="bb2__sheethead">
-          <h3>Mockups from this board</h3>
-          <button onClick={onClose} aria-label="Close">×</button>
-        </header>
-        <div className="bb2__sheetbody">
-          {results.map((r) => (
-            <figure key={r.id} className={`bb2__result ${picked.has(r.id) ? 'is-picked' : ''}`}>
-              <img src={assetUrl(r.imageKey, 'card')} alt={r.name} />
-              <figcaption>
-                <label>
-                  <input type="checkbox" name={`share-${r.id}`} checked={picked.has(r.id)} onChange={() => onPick(r.id)} />
-                  <span>{picked.has(r.id) ? 'In the share' : 'Add to the share'}</span>
-                </label>
-                <em>{r.placements.map((pl) => `${pl.surface}: ${repository.getProduct(pl.productId)?.name ?? '—'}`).join(' · ')}</em>
-                <button className="bb2__danger" onClick={() => onDelete(r)}>Delete</button>
-              </figcaption>
-            </figure>
-          ))}
-          {sent.length > 0 && (
-            <div className="bb2__sent">
-              <span>Sent to TTMockup</span>
-              {sent.map((m) => <button key={m.id} onClick={() => onOpenMockup(m.id)}>{m.name} <em>Open</em></button>)}
-            </div>
-          )}
-        </div>
-        {results.length > 0 && (
-          <footer className="bb2__sheetfoot">
-            <button className="bb2__act bb2__act--primary" onClick={onShare}>
-              <ShareGlyph /> Share {picked.size > 0 ? `board + ${picked.size}` : 'the board'}
-            </button>
-            <button className="bb2__textbtn" onClick={onAll}>All Rendered Mockups</button>
-          </footer>
-        )}
-      </aside>
     </div>
   )
 }

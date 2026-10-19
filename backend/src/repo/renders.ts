@@ -21,7 +21,7 @@ export interface ApiRender {
   name: string
   description: string
   productIds: string[]
-  placements: { surface: string; productId: string }[]
+  placements: { surface: string; productId: string; size?: string }[]
   boardId: string | null
   provider: string
   createdBy: string | null
@@ -42,7 +42,7 @@ export async function createDraft(input: {
   name: string
   description: string
   productIds: string[]
-  placements: { surface: string; productId: string }[]
+  placements: { surface: string; productId: string; size?: string }[]
   boardId: string | null
   provider: string
   createdBy: string

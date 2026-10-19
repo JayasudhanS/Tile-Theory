@@ -75,6 +75,13 @@ export const products = sqliteTable('products', {
   */
   size: text('size').notNull(),
   sizes: text('sizes', { mode: 'json' }).$type<string[]>().notNull().default([]),
+  /*
+    And the same for the FACE. `finish` is the one this row is; `finishes` is
+    every face the tile is made in, because the same body comes matt, glossy
+    and carved, and a showroom should no more invent a product per finish
+    than it does per format.
+  */
+  finishes: text('finishes', { mode: 'json' }).$type<string[]>().notNull().default([]),
   thickness: text('thickness').notNull(),
   description: text('description').notNull().default(''),
 
@@ -292,7 +299,7 @@ export const renders = sqliteTable('renders', {
   /** The board's tiles, in board order. */
   productIds: text('product_ids', { mode: 'json' }).$type<string[]>().notNull().default([]),
   /** Which tile the AI was asked to put where — floor, walls, feature wall… */
-  placements: text('placements', { mode: 'json' }).$type<{ surface: string; productId: string }[]>().notNull().default([]),
+  placements: text('placements', { mode: 'json' }).$type<{ surface: string; productId: string; size?: string }[]>().notNull().default([]),
   /** The saved moodboard it came from, if any. */
   boardId: text('board_id'),
   provider: text('provider').notNull().default(''),

@@ -52,14 +52,14 @@ async function version(): Promise<string> {
  * `identity` must capture everything that changes the output apart from the
  * catalogue: which bundle, its client and project names, its sections.
  */
-export async function keyFor(identity: unknown): Promise<string> {
+export async function keyFor(identity: unknown, ext = 'pdf'): Promise<string> {
   const v = await version()
   const hash = createHash('sha256')
     .update(v)
     .update(' ')
     .update(JSON.stringify(identity))
     .digest('hex')
-  return `${PREFIX}/${v}/${hash.slice(0, 32)}.pdf`
+  return `${PREFIX}/${v}/${hash.slice(0, 32)}.${ext}`
 }
 
 /**
@@ -71,15 +71,18 @@ export async function keyFor(identity: unknown): Promise<string> {
 export async function withCache(
   identity: unknown,
   render: () => Promise<Buffer>,
+  /* A board picture is derived from the catalogue exactly as a PDF is, so it
+     shares the rule above — and the pruning — under its own extension. */
+  opts: { ext?: string; type?: string } = {},
 ): Promise<{ body: Buffer; hit: boolean; key: string }> {
-  const key = await keyFor(identity)
+  const key = await keyFor(identity, opts.ext ?? 'pdf')
 
   const cached = await storage.get(key)
   if (cached && cached.length > 0) return { body: cached, hit: true, key }
 
   const body = await render()
   try {
-    await storage.put(key, body, 'application/pdf')
+    await storage.put(key, body, opts.type ?? 'application/pdf')
   } catch (err) {
     /* A cache that cannot write is slow, not broken — the client still gets
        their document. */

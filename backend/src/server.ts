@@ -25,6 +25,7 @@ import { withCache as pdfCache, pruneStale } from './pdf/cache.js'
 import { renderSharePdf } from './pdf/generate.js'
 import { renderLandingPage } from './pages/landing.js'
 import { attachRenders, renderSectionProblem } from './share/renders.js'
+import { foldBoards, isBoard, boardImageFor } from './share/boards.js'
 import { documentKey } from './assets/documents.js'
 import { storage, verifyStorage } from './storage/index.js'
 
@@ -351,6 +352,41 @@ app.get('/s/:id/pdf', route(async (req, res) => {
      .set('ETag', etag)
      .set('X-Cache', hit ? 'hit' : 'miss')
      .send(body)
+}))
+
+/*
+  A board's picture, for the page above. It is composed from the catalogue at
+  request time and cached on the same fingerprint as the PDF, so the tiles and
+  names on it are never older than the specifications beside it.
+
+  Boards are numbered in the order the page shows them, which is the order
+  foldBoards produces for this bundle — the page and this route cannot
+  disagree because they ask the same function.
+*/
+app.get('/s/:id/board/:n.jpg', route(async (req, res) => {
+  const bundle = await getBundle(param(req, 'id'))
+  if (!bundle) throw notFound('This link is no longer available')
+
+  const n = Number(param(req, 'n'))
+  await attachRenders(bundle.sections as never[], { withImages: false })
+  const board = Number.isInteger(n) && n >= 0
+    ? foldBoards(bundle.sections as never[]).filter(isBoard)[n]
+    : undefined
+  if (!board || board.productIds.length === 0) throw notFound('That board is not in this share')
+
+  const { body, key } = await pdfCache(
+    { kind: 'board', id: bundle.id, n, title: board.title, productIds: board.productIds },
+    async () => {
+      const picture = await boardImageFor(board, { width: 1080 })
+      if (!picture) throw notFound('That board has no tiles to show')
+      return picture
+    },
+    { ext: 'jpg', type: 'image/jpeg' },
+  )
+
+  const etag = `"${key.split('/').pop()?.replace('.jpg', '')}"`
+  if (req.headers['if-none-match'] === etag) { res.status(304).end(); return }
+  res.type('image/jpeg').set('ETag', etag).set('Cache-Control', 'public, max-age=300').send(body)
 }))
 
 /* Owner-facing: what has been sent out, and did the client open it? */

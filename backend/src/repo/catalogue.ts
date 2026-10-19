@@ -25,7 +25,7 @@ export interface ApiProduct {
   type: string; finish: string; colour: string
   size: string; thickness: string; description: string
   /** Every format it is made in, and its other photographs in order. */
-  sizes: string[]; images: string[]
+  sizes: string[]; finishes: string[]; images: string[]
   variantGroup?: string; status: 'published' | 'draft'
   imageKey?: string | null; textureKey?: string | null; applicationKey?: string | null
   price?: number | null; priceUnit?: string
@@ -73,8 +73,10 @@ const toProduct = (r: typeof products.$inferSelect, images: string[] = []): ApiP
   brand: r.brand, category: r.category, pattern: r.pattern,
   type: r.type, finish: r.finish, colour: r.colour,
   size: r.size, thickness: r.thickness, description: r.description,
-  /* A tile made in one format still answers "which sizes?" truthfully. */
+  /* A tile made in one format still answers "which sizes?" truthfully, and
+     the same goes for the one face it comes in. */
   sizes: r.sizes.length > 0 ? r.sizes : [r.size],
+  finishes: r.finishes.length > 0 ? r.finishes : (r.finish ? [r.finish] : []),
   images,
   ...(r.variantGroup ? { variantGroup: r.variantGroup } : {}),
   status: r.status,

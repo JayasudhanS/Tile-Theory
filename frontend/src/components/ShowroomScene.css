@@ -10,7 +10,7 @@
   overflow: hidden;
   touch-action: none;      /* the drag is ours, not the browser's */
   cursor: grab;
-  background: #0A0F0E;
+  background: var(--ground);
 }
 .shw__canvas canvas { display: block; width: 100%; height: 100%; }
 .shw__canvas:active { cursor: grabbing; }

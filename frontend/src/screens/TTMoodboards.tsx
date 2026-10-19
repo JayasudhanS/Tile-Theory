@@ -9,9 +9,8 @@ import { CardDeck } from '../components/tt/CardDeck'
 import { MiniTray } from '../components/tt/MiniTray'
 import moodboardsArt from '../assets/tt/moodboards.webp'
 import freestyleArt from '../assets/tt/freestyle.webp'
-import ivaArt from '../assets/tt/iva.webp'
 import renderedArt from '../assets/tt/rendered.webp'
-import { boardSection, boardTiles, listRendered } from '../data/ttMoodboards'
+import { boardSection, boardTiles, getDesign, listRendered } from '../data/ttMoodboards'
 import type { Design, Render } from '../data/types'
 import './TTMoodboards.css'
 
@@ -20,13 +19,19 @@ import './TTMoodboards.css'
 
     Moodboards        boards the showroom's admins make and save; anyone can
                       open and share one. Their mockups go to TTMockup.
-    Free Style        anyone builds a board and has the AI show it as a room;
-                      kept mockups go to Rendered Mockups.
-    Try IVA Custom    Free Style on a photo of the client's own room.
-    Rendered Mockups  every mockup kept from the two above.
+    Free Style        anyone builds a board and has the AI show it as a room —
+                      one it imagines, or a photo of the client's own room.
+                      Kept mockups go to Rendered Mockups.
+    Rendered Mockups  every mockup kept from Free Style, each one still
+                      carrying the board it was made from.
 
-  The three builders are one component (components/tt/BoardBuilder) in three
-  modes, so a board behaves the same wherever it is made.
+  WHAT WAS "TRY IVA CUSTOM" IS NOW THE ROOM PHOTO INSIDE FREE STYLE. The two
+  cards did the same thing — build a board, ask the AI for a room — and having
+  them apart meant choosing a door before knowing whether a photo existed. The
+  photo is an option on the way, not a different room of the app.
+
+  Both builders are one component (components/tt/BoardBuilder) in two modes,
+  so a board behaves the same wherever it is made.
 */
 
 /* ================================================================ home */
@@ -58,19 +63,13 @@ export function TTMoodboardsHome() {
           },
           {
             key: 'freestyle', tone: 'walnut', art: freestyleArt, title: 'Free Style',
-            line: 'Build a board and let the AI show it as a finished room.',
+            line: "Build a board and let the AI show it as a finished room — one it imagines, or a photo of the client's own.",
             action: 'Make your own',
             onOpen: () => navigate('/deco/freestyle'),
           },
           {
-            key: 'iva', tone: 'clay', art: ivaArt, title: 'Try IVA Custom',
-            line: "A photo of the client's own room — even one still being built — tiled with their board.",
-            action: 'Upload a room',
-            onOpen: () => navigate('/deco/iva'),
-          },
-          {
             key: 'rendered', tone: 'gold', art: renderedArt, title: 'Rendered Mockups',
-            line: 'Every mockup kept from Free Style and Try IVA Custom.',
+            line: 'Every mockup kept from Free Style, with the board behind each one.',
             action: rendered === null || rendered.length === 0
               ? 'See kept mockups'
               : `${rendered.length} mockup${rendered.length === 1 ? '' : 's'}`,
@@ -89,11 +88,44 @@ export function MoodboardsList() {
   const isAdmin = useAuthStore((s) => s.user?.role === 'admin')
   const shareNow = useShareStore((s) => s.shareNow)
   const version = getCatalogueVersion()
-  const boards = useMemo(() => repository.seededMoodboards(), [version])
+  const all = useMemo(() => repository.seededMoodboards(), [version])
+  const [query, setQuery] = useState('')
+
+  /*
+    SEARCHING A BOARD BY WHAT IS ON IT.
+
+    Boards are found by name, but far more often somebody is holding a tile and
+    wants to know which boards already use it — so every board is matched on
+    the names and codes of its own tiles too. Typing "Bruma" finds Bruma Beige
+    and every board that tile stands on.
+  */
+  const boards = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    if (!q) return all
+    return all.filter((b) => {
+      if (b.name.toLowerCase().includes(q)) return true
+      return boardTiles(b).some((id) => {
+        const t = repository.getProduct(id)
+        return Boolean(t && (t.name + ' ' + t.code).toLowerCase().includes(q))
+      })
+    })
+  }, [all, query, version])
 
   return (
     <div className="ttm">
       <ModuleHeader title="MOODBOARDS" kicker="TT Moodboards" onBack={() => navigate('/deco')} backLabel="TT Moodboards" plain />
+      <label className="ttm__search">
+        <SearchGlyph />
+        <input
+          name="moodboard-search"
+          autoComplete="off"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search boards, or a tile on one…"
+          aria-label="Search moodboards by name or by a tile on them"
+        />
+        {query && <button type="button" onClick={() => setQuery('')} aria-label="Clear search">×</button>}
+      </label>
       <div className="ttm__boards">
         {isAdmin && (
           <button className="ttm__new" onClick={() => navigate('/deco/moodboards/new')}>
@@ -120,7 +152,13 @@ export function MoodboardsList() {
             </article>
           )
         })}
-        {boards.length === 0 && !isAdmin && (
+        {boards.length === 0 && query && (
+          <p className="ttm__none">
+            No board is named “{query}”, and no board uses a tile by that name.{' '}
+            <button className="ttm__inline" onClick={() => setQuery('')}>Show every board</button>
+          </p>
+        )}
+        {all.length === 0 && !query && !isAdmin && (
           <p className="ttm__none">No moodboards yet — the showroom's admins make them here.</p>
         )}
       </div>
@@ -176,15 +214,46 @@ export function MoodboardStudio() {
 }
 
 export function FreeStyleStudio() {
-  /* ?tile= arrives from the portfolio's "Wanna try AI?". */
+  /*
+    ?tile=  arrives from the portfolio's "Wanna try AI?".
+    ?board= arrives from Rendered Mockups — the board that made a mockup,
+            reopened so it can be changed and the mockup made again. It is a
+            'freestyle' design rather than a Moodboard, so it is not in the
+            catalogue and has to be fetched.
+  */
+  const navigate = useNavigate()
   const [params] = useSearchParams()
   const first = params.get('tile')
+  const boardId = params.get('board')
   const initialTiles = first && repository.getProduct(first) ? [first] : undefined
-  return <Studio mode="freestyle" title="FREE STYLE" initialTiles={initialTiles} />
+
+  const [board, setBoard] = useState<Design | null>(null)
+  const [state, setState] = useState<'idle' | 'loading' | 'gone'>(boardId ? 'loading' : 'idle')
+  useEffect(() => {
+    if (!boardId) { setBoard(null); setState('idle'); return }
+    let live = true
+    setState('loading')
+    void getDesign(boardId).then((r) => {
+      if (!live) return
+      if (r.ok) { setBoard(r.data); setState('idle') } else setState('gone')
+    })
+    return () => { live = false }
+  }, [boardId])
+
+  if (state === 'loading') {
+    return <div className="ttm"><p className="ttm__none">Opening that board…</p></div>
+  }
+  if (state === 'gone') {
+    return (
+      <div className="ttm">
+        <ModuleHeader title="FREE STYLE" kicker="TT Moodboards" onBack={() => navigate('/deco/rendered')} backLabel="Rendered Mockups" plain />
+        <p className="ttm__none">That board is gone — the mockup it made is still in Rendered Mockups.</p>
+      </div>
+    )
+  }
+  /* key: a different board must build a fresh tray, not reuse the last one's. */
+  return <Studio key={boardId ?? 'new'} mode="freestyle" board={board} title={board ? board.name.toUpperCase() : 'FREE STYLE'} initialTiles={initialTiles} />
 }
 
-export function IvaStudio() {
-  return <Studio mode="iva" title="TRY IVA CUSTOM" />
-}
-
+function SearchGlyph() { return <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg> }
 function ShareGlyph() { return <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="17.5" cy="5.8" r="2.5" /><circle cx="6.5" cy="12" r="2.5" /><circle cx="17.5" cy="18.2" r="2.5" /><path d="M8.8 10.7l6.4-3.6M8.8 13.3l6.4 3.6" /></svg> }

@@ -1,0 +1,179 @@
+import sharp from 'sharp'
+import { storage } from '../storage/index.js'
+import { tileFaceSvg } from '../render/tileFace.js'
+import { getProduct, getCollection } from '../repo/cache.js'
+import { composeBoard, type BoardTile } from '../render/boardImage.js'
+import type { ApiProduct } from '../repo/catalogue.js'
+
+/*
+  A BOARD, AS A SHARE SHOWS IT.
+
+  The reference "Smart Share" document is built from one repeating unit: the
+  board's picture, a card for every tile on it, and the room visualisations
+  made from it. Our shares arrive as a flat list of sections, so this module
+  folds them into that unit:
+
+    design section  + the render sections that follow it   →  one board
+    render section with no design before it                →  a board built
+                                                              from its tiles
+    anything else (a product, a collection, a brochure…)   →  left alone
+
+  "Follow" means immediately: BoardBuilder and Rendered Mockups both put the
+  board first and the mockups it made straight after, which is the only order
+  in which the pairing is not a guess.
+
+  Both the PDF and the phone page read this, so they cannot disagree about
+  what belongs to which board.
+*/
+
+type Loose = Record<string, unknown> & { kind: string }
+
+export interface BoardRender {
+  /** The kept mockup's record (name, description, placements, imageKey…). */
+  render: {
+    id: string; name?: string; description?: string; imageKey: string
+    source?: string; placements?: { surface: string; productId: string; size?: string }[]
+    productIds?: string[]
+  }
+  /** The picture as a JPEG — present for the PDF, absent for the page. */
+  image?: Buffer
+}
+
+export interface BoardSection {
+  kind: 'board'
+  title: string
+  label: 'Moodboard' | 'Free Style design' | 'Mockup'
+  productIds: string[]
+  renders: BoardRender[]
+}
+
+export type FoldedSection = Loose | BoardSection
+
+const isBoard = (s: FoldedSection): s is BoardSection => s.kind === 'board'
+export { isBoard }
+
+/** Tiles on a design, in board order, once each. */
+function designProductIds(items: unknown): string[] {
+  const safe = Array.isArray(items) ? items.filter((i): i is Record<string, unknown> => !!i && typeof i === 'object') : []
+  const ordered = [...safe].sort((a, b) => Number(a.z ?? 0) - Number(b.z ?? 0))
+  const seen: string[] = []
+  for (const i of ordered) {
+    if (i.kind === 'material' && typeof i.productId === 'string' && !seen.includes(i.productId)) seen.push(i.productId)
+  }
+  return seen
+}
+
+function asRender(s: Loose): BoardRender | null {
+  const r = s.render as BoardRender['render'] | undefined
+  if (!r || typeof r !== 'object') return null
+  return { render: r, image: s.renderImage as Buffer | undefined }
+}
+
+export function foldBoards(sections: Loose[]): FoldedSection[] {
+  const out: FoldedSection[] = []
+  let current: BoardSection | null = null
+
+  for (const s of sections) {
+    if (s.kind === 'design') {
+      const d = s.design as { kind?: string; name?: string; items?: unknown } | undefined
+      if (!d) { current = null; continue }
+      current = {
+        kind: 'board',
+        title: d.name || 'Moodboard',
+        label: d.kind === 'moodboard' ? 'Moodboard' : 'Free Style design',
+        productIds: designProductIds(d.items),
+        renders: [],
+      }
+      out.push(current)
+      continue
+    }
+
+    if (s.kind === 'render') {
+      const r = asRender(s)
+      if (!r) continue                       /* a draft or a deleted mockup drops out */
+      if (current) { current.renders.push(r); continue }
+      current = {
+        kind: 'board',
+        title: r.render.name || 'Mockup',
+        label: 'Mockup',
+        productIds: [...(r.render.productIds ?? [])],
+        renders: [r],
+      }
+      out.push(current)
+      continue
+    }
+
+    current = null
+    out.push(s)
+  }
+  return out
+}
+
+/* ---------------------------------------------------------------- tile data */
+
+/** What the cards and captions say about a tile — shared by PDF and page. */
+export interface TileFacts {
+  product: ApiProduct
+  title: string
+  sizes: string[]
+  surface: string
+  collection: string
+}
+
+export function tileFacts(productIds: string[]): TileFacts[] {
+  const out: TileFacts[] = []
+  for (const id of productIds) {
+    const p = getProduct(id)
+    if (!p) continue
+    const sizes = [...new Set([p.size, ...(p.sizes ?? [])].filter(Boolean))]
+    const finishes = [...new Set([p.finish, ...(p.finishes ?? [])].filter(Boolean))]
+    out.push({
+      product: p,
+      title: p.name,
+      sizes,
+      surface: finishes.join(', '),
+      collection: getCollection(p.collectionId)?.name ?? '-',
+    })
+  }
+  return out
+}
+
+/*
+  A tile's face for the board: its own photograph first — the board is a
+  picture of the tiles, and the photograph is the tile — then its tileable
+  surface, then the face the app draws for a tile nobody has shot yet.
+*/
+export async function tileFace(p: ApiProduct): Promise<Buffer> {
+  const keys = [
+    p.imageKey && `${p.imageKey}/full.webp`,
+    p.textureKey && `${p.textureKey}/full.webp`,
+    p.imageKey && `${p.imageKey}/card.webp`,
+  ].filter((k): k is string => Boolean(k))
+
+  for (const k of keys) {
+    const bytes = await storage.get(k)
+    if (bytes && bytes.length > 0) return bytes
+  }
+  return sharp(Buffer.from(tileFaceSvg(p, 1024))).png().toBuffer()
+}
+
+export async function boardTiles(facts: TileFacts[]): Promise<BoardTile[]> {
+  const tiles: BoardTile[] = []
+  for (const f of facts) {
+    tiles.push({
+      name: f.title,
+      surface: f.surface,
+      size: f.product.size,
+      sizes: f.sizes,
+      face: await tileFace(f.product),
+    })
+  }
+  return tiles
+}
+
+/** The finished board picture for a folded board. */
+export async function boardImageFor(board: BoardSection, opts: { width?: number } = {}): Promise<Buffer | null> {
+  const facts = tileFacts(board.productIds)
+  if (facts.length === 0) return null
+  return composeBoard(await boardTiles(facts), opts)
+}

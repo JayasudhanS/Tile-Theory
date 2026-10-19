@@ -445,6 +445,42 @@
 }
 .mkdet__tilesect h3 em { font-style: normal; font-weight: 600; color: var(--gold); }
 
+/*
+  THE BOARD A MOCKUP CAME FROM — its tray, its tile count, and the way back
+  into it. A whole row is the button, because "edit this board" is the only
+  thing anybody wants from a board they are looking at inside a mockup.
+*/
+.mkdet__board {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 11px 13px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  background: rgba(255, 255, 255, .05);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
+}
+.mkdet__board:hover { border-color: var(--gold); background: rgba(232, 185, 74, .12); }
+.mkdet__boardtray {
+  flex: 0 0 auto;
+  width: 58px;
+  height: 58px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: rgba(0, 0, 0, .2);
+}
+.mkdet__boardtray > * { width: 100%; height: 100%; display: block; }
+.mkdet__boardtext { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
+.mkdet__boardtext strong { font-size: 14.5px; font-weight: 600; color: var(--paper); overflow-wrap: anywhere; }
+.mkdet__boardtext em { font-style: normal; font-size: 12.5px; color: var(--gold); }
+.mkdet__boardtext > span { font-size: 12px; color: rgba(246, 242, 235, .55); }
+.mkdet__board > svg { flex: 0 0 auto; color: var(--gold); }
+
 .mkdet__tiles {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(82px, 1fr));
@@ -784,6 +820,17 @@
 :root[data-theme="light"] .mkg__view button.is-on { background: var(--accent-wash); color: var(--accent); }
 :root[data-theme="light"] .mkg__arrow:hover:not(:disabled) { background: var(--ground-raised); border-color: var(--accent); color: var(--accent); }
 
+
+:root[data-theme="light"] .mkdet__board {
+  border-color: color-mix(in srgb, var(--ink) 16%, transparent);
+  background: var(--ground-raised);
+}
+:root[data-theme="light"] .mkdet__board:hover { border-color: var(--accent); background: var(--accent-wash); }
+:root[data-theme="light"] .mkdet__boardtray { background: var(--ground-sunken); }
+:root[data-theme="light"] .mkdet__boardtext strong { color: var(--ink); }
+:root[data-theme="light"] .mkdet__boardtext em { color: var(--accent); }
+:root[data-theme="light"] .mkdet__boardtext > span { color: var(--ink-faint); }
+:root[data-theme="light"] .mkdet__board > svg { color: var(--accent); }
 
 /* ---- the title and Details ---- */
 

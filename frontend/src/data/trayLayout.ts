@@ -67,12 +67,41 @@ export function parseSize(size: string): [number, number] | null {
   return a > 0 && b > 0 ? [a, b] : null
 }
 
-/* "600x1200" → "2 × 4 ft", to the nearest half foot. */
+const MM_PER_FT = 304.8
+const MM_PER_IN = 25.4
+
+/** A number as short as it can honestly be: whole, or to two places. */
+const trim = (v: number) => String(Math.round(v * 100) / 100)
+
+/*
+  ONE LENGTH, AS A SHOWROOM WOULD SAY IT — exact unless it is within 2% of a
+  round number.
+
+  The old label rounded to the nearest HALF foot, which made 800 mm "2.5 ft"
+  (it is 2.62) and a 75 mm mini tile "0.5 ft" (it is 0.25 — twice the size).
+  A salesperson quoting from the tray was quoting the rounding. Now 600 mm is
+  still "2 ft" — it is 1.97, and 2 is what anybody would say — but 800 mm is
+  2.62, and 75 mm is 3 in.
+*/
+function snap(v: number): string {
+  const r = Math.round(v)
+  return r > 0 && Math.abs(v - r) / v <= 0.02 ? String(r) : trim(v)
+}
+
+/** "600x1200" → "2 × 4 ft"; "800x800" → "2.62 × 2.62 ft"; "75x300" → "3 × 12 in". */
 export function feet(size: string): string {
   const p = parseSize(size)
   if (!p) return size
-  const [a, b] = p.map((mm) => Math.max(0.5, Math.round((mm / 304.8) * 2) / 2))
-  return `${a} × ${b} ft`
+  const [a, b] = p
+  /* Under about eleven inches a foot is the wrong unit: 0.25 ft means nothing. */
+  if (Math.min(a, b) < MM_PER_FT * 0.9) return `${snap(a / MM_PER_IN)} × ${snap(b / MM_PER_IN)} in`
+  return `${snap(a / MM_PER_FT)} × ${snap(b / MM_PER_FT)} ft`
+}
+
+/** "600x1200" → "600 × 1200 mm" — the catalogue's own unit, never rounded. */
+export function millimetres(size: string): string {
+  const p = parseSize(size)
+  return p ? `${p[0]} × ${p[1]} mm` : size
 }
 
 /** Reshape a sample to a tile's proportions, keeping its width and its place. */

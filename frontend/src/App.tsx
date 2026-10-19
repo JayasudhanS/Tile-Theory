@@ -6,7 +6,7 @@ import { ICollections } from './screens/ICollections'
 import { CollectionDetail } from './screens/CollectionDetail'
 import { IShelf } from './screens/IShelf'
 import {
-  TTMoodboardsHome, MoodboardsList, MoodboardStudio, FreeStyleStudio, IvaStudio,
+  TTMoodboardsHome, MoodboardsList, MoodboardStudio, FreeStyleStudio,
 } from './screens/TTMoodboards'
 import { RenderedMockups } from './screens/RenderedMockups'
 import { TTMockup } from './screens/TTMockup'
@@ -154,7 +154,8 @@ function Shell({ presentMode }: { presentMode: boolean }) {
           <Route path="/deco/moodboards" element={<MoodboardsList />} />
           <Route path="/deco/moodboards/:id" element={<MoodboardStudio />} />
           <Route path="/deco/freestyle" element={<FreeStyleStudio />} />
-          <Route path="/deco/iva" element={<IvaStudio />} />
+          {/* Try IVA Custom is the room photo inside Free Style now. */}
+          <Route path="/deco/iva" element={<Navigate to="/deco/freestyle" replace />} />
           <Route path="/deco/rendered" element={<RenderedMockups />} />
           {/* Old addresses, for bookmarks. */}
           <Route path="/deco/moodboard" element={<Navigate to="/deco/moodboards" replace />} />

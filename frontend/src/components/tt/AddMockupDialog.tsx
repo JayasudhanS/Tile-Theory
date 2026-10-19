@@ -3,7 +3,7 @@ import { api, apiUpload } from '../../data/apiClient'
 import { repository, refreshCatalogue } from '../../data/repository'
 import type { Product } from '../../data/types'
 import { TileImage } from '../TileImage'
-import './AiMockupDialog.css'
+import './AddMockupDialog.css'
 
 /*
   ADD A MOCKUP FROM A MOODBOARD — the admin's own picture of the room.

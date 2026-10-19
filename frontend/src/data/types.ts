@@ -42,6 +42,8 @@ export interface Product {
   size: string
   /** Every format it is made in. The portfolio lists them all. */
   sizes?: string[]
+  /** Every face it is made in — matt, glossy, carved. Its own is among them. */
+  finishes?: string[]
   /** The tile photographed again, in the order the admin set. Stacked in
       the portfolio, they show whether the face runs on or changes. */
   images?: string[]
@@ -238,13 +240,13 @@ export interface Render {
   status: 'draft' | 'saved'
   /** The generated picture. */
   imageKey: string
-  /** Try IVA Custom: the client's room photo it was built on. */
+  /** The client's own room, when Free Style was given a photo of one. */
   roomImageKey: string | null
   name: string
   description: string
   productIds: string[]
   /** Which tile the AI was asked to put where. */
-  placements: { surface: string; productId: string }[]
+  placements: { surface: string; productId: string; size?: string }[]
   boardId: string | null
   provider: string
   createdBy: string | null

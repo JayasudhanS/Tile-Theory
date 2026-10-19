@@ -75,6 +75,7 @@ export function ProductInfoPanel() {
     photos.length > 0 ? photos[i % photos.length] : null)
 
   const sizes = product.sizes?.length ? product.sizes : [product.size]
+  const finishes = product.finishes?.length ? product.finishes : (product.finish ? [product.finish] : [])
 
   /*
     What the portfolio states, each set by the admin and none derived. An
@@ -173,9 +174,11 @@ export function ProductInfoPanel() {
               ))}
             </dl>
 
-            {/* ---- every format it is made in ---- */}
+            {/* ---- every format AND face it is made in ---- */}
+            {/* The one this row IS wears the accent, so a client can see at a
+                glance which of the lot they are holding. */}
             <section className="pdp__sect">
-              <h3 className="pdp__label">Made in</h3>
+              <h3 className="pdp__label">Also available in</h3>
               <div className="pdp__sizes">
                 {sizes.map((sz) => (
                   <span key={sz} className={`pdp__size ${sz === product.size ? 'is-on' : ''}`}>
@@ -183,6 +186,13 @@ export function ProductInfoPanel() {
                   </span>
                 ))}
               </div>
+              {finishes.length > 1 && (
+                <div className="pdp__sizes pdp__sizes--finish">
+                  {finishes.map((f) => (
+                    <span key={f} className={`pdp__size ${f === product.finish ? 'is-on' : ''}`}>{f}</span>
+                  ))}
+                </div>
+              )}
             </section>
 
             {product.description && (

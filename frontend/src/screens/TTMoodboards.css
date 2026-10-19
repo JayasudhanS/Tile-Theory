@@ -40,6 +40,57 @@
 
 /* ------------------------------------------------------------ moodboards */
 
+/* ---------------------------------------------------- finding a board */
+
+/*
+  Boards are searched by name AND by the tiles standing on them, so the
+  placeholder has to say so — otherwise nobody tries a tile name.
+*/
+.ttm__search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(520px, 100%);
+  height: 48px;
+  margin: 0 var(--edge, 24px) 18px;
+  padding: 0 10px 0 18px;
+  border-radius: var(--r-pill);
+  border: 1px solid color-mix(in srgb, var(--ink) 15%, transparent);
+  background: var(--ground-raised);
+  color: var(--ink-faint);
+  box-shadow: 0 1px 2px rgba(62, 46, 28, .06);
+  transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+}
+.ttm__search:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.ttm__search input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+}
+.ttm__search input:focus { outline: none; }
+.ttm__search input::placeholder { color: var(--ink-faint); }
+.ttm__search > button {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--ground-sunken);
+  color: var(--ink-soft);
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+}
+.ttm__search > button:hover { color: var(--accent); }
+
+
 .ttm__boards {
   flex: 1 1 auto;
   min-height: 0;

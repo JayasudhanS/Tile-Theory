@@ -47,7 +47,7 @@ const afterWrite = async <T>(work: Promise<T>): Promise<T> => {
 const tileName = (r: Record<string, unknown> | undefined) => (r ? `${r.name} (${r.code})` : '')
 const TILE_FIELDS = [
   'name', 'code', 'collection', 'brand', 'category', 'pattern', 'type', 'finish', 'colour', 'size',
-  'sizes', 'thickness', 'description', 'price', 'priceUnit', 'status', 'availability', 'availabilityNote',
+  'sizes', 'finishes', 'thickness', 'description', 'price', 'priceUnit', 'status', 'availability', 'availabilityNote',
 ] as const
 /* The collection by name, not by id — an admin reads "Terra → Lumen". */
 const readable = (r: Record<string, unknown> | undefined): Record<string, unknown> | undefined =>
@@ -93,6 +93,7 @@ const productSchema = z.object({
   /* Every format it is made in. The row's own size is added by the repo, so a
      caller that sends none still gets a truthful list of one. */
   sizes: z.array(z.string().max(40)).max(24).optional(),
+  finishes: z.array(z.string().max(60)).max(24).optional(),
   thickness: z.string().min(1).max(30),
   description: z.string().max(2000).optional(),
   variantGroup: z.string().max(120).nullish(),

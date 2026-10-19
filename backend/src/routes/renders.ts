@@ -51,6 +51,14 @@ function checkRate(userId: string) {
   recent.set(userId, stamps)
 }
 
+/*
+  ONE PICTURE AT A TIME, PER PERSON. A second tap on Create while the first is
+  still being drawn — or the same request sent again by a flaky connection —
+  would buy a second picture nobody asked for. The second is refused while the
+  first is in flight; the set empties itself whether the first succeeds or not.
+*/
+const generating = new Set<string>()
+
 /* Drafts nobody approved, gone after a day with their pictures. */
 async function tidyDrafts() {
   const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
@@ -92,6 +100,9 @@ const generateSchema = z.object({
   roomImageKey: z.string().max(200).nullish(),
   boardId: z.string().max(64).nullish(),
   name: z.string().max(160).optional(),
+  /* Per tile, the format it is laid in for THIS room ("800x800", mm). The owner
+     can set one on the board; without it the catalogue's own is used. */
+  sizes: z.record(z.string().max(64), z.string().max(40)).optional(),
   /* The preview this one replaces — Regenerate and Swap tiles clear the old one. */
   replaces: z.string().max(64).nullish(),
 })
@@ -116,59 +127,98 @@ rendersRouter.post('/renders/generate', requireAuth, route(async (req, res) => {
     throw new ApiError(400, `Some tiles on the board are no longer in the showroom (${missing.join(', ')}). Remove them and try again.`)
   }
 
+  if (generating.has(user.id)) {
+    throw new ApiError(409, 'A mockup is already being made — wait for it to finish before asking for another.')
+  }
   checkRate(user.id)
-  await tidyDrafts()
-
-  const placements = placementsFor(input.productIds)
-  const images: ReferenceImage[] = []
-  let aspect: GenerateRequest['aspect'] = '16:9'
-  if (input.roomImageKey) {
-    const room = await roomReference(input.roomImageKey)
-    images.push(room.ref)
-    aspect = room.aspect
-  }
-  for (const p of products) images.push(await tileReference(p!))
-
-  const prompt = buildPrompt({
-    description: input.description ?? '',
-    placed: placements.map((pl, i) => ({ surface: pl.surface, product: products[i]! })),
-    hasRoom: Boolean(input.roomImageKey),
-  })
-
-  let generated
+  generating.add(user.id)
   try {
-    generated = await generateImage({ prompt, images, aspect })
-  } catch (err) {
-    if (err instanceof ImageAiError) throw new ApiError(err.status, err.message)
-    throw err
-  }
+    await tidyDrafts()
 
-  /* The model's own size is kept — upscaling would only pretend. */
-  const processed = await processImage(generated.data, 'room', 'ai-mockup', { minLongSide: 0 })
-  const asset = await assetsRepo.recordAsset(processed, 'room', 'ai-mockup')
-
-  /* Regenerate / Swap: the preview being replaced goes, if it is still a draft. */
-  if (input.replaces) {
-    const old = await rendersRepo.getRender(input.replaces)
-    if (old && old.status === 'draft' && (old.createdBy === user.id || isAdmin(req))) {
-      await rendersRepo.removeRender(old.id)
-      await assetsRepo.deleteAssetByKey(old.imageKey)
+    /* Only sizes for tiles actually on the board count, and only ones that read
+       as a tile size — anything else falls back to the catalogue's own. */
+    const chosen: Record<string, string> = {}
+    for (const id of input.productIds) {
+      const v = input.sizes?.[id]
+      if (v !== undefined) chosen[id] = v
     }
-  }
+    const placements = placementsFor(input.productIds, chosen)
+    const images: ReferenceImage[] = []
+    /* 3:2, the proportion the reference visualisations are made in and the one
+       a share lays out best; a room photo overrides it with its own shape. */
+    let aspect: GenerateRequest['aspect'] = '3:2'
+    if (input.roomImageKey) {
+      const room = await roomReference(input.roomImageKey)
+      images.push(room.ref)
+      aspect = room.aspect
+    }
+    /*
+      Tile references in BOARD ORDER, so the floor tile is the first one the
+      model sees after the room photo — the image whose texture survives best,
+      and the largest surface in the picture.
+    */
+    const drawnTiles: string[] = []
+    for (const p of products) {
+      const ref = await tileReference(p!)
+      if (ref.drawn) drawnTiles.push(p!.id)
+      images.push(ref)
+    }
 
-  const draft = await rendersRepo.createDraft({
-    source: input.source,
-    imageKey: asset.storageKey,
-    roomImageKey: input.roomImageKey ?? null,
-    name: input.name?.trim() ?? '',
-    description: (input.description ?? '').trim(),
-    productIds: input.productIds,
-    placements,
-    boardId: input.boardId ?? null,
-    provider: generated.provider,
-    createdBy: user.id,
-  })
-  res.status(201).json({ ...draft, sample: generated.provider === 'mock' })
+    const prompt = buildPrompt({
+      description: input.description ?? '',
+      placed: placements.map((pl, i) => ({ surface: pl.surface, product: products[i]!, size: pl.size })),
+      hasRoom: Boolean(input.roomImageKey),
+      drawnTiles,
+    })
+
+    let generated
+    try {
+      generated = await generateImage({ prompt, images, aspect })
+    } catch (err) {
+      if (err instanceof ImageAiError) throw new ApiError(err.status, err.message)
+      throw err
+    }
+
+    /*
+      CHECKED BEFORE IT IS KEPT. The model's own size is kept — upscaling would
+      only pretend — but what came back must be a real picture of a usable
+      size; a truncated or empty reply is the provider's failure, said as one,
+      never stored as a mockup.
+    */
+    let processed
+    try {
+      processed = await processImage(generated.data, 'room', 'ai-mockup', { minLongSide: 512 })
+    } catch (err) {
+      console.warn(`  image ai : unusable picture from ${generated.provider}/${generated.model} — ${(err as Error).message}`)
+      throw new ApiError(502, 'The AI sent back a picture that could not be used. Try again.')
+    }
+    const asset = await assetsRepo.recordAsset(processed, 'room', 'ai-mockup')
+
+    /* Regenerate / Swap: the preview being replaced goes, if it is still a draft. */
+    if (input.replaces) {
+      const old = await rendersRepo.getRender(input.replaces)
+      if (old && old.status === 'draft' && (old.createdBy === user.id || isAdmin(req))) {
+        await rendersRepo.removeRender(old.id)
+        await assetsRepo.deleteAssetByKey(old.imageKey)
+      }
+    }
+
+    const draft = await rendersRepo.createDraft({
+      source: input.source,
+      imageKey: asset.storageKey,
+      roomImageKey: input.roomImageKey ?? null,
+      name: input.name?.trim() ?? '',
+      description: (input.description ?? '').trim(),
+      productIds: input.productIds,
+      placements,
+      boardId: input.boardId ?? null,
+      provider: generated.provider,
+      createdBy: user.id,
+    })
+    res.status(201).json({ ...draft, sample: generated.provider === 'mock' })
+  } finally {
+    generating.delete(user.id)
+  }
 }))
 
 /* ----------------------------------------------------------------- approve */

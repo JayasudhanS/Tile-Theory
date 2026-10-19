@@ -56,6 +56,8 @@ export interface ProductInput {
   size: string
   /** Every format it is made in; the row's own size is always included. */
   sizes?: string[]
+  /** Every face it is made in; the row's own finish is always included. */
+  finishes?: string[]
   thickness: string
   description?: string
   variantGroup?: string | null
@@ -97,6 +99,11 @@ function normaliseProduct(input: ProductInput) {
     sizes: [...new Set([
       normaliseSize(input.size),
       ...(input.sizes ?? []).map(normaliseSize).filter(Boolean),
+    ])],
+    /* Every face, its own among them, on the same reasoning as sizes. */
+    finishes: [...new Set([
+      normaliseFacet(input.finish),
+      ...(input.finishes ?? []).map(normaliseFacet).filter(Boolean),
     ])],
     thickness: input.thickness.trim().toLowerCase(),
     description: input.description?.trim() ?? '',

@@ -6,14 +6,15 @@ import { useUiStore } from '../store/useUiStore'
 import { useShareStore } from '../store/useShareStore'
 import { useToastStore } from '../store/useToastStore'
 import { assetUrl, TileImage } from '../components/TileImage'
-import { boardSection, discardMockup, listRendered } from '../data/ttMoodboards'
+import { boardSection, boardTiles, discardMockup, getDesign, listRendered } from '../data/ttMoodboards'
+import { MiniTray } from '../components/tt/MiniTray'
 import { askReason } from '../components/ReasonPrompt'
-import type { Product, Render } from '../data/types'
+import type { Design, Product, Render } from '../data/types'
 import frameArt from '../assets/scene/frame-new.webp'
 import './TTMockup.css'
 
 /*
-  RENDERED MOCKUPS — every mockup kept from Free Style and Try IVA Custom.
+  RENDERED MOCKUPS — every mockup kept from Free Style.
 
   TTMockup's own layout, on purpose: one mockup per screen, scrolled sideways,
   the title bottom left and the gold Details bottom right. Details adds what a
@@ -25,11 +26,14 @@ import './TTMockup.css'
   the Product Portfolio lands on the same one.
 */
 
+/*
+  'iva' is what Try IVA Custom saved before it became the room photo inside
+  Free Style. Those mockups are still here and still true, so they keep a label
+  that says what they are rather than being rewritten into something else.
+*/
 const SOURCE: Record<Render['source'], string> = {
-  freestyle: 'Free Style', iva: 'Try IVA Custom', moodboard: 'Moodboard',
+  freestyle: 'Free Style', iva: 'Free Style · their own room', moodboard: 'Moodboard',
 }
-
-type Filter = 'all' | 'freestyle' | 'iva'
 
 export function RenderedMockups() {
   const navigate = useNavigate()
@@ -40,8 +44,16 @@ export function RenderedMockups() {
   const push = useToastStore((s) => s.push)
 
   const [all, setAll] = useState<Render[] | null>(null)
-  const [filter, setFilter] = useState<Filter>('all')
   const [query, setQuery] = useState('')
+  /*
+    THE BOARD BEHIND THE PICTURE.
+
+    Free Style keeps the board it built before asking the AI, so a mockup can
+    name the tiles it came from and be taken back there to be changed. A
+    mockup made before boards were kept — or one whose board was deleted —
+    simply has none, and says so by leaving the section out.
+  */
+  const [board, setBoard] = useState<Design | null>(null)
   const [detailsOpen, setDetailsOpen] = useState(false)
 
   /*
@@ -59,10 +71,17 @@ export function RenderedMockups() {
 
   const renders = useMemo(() => {
     const q = query.trim().toLowerCase()
-    return (all ?? []).filter((r) =>
-      (filter === 'all' || r.source === filter)
-      && (!q || `${r.name} ${r.description}`.toLowerCase().includes(q)))
-  }, [all, filter, query])
+    if (!q) return all ?? []
+    /* Searched by what it is called AND by the tiles in it, the same way a
+       board is found in Moodboards. */
+    return (all ?? []).filter((r) => {
+      if (`${r.name} ${r.description}`.toLowerCase().includes(q)) return true
+      return r.productIds.some((id) => {
+        const t = repository.getProduct(id)
+        return Boolean(t && `${t.name} ${t.code}`.toLowerCase().includes(q))
+      })
+    })
+  }, [all, query])
 
   const [at, setAt] = useState(0)
   const atRef = useRef(at)
@@ -101,14 +120,21 @@ export function RenderedMockups() {
     goTo(atRef.current, true)
   }, [all, goTo])
 
-  /* A new filter or search starts at the first result — only when one changed. */
-  const lastFilter = useRef({ filter, query })
+  /* A new search starts at the first result — only when the query changed. */
+  const lastQuery = useRef(query)
   useEffect(() => {
-    const prev = lastFilter.current
-    if (prev.filter === filter && prev.query === query) return
-    lastFilter.current = { filter, query }
+    if (lastQuery.current === query) return
+    lastQuery.current = query
     goTo(0, true)
-  }, [filter, query, goTo])
+  }, [query, goTo])
+
+  useEffect(() => {
+    const id = current?.boardId
+    if (!id) { setBoard(null); return }
+    let live = true
+    void getDesign(id).then((r) => { if (live) setBoard(r.ok ? r.data : null) })
+    return () => { live = false }
+  }, [current?.boardId])  // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!current || params.get('m') === current.id) return
@@ -183,13 +209,13 @@ export function RenderedMockups() {
             {all === null ? <strong>Opening Rendered Mockups…</strong> : (all.length === 0 ? (
               <>
                 <strong>No rendered mockups yet</strong>
-                <span>Make a board in Free Style or Try IVA Custom, create a mockup, and approve it — it lands here.</span>
+                <span>Make a board in Free Style, create a mockup, and approve it — it lands here.</span>
                 <button onClick={() => navigate('/deco/freestyle')}>Open Free Style</button>
               </>
             ) : (
               <>
-                <strong>{query ? `No mockup matches “${query}”` : 'None of that kind yet'}</strong>
-                <button onClick={() => { setQuery(''); setFilter('all') }}>Show every mockup</button>
+                <strong>No mockup matches “{query}” — by name or by a tile in it</strong>
+                <button onClick={() => setQuery('')}>Show every mockup</button>
               </>
             ))}
           </div>
@@ -206,13 +232,7 @@ export function RenderedMockups() {
             placeholder="Search rendered mockups…" aria-label="Search rendered mockups" />
           {query && <button onClick={() => setQuery('')} aria-label="Clear search">×</button>}
         </div>
-        <div className="mkg__view" role="group" aria-label="Which mockups">
-          {(['all', 'freestyle', 'iva'] as Filter[]).map((f) => (
-            <button key={f} className={filter === f ? 'is-on' : ''} onClick={() => setFilter(f)} aria-pressed={filter === f}>
-              {f === 'all' ? 'All' : SOURCE[f]}
-            </button>
-          ))}
-        </div>
+
       </div>
 
       {current && (
@@ -249,6 +269,21 @@ export function RenderedMockups() {
               </div>
             )}
 
+            {board && (
+              <div className="mkdet__tilesect">
+                <h3>Made from this board</h3>
+                <button className="mkdet__board" onClick={() => navigate(`/deco/freestyle?board=${board.id}`)}>
+                  <span className="mkdet__boardtray"><MiniTray design={board} /></span>
+                  <span className="mkdet__boardtext">
+                    <strong>{board.name}</strong>
+                    <em>{boardTiles(board).length} tile{boardTiles(board).length === 1 ? '' : 's'}</em>
+                    <span>Edit the board and make the mockup again</span>
+                  </span>
+                  <PencilGlyph />
+                </button>
+              </div>
+            )}
+
             {tiles.length > 0 && (
               <div className="mkdet__tilesect">
                 <h3>Tiles used <em>{tiles.length}</em></h3>
@@ -263,6 +298,13 @@ export function RenderedMockups() {
                 </div>
               </div>
             )}
+
+            {/* Where it hangs: the AI gallery in TT Virtual Showroom. */}
+            <div className="mkdet__tilesect">
+              <button className="rm__link" onClick={() => navigate(`/meta?r=${current.id}`)}>
+                See it in TT Virtual Showroom →
+              </button>
+            </div>
 
             {canDelete && (
               <div className="mkdet__tilesect">
@@ -320,5 +362,6 @@ const CG = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinec
 function BackIcon() { return <svg viewBox="0 0 24 24" {...CG}><path d="M15 5l-7 7 7 7" /></svg> }
 function FwdIcon() { return <svg viewBox="0 0 24 24" {...CG}><path d="M9 5l7 7-7 7" /></svg> }
 function SearchGlyph() { return <svg viewBox="0 0 24 24" {...CG}><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg> }
+function PencilGlyph() { return <svg viewBox="0 0 24 24" width="19" height="19" {...CG}><path d="M4 20l1-4.2L15.8 5a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L8.2 19z" /><path d="M14 6.8l3.2 3.2" /></svg> }
 function InfoGlyph() { return <svg viewBox="0 0 24 24" {...CG}><circle cx="12" cy="12" r="8.5" /><path d="M12 11v5.2" /><circle cx="12" cy="7.8" r=".6" fill="currentColor" /></svg> }
 function CloseGlyph() { return <svg viewBox="0 0 24 24" {...CG}><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" /></svg> }

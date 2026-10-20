@@ -1,10 +1,11 @@
 /*
   TT VIRTUAL SHOWROOM.
 
-  The overview is an ordinary Tile Theory screen — the module header, the
-  app's ground and gold. Inside a room the photograph takes the whole stage
-  and the controls are small glass pieces at its edges: the room is the
-  subject, and anything over its middle is in the way.
+  The overview is the showroom's front door: its reception full bleed, the
+  words in the light on the left, the five parts of the floor below. Inside a
+  room the photograph takes the whole stage and the controls are small glass
+  pieces at its edges: the room is the subject, and anything over its middle
+  is in the way.
 */
 
 .vsr { height: 100%; min-height: 0; display: flex; flex-direction: column; }
@@ -52,102 +53,279 @@
 
 /* ============================================================ overview */
 
-.vsr__scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0 var(--edge, 24px) 40px; }
+/*
+  The landing: the showroom's own reception, full bleed, lit from the left
+  where the words sit; then the five parts of the floor as picture cards.
+  Every colour is a token, so the light theme reads as the owner's sheets —
+  Warm Cream, Walnut Amber, Bark — and the dark theme still holds together.
+*/
+
+.vsr--overview { background: var(--ground-raised); }
+.vsr--overview .vsr__scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0 0 48px; }
 
 .vsr__hero {
   position: relative;
   overflow: hidden;
-  min-height: clamp(300px, 48vh, 520px);
-  border-radius: var(--r-lg, 18px);
-  border: 1px solid var(--line);
+  min-height: clamp(540px, 64vh, 700px);
   display: flex;
-  align-items: flex-end;
+  flex-direction: column;
+  isolation: isolate;
 }
 .vsr__heroimg {
   position: absolute;
   inset: 0;
+  z-index: -2;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  /* Held near the top, where the showroom's sign is. */
-  object-position: 50% 0%;
-  animation: vsrDrift 26s ease-in-out infinite alternate;
+  /* Reception and its sign on the right, the open floor under the words. */
+  object-position: 62% 45%;
+  animation: vsrDrift 28s ease-in-out infinite alternate;
 }
-/* A slow drift, so the first picture reads as a room you could look round. */
 @keyframes vsrDrift {
-  from { transform: scale(1.06) translateX(-1.5%); }
-  to   { transform: scale(1.06) translateX(1.5%); }
+  from { transform: scale(1.04) translateX(-1%); }
+  to   { transform: scale(1.04) translateX(1%); }
 }
 @media (prefers-reduced-motion: reduce) { .vsr__heroimg { animation: none; } }
-
-.vsr__herotext {
-  position: relative;
-  width: 100%;
-  padding: clamp(22px, 4vw, 44px);
-  background: linear-gradient(180deg, rgba(6, 12, 11, 0) 0%, rgba(6, 12, 11, .62) 22%, rgba(6, 12, 11, .9) 100%);
-  color: #F4F1EA;
-}
-.vsr__herotext .vsr__kicker { color: var(--accent-soft); text-shadow: 0 1px 3px rgba(0, 0, 0, .5); }
-.vsr__herotext h1 {
-  margin: 8px 0 6px;
-  font-family: var(--font-display);
-  font-size: clamp(30px, 4.2vw, 48px);
-  font-weight: 500;
-  line-height: 1.08;
-}
-.vsr__herotext p { margin: 0; max-width: 52ch; font-size: clamp(14.5px, 1.5vw, 17px); line-height: 1.55; color: rgba(244, 241, 234, .86); }
-.vsr__heroacts { margin-top: 22px; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
-.vsr__how { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: rgba(244, 241, 234, .78); }
-
-.vsr__title {
-  margin: 30px 0 14px;
-  font-family: var(--font-display);
-  font-size: 24px;
-  font-weight: 500;
-  color: var(--ink);
+/* Daylight from the left, and the hero settling into the page below. */
+.vsr__hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(90deg,
+      var(--ground-raised) 0%,
+      color-mix(in srgb, var(--ground-raised) 94%, transparent) 26%,
+      color-mix(in srgb, var(--ground-raised) 62%, transparent) 42%,
+      color-mix(in srgb, var(--ground-raised) 0%, transparent) 60%),
+    linear-gradient(180deg,
+      color-mix(in srgb, var(--ground-raised) 0%, transparent) 78%,
+      var(--ground-raised) 100%);
 }
 
-.vsr__zones { display: flex; flex-wrap: wrap; gap: 10px; }
-.vsr__zone {
+/* ---- the header, standing on the picture ---- */
+
+.vsr__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 28px;
+  padding: 26px var(--vsr-edge, 30px) 0;
+}
+.vsr__home {
+  flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  height: 44px;
-  padding: 0 18px;
+  gap: 10px;
+  height: 52px;
+  padding: 0 26px 0 20px;
   border-radius: var(--r-pill, 999px);
   border: 1px solid var(--line);
-  background: var(--ground-raised);
+  background: color-mix(in srgb, var(--ground-raised) 70%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   color: var(--ink);
   font: inherit;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
   cursor: pointer;
   transition: border-color var(--dur-fast, .15s) var(--ease, ease), color var(--dur-fast, .15s) var(--ease, ease);
 }
-.vsr__zone:hover { border-color: var(--line-hover); color: var(--accent); }
+.vsr__home:hover { border-color: var(--accent); color: var(--accent); }
+.vsr__home:focus-visible { outline: none; box-shadow: var(--ring); }
+.vsr__headtitles h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(28px, 2.6vw, 38px);
+  font-weight: 500;
+  line-height: 1.05;
+  color: var(--ink);
+}
+.vsr__headtitles h1 span { color: var(--accent); }
+.vsr__headtitles p { margin: 6px 0 0; font-size: 15px; color: var(--ink-soft); }
+.vsr__headtitles::after {
+  content: '';
+  display: block;
+  width: 46px;
+  height: 2px;
+  margin-top: 14px;
+  background: var(--accent);
+  opacity: .7;
+}
 
-.vsr__rooms { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+/* ---- the words ---- */
+
+.vsr__herotext {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  max-width: 780px;
+  padding: 26px var(--vsr-edge, 30px) 56px calc(var(--vsr-edge, 30px) + clamp(0px, 6vw, 94px));
+}
+.vsr__herotext .vsr__kicker {
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: .32em;
+  color: var(--ink-soft);
+}
+.vsr__herotext h2 {
+  margin: 22px 0 18px;
+  font-family: var(--font-display);
+  font-size: clamp(46px, 5vw, 78px);
+  font-weight: 500;
+  line-height: .98;
+  letter-spacing: -.01em;
+  color: var(--ink);
+}
+.vsr__herotext h2 em { font-style: normal; color: var(--accent); }
+.vsr__lead { margin: 0; max-width: 34ch; font-size: clamp(18px, 1.6vw, 23px); line-height: 1.4; color: var(--ink-soft); }
+.vsr__heroline { margin: 14px 0 0; max-width: 54ch; font-size: 16px; line-height: 1.6; color: var(--ink-soft); }
+.vsr__heroacts { margin-top: 30px; display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
+.vsr__herotext .vsr__enter {
+  height: 60px;
+  padding: 0 34px 0 38px;
+  gap: 14px;
+  font-size: 18px;
+  box-shadow: 0 10px 26px var(--accent-glow);
+}
+.vsr__tour {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+.vsr__play {
+  width: 60px;
+  height: 60px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ground-raised) 86%, transparent);
+  color: var(--ink);
+  box-shadow: var(--shadow-card);
+  transition: color var(--dur-fast, .15s) var(--ease, ease), transform var(--dur-fast, .15s) var(--ease, ease);
+}
+.vsr__play svg { margin-left: 3px; }
+.vsr__tour:hover { color: var(--ink); }
+.vsr__tour:hover .vsr__play { color: var(--accent); transform: scale(1.04); }
+.vsr__tour:focus-visible { outline: none; }
+.vsr__tour:focus-visible .vsr__play { box-shadow: var(--ring); }
+
+/* ---- inside the showroom ---- */
+
+.vsr__inside { padding: 8px var(--vsr-edge-wide, 50px) 0; }
+.vsr__insidehead { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
+.vsr__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(30px, 2.6vw, 40px);
+  font-weight: 500;
+  color: var(--ink);
+}
+.vsr__title--rooms { margin: 46px 0 18px; font-size: clamp(24px, 2vw, 30px); }
+.vsr__choose { display: inline-flex; align-items: center; gap: 16px; font-size: 15px; color: var(--ink-soft); }
+.vsr__choose::before { content: ''; width: 38px; height: 1px; background: var(--ink-soft); }
+
+.vsr__zones { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 22px; }
+.vsr__zone {
+  position: relative;
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--r-md, 14px);
+  background: var(--ground-surface);
+  box-shadow: var(--shadow-card);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform var(--dur-fast, .15s) var(--ease, ease), box-shadow var(--dur-fast, .15s) var(--ease, ease);
+}
+.vsr__zone:hover { transform: translateY(-3px); box-shadow: var(--shadow-raised); }
+.vsr__zone:focus-visible { outline: none; box-shadow: var(--ring), var(--shadow-card); }
+.vsr__zoneimg { display: block; aspect-ratio: 5 / 3; overflow: hidden; background: var(--ground-sunken); }
+.vsr__zoneimg img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .5s var(--ease, ease); }
+.vsr__zone:hover .vsr__zoneimg img { transform: scale(1.05); }
+/* The signage glyph, sitting on the picture's lower edge (60cqw = its height). */
+.vsr__zoneicon {
+  position: absolute;
+  left: 20px;
+  top: calc(60cqw - 27px);
+  width: 54px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--ground-surface);
+  border: 1px solid var(--line-soft);
+  box-shadow: var(--shadow-xs);
+  color: var(--accent);
+}
+.vsr__zonebody { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 36px 20px 22px 24px; }
+.vsr__zonebody strong {
+  font-family: var(--font-display);
+  font-size: clamp(20px, 1.5vw, 24px);
+  font-weight: 500;
+  line-height: 1.15;
+  color: var(--ink);
+}
+.vsr__zonebody strong::after {
+  content: '';
+  display: block;
+  width: 30px;
+  height: 2px;
+  margin-top: 10px;
+  background: var(--accent);
+  opacity: .7;
+}
+.vsr__zonego {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--accent-wash);
+  color: var(--accent);
+  transition: background var(--dur-fast, .15s) var(--ease, ease), color var(--dur-fast, .15s) var(--ease, ease);
+}
+.vsr__zone:hover .vsr__zonego { background: var(--accent); color: var(--accent-ink); }
+
+/* ---- straight to a room ---- */
+
+.vsr__rooms { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
 .vsr__room {
   display: flex;
   flex-direction: column;
   padding: 0;
   overflow: hidden;
-  border-radius: 16px;
-  border: 1px solid var(--line);
-  background: var(--ground-raised);
+  border-radius: var(--r-md, 14px);
+  border: 0;
+  background: var(--ground-surface);
+  box-shadow: var(--shadow-card);
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: border-color var(--dur-fast, .15s) var(--ease, ease), transform var(--dur-fast, .15s) var(--ease, ease);
+  transition: box-shadow var(--dur-fast, .15s) var(--ease, ease), transform var(--dur-fast, .15s) var(--ease, ease);
 }
-.vsr__room:hover { border-color: var(--line-hover); transform: translateY(-2px); }
-.vsr__room:focus-visible { outline: none; box-shadow: var(--ring); }
+.vsr__room:hover { box-shadow: var(--shadow-raised); transform: translateY(-2px); }
+.vsr__room:focus-visible { outline: none; box-shadow: var(--ring), var(--shadow-card); }
 .vsr__roomimg { display: block; aspect-ratio: 3 / 2; overflow: hidden; background: var(--ground-sunken); }
 .vsr__roomimg img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .5s var(--ease, ease); }
 .vsr__room:hover .vsr__roomimg img { transform: scale(1.04); }
-.vsr__roombody { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px 16px; }
-.vsr__roombody strong { font-family: var(--font-display); font-size: 20px; font-weight: 500; color: var(--ink); }
+.vsr__roombody { display: flex; flex-direction: column; gap: 6px; padding: 14px 18px 18px; }
+.vsr__roombody strong { font-family: var(--font-display); font-size: 21px; font-weight: 500; color: var(--ink); }
 .vsr__roombody span { font-size: 13px; line-height: 1.5; color: var(--ink-soft); }
 .vsr__roombody em {
   margin-top: 4px;
@@ -161,7 +339,7 @@
   color: var(--accent);
 }
 
-.vsr__note { margin: 22px 0 0; max-width: 80ch; font-size: 12.5px; line-height: 1.6; color: var(--ink-faint); }
+.vsr__note { margin: 26px 0 0; max-width: 80ch; font-size: 12.5px; line-height: 1.6; color: var(--ink-faint); }
 
 .vsr__missing {
   flex: 1;
@@ -176,9 +354,48 @@
 .vsr__missing strong { font-family: var(--font-display); font-size: 26px; font-weight: 500; color: var(--ink); }
 .vsr__missing p { margin: 0; max-width: 44ch; color: var(--ink-soft); }
 
-@media (max-width: 1000px) { .vsr__rooms { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 520px) {
-  .vsr__scroll { padding: 0 16px 32px; }
+/* iPad portrait and small laptops: three cards a row, then the rest. */
+@media (max-width: 1180px) {
+  .vsr__zones { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .vsr__rooms { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Phones: the picture on top, the words beneath it, cards in a swipeable row. */
+@media (max-width: 720px) {
+  .vsr--overview { --vsr-edge: 16px; --vsr-edge-wide: 16px; }
+  .vsr__hero { min-height: 0; }
+  .vsr__heroimg { inset: 0 0 auto 0; height: 300px; object-position: 70% 40%; }
+  .vsr__hero::before {
+    background: linear-gradient(180deg,
+      color-mix(in srgb, var(--ground-raised) 94%, transparent) 0%,
+      color-mix(in srgb, var(--ground-raised) 70%, transparent) 70px,
+      color-mix(in srgb, var(--ground-raised) 0%, transparent) 120px,
+      color-mix(in srgb, var(--ground-raised) 0%, transparent) 150px,
+      var(--ground-raised) 300px);
+  }
+  .vsr__head { gap: 14px; padding-top: 16px; }
+  .vsr__home { height: 44px; padding: 0 18px 0 14px; font-size: 15px; }
+  .vsr__headtitles h1 { font-size: 24px; }
+  .vsr__headtitles h1 { line-height: 44px; }
+  .vsr__headtitles p, .vsr__headtitles::after { display: none; }
+  .vsr__herotext { max-width: none; padding: 150px 16px 30px; }
+  .vsr__herotext h2 { font-size: 44px; margin: 14px 0 12px; }
+  .vsr__lead { font-size: 18px; }
+  .vsr__heroline { font-size: 15px; }
+  .vsr__heroacts { gap: 16px; margin-top: 24px; }
+  .vsr__herotext .vsr__enter { height: 54px; padding: 0 26px 0 28px; font-size: 16.5px; }
+  .vsr__play { width: 54px; height: 54px; }
+  .vsr__zones {
+    display: flex;
+    gap: 14px;
+    margin: 0 -16px;
+    padding: 4px 16px 16px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .vsr__zones::-webkit-scrollbar { display: none; }
+  .vsr__zone { flex: 0 0 72%; scroll-snap-align: start; }
   .vsr__rooms { grid-template-columns: 1fr; }
 }
 
@@ -257,6 +474,19 @@
   cursor: pointer;
 }
 .vsr__round:hover { border-color: var(--accent); color: var(--accent-soft); }
+
+/* The quick tour, under way: how far it has got, and the way to stop it. */
+.vsr__touring { gap: 10px; padding-right: 6px; }
+.vsr__tourdot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-soft); animation: vsrPulse 1.6s ease-in-out infinite; }
+@keyframes vsrPulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .vsr__tourdot { animation: none; } }
+.vsr__tourstop {
+  margin-left: 4px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .14);
+  font-size: 12.5px;
+}
 
 .vsr__bottom {
   position: absolute;
@@ -423,6 +653,8 @@
   .vsr__top { top: 10px; left: 10px; right: 10px; gap: 8px; }
   .vsr__chip span { display: none; }
   .vsr__chip { padding: 0 12px; }
+  /* The tour's Stop must stay visible where chips drop their labels. */
+  .vsr__touring .vsr__tourstop { display: inline-block; }
   .vsr__where em { display: none; }
   .vsr__bottom {
     left: 10px;
@@ -450,6 +682,3 @@
   }
   .vsr__badge { display: none; }
 }
-
-/* The second line under the hero: what walking in means. */
-.vsr__herotext .vsr__heroline { margin-top: 6px; font-size: 13.5px; color: rgba(244, 241, 234, .7); }

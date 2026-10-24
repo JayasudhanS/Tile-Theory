@@ -527,7 +527,7 @@ app.listen(PORT, '0.0.0.0', async () => {
   )
 
   /* How someone new gets in, stated on every boot. */
-  console.log('  sign-up   : requests wait for an admin to approve them (Admin → Users)')
+  console.log('  logins    : made by an Admin only (Admin → Users) — no sign-up')
 })
 
 }

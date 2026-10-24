@@ -66,6 +66,12 @@ export interface GenerateRequest {
   quality?: string
   /** The whole budget for this picture, when it needs longer than a mockup. */
   timeoutMs?: number
+  /*
+    An EDIT MASK (PNG with alpha) for the FIRST reference image: where it is
+    transparent the model redraws, everywhere else it keeps the picture. Used to
+    repair a panorama's wrap seam. OpenAI only; ignored elsewhere.
+  */
+  mask?: Buffer
 }
 
 export interface Generated {
@@ -382,6 +388,7 @@ async function openai(
       const name = `${String(i + 1).padStart(2, '0')}-${slug(img.label)}.${ext}`
       form.append('image[]', new Blob([new Uint8Array(img.data)], { type: img.mime }), name)
     })
+    if (req.mask) form.append('mask', new Blob([new Uint8Array(req.mask)], { type: 'image/png' }), 'mask.png')
     res = await call('https://api.openai.com/v1/images/edits', {
       method: 'POST', headers: { Authorization: `Bearer ${key}` }, body: form,
     }, 'OpenAI', deadline)

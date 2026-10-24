@@ -11,7 +11,7 @@ import type { ApiProduct } from '../repo/catalogue.js'
 import { generateImage, imageAiStatus, type ReferenceImage } from '../ai/imageGen.js'
 import { laidTile, tileReference } from '../ai/mockups.js'
 import { renderPanoStage } from '../ai/tileStage.js'
-import { finishPanorama, encodeRaw } from '../ai/panorama.js'
+import { finishPanorama, encodeRaw, rollHalf, seamMask, SEAM_REPAIR_PROMPT } from '../ai/panorama.js'
 import { enhanceImage } from '../ai/enhance.js'
 
 /*
@@ -194,6 +194,17 @@ function panoramaPrompt(row: ShowroomRoomRow, placed: { surface: string; product
     '',
     PROJECTION,
     '',
+    "A HUMAN'S VIEW, LIKE GOOGLE STREET VIEW INSIDE A BUILDING: the camera is a person's eye, 1.5 m up, standing in",
+    'the middle of an uncluttered floor. Everything has its everyday real-world size seen from there:',
+    '- keep a clear area of bare tiled floor at least 2 metres all round the camera — no furniture, no car, no rug',
+    '  edge, no plant close by;',
+    '- big things (a vehicle, a sofa, a bed, a wardrobe, a kitchen island) stand against a wall or at least 3 metres',
+    '  away, never beside or beneath the camera, so none looms or stretches;',
+    '- the far left and far right edges of the image are the same place, directly behind the camera: keep them to',
+    '  plain wall and floor — no car, furniture, door, window or lamp may be cut by either edge;',
+    '- straight lines stay straight, tile joints keep their true size from near to far, and nothing is a fisheye',
+    '  distortion or a close-up.',
+    '',
     `THE TILES — ${placed.length}, each with its own reference image:`,
     ...tiles,
     '',
@@ -201,6 +212,34 @@ function panoramaPrompt(row: ShowroomRoomRow, placed: { surface: string; product
     'reference image 1 are the joints of the finished panorama.',
     row.description ? `\nTHE BRIEF THE ROOM WAS MADE FROM: ${row.description}` : '',
   ].join('\n')
+}
+
+/*
+  Redraws the strip around the wrap seam (see ai/panorama.ts). Best effort: if
+  the model refuses the edit, the panorama is kept as it was and the log says
+  so — a seam left to the colour finishing is still a room.
+*/
+async function repairSeam(picture: Buffer, provider: string): Promise<Buffer> {
+  if (provider !== 'openai') return picture
+  try {
+    const meta = await sharp(picture).metadata()
+    const W = meta.width!, H = meta.height!
+    const rolled = await rollHalf(await sharp(picture).png().toBuffer())
+    const out = await generateImage({
+      prompt: SEAM_REPAIR_PROMPT,
+      images: [{ data: rolled, mime: 'image/png', label: 'panorama, seam in the middle' }],
+      mask: await seamMask(W, H),
+      aspect: '2:1',
+      megapixels: 7.37,
+      quality: 'high',
+      timeoutMs: Number(process.env.IMAGE_AI_TIMEOUT_MS_SHOWROOM ?? 300_000),
+    })
+    const fixed = await sharp(out.data).resize(W, H, { fit: 'fill' }).png().toBuffer()
+    return await rollHalf(fixed)
+  } catch (err) {
+    console.warn(`  showroom : seam repair skipped — ${(err as Error).message.split('\n')[0]}`)
+    return picture
+  }
 }
 
 async function makePanorama(id: string) {
@@ -247,7 +286,9 @@ async function makePanorama(id: string) {
       timeoutMs: Number(process.env.IMAGE_AI_TIMEOUT_MS_SHOWROOM ?? 300_000),
     })
 
-    const { raw, seamAfter } = await finishPanorama(generated.data)
+    /* The wrap seam is redrawn by the model before the colour finishing. */
+    const repaired = await repairSeam(generated.data, generated.provider)
+    const { raw, seamAfter } = await finishPanorama(repaired)
     const finished = await encodeRaw(raw).png().toBuffer()
     const enhanced = await enhanceImage(finished, { wrap: true })
     const processed = await processImage(enhanced.data, 'pano', 'showroom-360', { minLongSide: 2048 })

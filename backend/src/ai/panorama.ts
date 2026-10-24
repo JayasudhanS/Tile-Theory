@@ -177,3 +177,51 @@ export async function finishPanorama(original: Buffer): Promise<{ raw: Raw; rati
 /* Raw pixels back to an encoded picture. */
 export const encodeRaw = (raw: Raw) =>
   sharp(raw.data, { raw: { width: raw.width, height: raw.height, channels: raw.channels as 3 } })
+
+/* ------------------------------------------------------------ seam repair */
+
+/*
+  THE WRAP SEAM, REPAIRED BY THE MODEL.
+
+  closeSeam() above shares out a colour step; it cannot fix a CAR cut in two,
+  or a sofa that ends at the left edge and starts again at the right — a model
+  draws a 2:1 picture as a flat image and has no idea its two ends touch. So
+  the picture is rolled by half its width (the seam is now the middle of the
+  frame, with the whole room's content either side of it), the strip around it
+  is masked, and the model is asked to redraw just that strip so the room runs
+  on across it. Rolled back, the seam is whole.
+*/
+
+/** The picture with its left and right halves swapped. */
+export async function rollHalf(image: Buffer): Promise<Buffer> {
+  const meta = await sharp(image).metadata()
+  const W = meta.width!
+  const H = meta.height!
+  const half = Math.floor(W / 2)
+  const left = await sharp(image).extract({ left: 0, top: 0, width: half, height: H }).png().toBuffer()
+  const right = await sharp(image).extract({ left: half, top: 0, width: W - half, height: H }).png().toBuffer()
+  return sharp({ create: { width: W, height: H, channels: 3, background: '#000' } })
+    .composite([{ input: right, left: 0, top: 0 }, { input: left, left: W - half, top: 0 }])
+    .png().toBuffer()
+}
+
+/** A mask that is open (transparent) only in the vertical strip at the middle. */
+export async function seamMask(width: number, height: number, share = 0.18): Promise<Buffer> {
+  const strip = Math.round(width * share)
+  const x0 = Math.round((width - strip) / 2)
+  /* Opaque everywhere (keep), then the strip punched out (redraw). */
+  const keep = await sharp({ create: { width, height, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 1 } } }).png().toBuffer()
+  const hole = await sharp({ create: { width: strip, height, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).png().toBuffer()
+  return sharp(keep).composite([{ input: hole, left: x0, top: 0, blend: 'dest-out' }]).png().toBuffer()
+}
+
+export const SEAM_REPAIR_PROMPT = [
+  'This is a 360-degree equirectangular panorama of a room, 2:1. The vertical band that is open in the mask is',
+  'where the picture used to wrap round from its right edge to its left edge, and the room does not yet run on',
+  'properly across it.',
+  'Redraw ONLY that band so the room is continuous through it: anything the band cuts — a car, a sofa, a bed, a',
+  'door, a window, a cabinet — must be one whole, natural object or must be replaced by plain wall; tile joints and',
+  'courses must carry straight on at exactly the same size and spacing; keep the same walls, floor, ceiling,',
+  'lighting and style, at a realistic human scale (nothing huge, nothing close to the camera).',
+  'Change nothing outside the band. No text, no people.',
+].join(' ')

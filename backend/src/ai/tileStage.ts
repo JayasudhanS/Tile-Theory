@@ -268,7 +268,9 @@ export async function renderStage(surfaces: StageSurfaces, width = 1536, height 
   approved photograph); the other three walls take the wall tile; the floor
   is laid in square courses from the room's centre line.
 */
-const PANO_ROOM = { halfW: 2.6, halfD: 2.8, height: 2.7, eye: 1.5 }
+/* 6.4 × 7.2 m: a room a person could stand in the middle of, with walls — and
+   anything standing against them — a natural three metres and more away. */
+const PANO_ROOM = { halfW: 3.2, halfD: 3.6, height: 2.8, eye: 1.5 }
 
 export async function renderPanoStage(surfaces: StageSurfaces, width = 2048): Promise<Buffer> {
   const SS = 2

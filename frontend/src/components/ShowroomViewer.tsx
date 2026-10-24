@@ -54,7 +54,16 @@ const FOV_MIN = 35
 const FOV_MAX = 100
 /* How far the view narrows when leaning in towards an arrow, as a share of the base. */
 const LUNGE = 0.74
-const LAT_LIMIT = (Math.PI / 2) * 0.92
+/*
+  HOW FAR YOU MAY LOOK UP OR DOWN: until the edge of the view is just short of
+  straight up or straight down. The poles are where an equirectangular picture
+  is at its worst — every pixel of the bottom row is the same point, so a
+  generated floor bunches into a swirl there, and the finishing eases it to a
+  plain patch. Nobody needs to stand staring at their own feet to judge a tile,
+  and with the limit tied to the field of view, zooming in still lets you look
+  further down at the floor.
+*/
+const latLimit = (fovDeg: number) => Math.max(0.35, Math.PI / 2 - (fovDeg * Math.PI) / 360 - 0.1)
 const TURN_MS = 420
 const FADE_MS = 560
 const TAP_SLOP = 6
@@ -282,11 +291,13 @@ export function ShowroomViewer({ viewId, onGo, onReady, onStatus, onArrive }: {
       /* A flick keeps turning a little after the finger lifts. */
       if (!anim && (Math.abs(velocity.u) > 0.00002 || Math.abs(velocity.lat) > 0.00002)) {
         view.u = (view.u + velocity.u + 1) % 1
-        view.lat = Math.max(-LAT_LIMIT, Math.min(LAT_LIMIT, view.lat + velocity.lat))
+        view.lat = Math.max(-latLimit(view.fov), Math.min(latLimit(view.fov), view.lat + velocity.lat))
         velocity.u *= 0.9
         velocity.lat *= 0.9
         more = true
       }
+      /* Zooming out widens the view, so the limit can tighten under it. */
+      view.lat = Math.max(-latLimit(view.fov), Math.min(latLimit(view.fov), view.lat))
       camera.fov = view.fov
       camera.updateProjectionMatrix()
       camera.lookAt(direction(view.u, view.lat, tmp))
@@ -483,7 +494,7 @@ export function ShowroomViewer({ viewId, onGo, onReady, onStatus, onArrive }: {
       /* The photograph follows the finger: drag right, look left. */
       const k = perPixel()
       view.u = (view.u - dx * k + 1) % 1
-      view.lat = Math.max(-LAT_LIMIT, Math.min(LAT_LIMIT, view.lat + dy * k * Math.PI * 2))
+      view.lat = Math.max(-latLimit(view.fov), Math.min(latLimit(view.fov), view.lat + dy * k * Math.PI * 2))
       const dt = Math.max(8, now - last.t)
       /* A flick carries on, but never faster than a comfortable turn —
          an uncapped fast swipe spun the room half way round. */
@@ -514,8 +525,8 @@ export function ShowroomViewer({ viewId, onGo, onReady, onStatus, onArrive }: {
       const step = 0.02 * (view.fov / base)
       if (e.key === 'ArrowLeft') view.u = (view.u - step + 1) % 1
       else if (e.key === 'ArrowRight') view.u = (view.u + step) % 1
-      else if (e.key === 'ArrowUp') view.lat = Math.min(LAT_LIMIT, view.lat + step * 3)
-      else if (e.key === 'ArrowDown') view.lat = Math.max(-LAT_LIMIT, view.lat - step * 3)
+      else if (e.key === 'ArrowUp') view.lat = Math.min(latLimit(view.fov), view.lat + step * 3)
+      else if (e.key === 'ArrowDown') view.lat = Math.max(-latLimit(view.fov), view.lat - step * 3)
       else if (e.key === '+' || e.key === '=') view.fov = Math.max(FOV_MIN, view.fov * 0.9)
       else if (e.key === '-' || e.key === '_') view.fov = Math.min(FOV_MAX, view.fov * 1.1)
       else return

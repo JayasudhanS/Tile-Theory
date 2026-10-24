@@ -246,6 +246,7 @@ function ShowroomRoomView({ roomId }: { roomId: string }) {
   const studioRooms = useStudioRooms((s) => s.rooms)
   const loadStudio = useStudioRooms((s) => s.load)
   const removeStudio = useStudioRooms((s) => s.remove)
+  const retryStudio = useStudioRooms((s) => s.retry)
   useEffect(() => { if (isStudio && !studioLoaded) void loadStudio() }, [isStudio, studioLoaded, loadStudio])
   const studio = isStudio ? studioRooms.find((r) => studioSpaceId(r.id) === roomId) ?? null : null
   const me = useAuthStore((s) => s.user)
@@ -447,6 +448,14 @@ function ShowroomRoomView({ roomId }: { roomId: string }) {
             </button>
           )}
           <span className="vsr__grow" />
+          {studio && (me?.role === 'admin' || studio.createdBy === me?.id) && (
+            <button className="vsr__chip" onClick={async () => {
+              const err = await retryStudio(studio.id)
+              if (err) { push(err); return }
+              push('Remaking the 360° view — it stays in the showroom when it is done')
+              navigate(BASE)
+            }}>Remake 360°</button>
+          )}
           {studio && (me?.role === 'admin' || studio.createdBy === me?.id) && (
             <button className="vsr__chip" onClick={async () => {
               const reason = await askReason({

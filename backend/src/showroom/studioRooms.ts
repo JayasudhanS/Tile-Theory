@@ -9,7 +9,8 @@ import * as assetsRepo from '../repo/assets.js'
 import * as cache from '../repo/cache.js'
 import type { ApiProduct } from '../repo/catalogue.js'
 import { generateImage, imageAiStatus, type ReferenceImage } from '../ai/imageGen.js'
-import { tileReference } from '../ai/mockups.js'
+import { laidTile, tileReference } from '../ai/mockups.js'
+import { renderPanoStage } from '../ai/tileStage.js'
 import { finishPanorama, encodeRaw } from '../ai/panorama.js'
 import { enhanceImage } from '../ai/enhance.js'
 
@@ -21,11 +22,14 @@ import { enhanceImage } from '../ai/enhance.js'
 
     1. copies the approved picture (already enhanced when it was generated)
        into a row of its own, so the room outlives the mockup it came from;
-    2. asks the image model for a 360° PANORAMA OF THE SAME ROOM — the approved
-       picture is reference image 1, with "what you see here is straight ahead,
-       exactly as photographed", and each tile's true-scale swatch after it, in
-       board order, so the panorama and the picture are one room in one set of
-       tiles;
+    2. asks the image model for a 360° PANORAMA OF THE SAME ROOM. Reference
+       image 1 is the room's TILE LAYOUT drawn here in the equirectangular
+       projection (ai/tileStage.ts renderPanoStage) — every tile at its exact
+       size, every joint already the right curve — because a model left to
+       itself draws a 360° floor of oversized tiles with wandering joints.
+       Reference 2 is the approved picture ("what you see here is straight
+       ahead"), then each tile's true-scale swatch in board order — so the
+       panorama and the picture are one room in one set of tiles;
     3. finishes it like the built-in showroom's (seam closed, poles eased —
        ai/panorama.ts) and enhances it with Real-ESRGAN, wrapping the seam.
 
@@ -172,31 +176,36 @@ const PROJECTION = [
 
 function panoramaPrompt(row: ShowroomRoomRow, placed: { surface: string; product: ApiProduct; size?: string }[]): string {
   const tiles = placed.map(({ surface, product, size }, i) =>
-    `${i + 1}. "${product.name}" — reference image ${i + 2}, laid at true scale: ${surface.toLowerCase()}, ` +
+    `${i + 1}. "${product.name}" — reference image ${i + 3}, a patch of it laid at true scale: ${surface.toLowerCase()}, ` +
     `${(size ?? product.size).replace(/x/i, ' × ')} mm, ${product.finish} finish. Reproduce its colour, pattern and sheen exactly.`)
   return [
-    'REFERENCE IMAGE 1 IS A FINISHED PHOTOGRAPH OF THIS ROOM. Make the 360-degree panorama of EXACTLY THE SAME ROOM:',
-    'the same architecture, ceiling, windows and doors, the same furniture, decor and styling, the same lighting and',
-    'time of day, and the same tiles on the same surfaces at the same size.',
-    'Straight ahead, at the image centre, is precisely the view in reference image 1, as photographed. The rest of the',
-    'room — to the sides and behind the camera — continues it naturally in the same style and finish, with the same',
-    'tiles carrying on across the floor and the walls, so that turning round feels like standing in that photograph.',
+    'REFERENCE IMAGE 1 IS THE TILE LAYOUT OF THIS ROOM, already drawn as a 360-degree equirectangular panorama:',
+    "the room's floor, walls and feature wall laid from the real tiles at their exact sizes, with every joint already",
+    'in its correct place and curve for this projection. KEEP IT EXACTLY: do not move, resize, re-grid, recolour or',
+    "redraw a single tile or joint line, do not change the horizon, the camera or the room's proportions. The tile",
+    'size you see in it is the true size — a 600 mm floor tile stays a 600 mm floor tile all the way round.',
+    '',
+    'REFERENCE IMAGE 2 IS A FINISHED PHOTOGRAPH OF THIS SAME ROOM. Turn reference image 1 into that room, all the',
+    'way round: the same furniture, decor, styling, lighting and time of day, the same window and the same mood.',
+    'Straight ahead, at the image centre, is the view in reference image 2, with its feature wall; the rest of the',
+    'room — to the sides and behind the camera — continues it naturally in the same style. Add skirting, doors, a',
+    'window with daylight, ceiling lights and furniture standing on the tiled floor, but keep most of every tiled',
+    'surface in view, and give the tiles photorealistic light, shadow and reflection for their finish.',
     '',
     PROJECTION,
     '',
     `THE TILES — ${placed.length}, each with its own reference image:`,
     ...tiles,
     '',
-    'The tiles are the hero material and must look like real porcelain or ceramic at true scale: clean straight',
-    'grout joints of 2–3 mm, a consistent tile size across each whole surface, correct perspective, realistic',
-    'reflections for the finish — never a stretched or blurred texture, never a substitute material.',
+    'Never substitute a material, never enlarge or shrink the tiles, never let a joint line wander: the joints in',
+    'reference image 1 are the joints of the finished panorama.',
     row.description ? `\nTHE BRIEF THE ROOM WAS MADE FROM: ${row.description}` : '',
   ].join('\n')
 }
 
 async function makePanorama(id: string) {
   const row = await getRoom(id)
-  if (!row || row.status === 'ready') return
+  if (!row || row.status !== 'generating') return
   const t0 = Date.now()
   try {
     const problem = panoramaProblem()
@@ -204,18 +213,28 @@ async function makePanorama(id: string) {
 
     const flat = await storage.get(`${row.imageKey}/full.webp`)
     if (!flat) throw new Error('The room picture is missing.')
-    const images: ReferenceImage[] = [{
-      data: await sharp(flat).resize(1536, 1536, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 90 }).toBuffer(),
-      mime: 'image/jpeg',
-      label: 'the room, as photographed',
-    }]
     const placed: { surface: string; product: ApiProduct; size?: string }[] = []
     for (const pl of row.placements) {
       const product = cache.getProduct(pl.productId)
-      if (!product) continue
-      placed.push({ surface: pl.surface, product, size: pl.size })
-      images.push(await tileReference(product, pl.size))
+      if (product) placed.push({ surface: pl.surface, product, size: pl.size })
     }
+    const lay = async (surface: string) => {
+      const p = placed.find((x) => x.surface === surface)
+      return p ? (await laidTile(p.product, p.size)).tile : undefined
+    }
+    const images: ReferenceImage[] = [
+      {
+        data: await renderPanoStage({ floor: await lay('Floor'), walls: await lay('Walls'), feature: await lay('Feature wall') }),
+        mime: 'image/png',
+        label: 'room layout, 360°',
+      },
+      {
+        data: await sharp(flat).resize(1536, 1536, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 90 }).toBuffer(),
+        mime: 'image/jpeg',
+        label: 'the room, as photographed',
+      },
+    ]
+    for (const p of placed) images.push(await tileReference(p.product, p.size))
 
     const generated = await generateImage({
       prompt: panoramaPrompt(row, placed),
@@ -245,7 +264,11 @@ async function makePanorama(id: string) {
   } catch (err) {
     const message = (err as Error).message.split('\n')[0] ?? 'The 360° view could not be made.'
     console.warn(`  showroom : ${row.name} — 360° failed: ${message}`)
-    if (await getRoom(id)) await setState(id, { status: 'failed', error: message.slice(0, 400) })
+    /* A remake that fails keeps the 360° the room already had. */
+    const now = await getRoom(id)
+    if (now) await setState(id, now.panoKey
+      ? { status: 'ready', error: `The remake failed: ${message}`.slice(0, 400) }
+      : { status: 'failed', error: message.slice(0, 400) })
   }
 }
 
@@ -254,8 +277,12 @@ async function makePanorama(id: string) {
   for ever. At boot, those are marked as failed — with a Try again.
 */
 export async function recoverInterrupted(): Promise<number> {
-  const result = await db.update(showroomRooms)
-    .set({ status: 'failed', error: 'The server restarted while the 360° view was being made. Try again.', updatedAt: now() })
-    .where(eq(showroomRooms.status, 'generating'))
-  return result.rowsAffected ?? 0
+  const stuck = await db.select().from(showroomRooms).where(eq(showroomRooms.status, 'generating'))
+  for (const r of stuck) {
+    /* A remake cut short keeps the 360° it had; a first one is marked to try again. */
+    await setState(r.id, r.panoKey
+      ? { status: 'ready', error: null }
+      : { status: 'failed', error: 'The server restarted while the 360° view was being made. Try again.' })
+  }
+  return stuck.length
 }

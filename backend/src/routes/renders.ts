@@ -203,9 +203,10 @@ rendersRouter.post('/renders/generate', requireAuth, route(async (req, res) => {
       provider's failure, said as one, never stored as a mockup.
     */
     const enhanced = generated.provider === 'mock'
-      ? { data: generated.data, enhanced: false, note: 'sample picture' }
+      ? { data: generated.data, enhanced: false, method: null, note: 'sample picture' }
       : await enhanceImage(generated.data, { maxLongSide: 3840 })
     if (!enhanced.enhanced && generated.provider !== 'mock') console.warn(`  enhance  : mockup kept unenhanced — ${enhanced.note}`)
+    else if (enhanced.method) console.log(`  enhance  : mockup ${enhanced.method === 'realesrgan' ? 'upscaled with Real-ESRGAN' : 'sharpened'}`)
     let processed
     try {
       processed = await processImage(enhanced.data, 'room', 'ai-mockup', { minLongSide: 512 })
@@ -236,7 +237,7 @@ rendersRouter.post('/renders/generate', requireAuth, route(async (req, res) => {
       provider: generated.provider,
       createdBy: user.id,
     })
-    res.status(201).json({ ...draft, sample: generated.provider === 'mock', enhanced: enhanced.enhanced })
+    res.status(201).json({ ...draft, sample: generated.provider === 'mock', enhanced: enhanced.enhanced, enhancedBy: enhanced.method })
   } finally {
     generating.delete(user.id)
   }

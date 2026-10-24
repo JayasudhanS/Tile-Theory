@@ -250,3 +250,90 @@ export async function renderStage(surfaces: StageSurfaces, width = 1536, height 
   return sharp(out, { raw: { width: W, height: H, channels: 3 } })
     .resize(width, height, { kernel: 'lanczos3' }).png().toBuffer()
 }
+
+/* ------------------------------------------------------------- 360° stage */
+
+/*
+  THE SAME ROOM, ALL THE WAY ROUND — the tile layout for a 360° panorama.
+
+  A model asked for an equirectangular room draws tiles at whatever size it
+  likes, with joints that wander where they should follow the projection's
+  curves (the owner's review: "the accuracy is not properly maintained"). So,
+  as for a flat mockup, the layout is drawn first: a 5.2 × 5.6 m room, 2.7 m
+  high, the camera in the middle at 1.5 m, every surface laid from the real
+  tile at its exact size — rendered directly in the equirectangular
+  projection, so each joint is already the right curve in the right place.
+
+  Image centre is straight ahead, at the FEATURE wall (the hero, as in the
+  approved photograph); the other three walls take the wall tile; the floor
+  is laid in square courses from the room's centre line.
+*/
+const PANO_ROOM = { halfW: 2.6, halfD: 2.8, height: 2.7, eye: 1.5 }
+
+export async function renderPanoStage(surfaces: StageSurfaces, width = 2048): Promise<Buffer> {
+  const SS = 2
+  const W = width * SS
+  const H = W / 2
+  const out = Buffer.alloc(W * H * 3)
+  const grouts = new Map<LaidTile, [number, number, number]>()
+  for (const t of [surfaces.floor, surfaces.walls, surfaces.feature]) if (t && !grouts.has(t)) grouts.set(t, groutFor(t.face))
+  const front = surfaces.feature ?? surfaces.walls
+  const { halfW, halfD, height: RH, eye } = PANO_ROOM
+  const rgb = [0, 0, 0]
+
+  for (let j = 0; j < H; j++) {
+    const lat = (0.5 - (j + 0.5) / H) * Math.PI
+    const cl = Math.cos(lat), sl = Math.sin(lat)
+    for (let i = 0; i < W; i++) {
+      const lon = ((i + 0.5) / W - 0.5) * 2 * Math.PI
+      const dx = cl * Math.sin(lon), dy = sl, dz = cl * Math.cos(lon)
+
+      let t = Infinity, hit = -1, tt: number
+      if (dy < 0 && (tt = -eye / dy) < t) { t = tt; hit = 0 }                 // floor
+      if (dy > 0 && (tt = (RH - eye) / dy) < t) { t = tt; hit = 1 }           // ceiling
+      if (dz > 0 && (tt = halfD / dz) < t) { t = tt; hit = 2 }                // ahead: feature wall
+      if (dz < 0 && (tt = -halfD / dz) < t) { t = tt; hit = 3 }               // behind
+      if (dx < 0 && (tt = -halfW / dx) < t) { t = tt; hit = 4 }               // left
+      if (dx > 0 && (tt = halfW / dx) < t) { t = tt; hit = 5 }                // right
+      const px = dx * t, py = eye + dy * t, pz = dz * t
+
+      let shade = 1, corner = Infinity
+      switch (hit) {
+        case 0:
+          if (surfaces.floor) sampleLaid(surfaces.floor, grouts.get(surfaces.floor)!, px + halfW, pz + halfD, rgb)
+          else { rgb[0] = 200; rgb[1] = 196; rgb[2] = 188 }
+          corner = Math.min(px + halfW, halfW - px, pz + halfD, halfD - pz)
+          break
+        case 1:
+          rgb[0] = CEILING[0]; rgb[1] = CEILING[1]; rgb[2] = CEILING[2]
+          shade = 0.95
+          corner = Math.min(px + halfW, halfW - px, pz + halfD, halfD - pz)
+          break
+        case 2:
+          if (front) sampleLaid(front, grouts.get(front)!, px + halfW, py, rgb)
+          else { rgb[0] = PAINT[0]; rgb[1] = PAINT[1]; rgb[2] = PAINT[2] }
+          shade = 0.93
+          corner = Math.min(px + halfW, halfW - px, py, RH - py)
+          break
+        case 3: case 4: case 5: {
+          const along = hit === 3 ? halfW - px : hit === 4 ? halfD - pz : pz + halfD
+          if (surfaces.walls) sampleLaid(surfaces.walls, grouts.get(surfaces.walls)!, along, py, rgb)
+          else { rgb[0] = PAINT[0]; rgb[1] = PAINT[1]; rgb[2] = PAINT[2] }
+          shade = hit === 4 ? 0.86 : hit === 5 ? 0.96 : 0.9
+          corner = Math.min(along, (hit === 3 ? 2 * halfW : 2 * halfD) - along, py, RH - py)
+          break
+        }
+        default:
+          rgb[0] = rgb[1] = rgb[2] = 230
+      }
+      const ao = 1 - 0.22 * Math.exp(-corner / 0.18)
+      const k = shade * ao
+      const o = (j * W + i) * 3
+      out[o] = Math.min(255, rgb[0]! * k)
+      out[o + 1] = Math.min(255, rgb[1]! * k)
+      out[o + 2] = Math.min(255, rgb[2]! * k)
+    }
+  }
+  return sharp(out, { raw: { width: W, height: H, channels: 3 } })
+    .resize(width, width / 2, { kernel: 'lanczos3' }).png().toBuffer()
+}

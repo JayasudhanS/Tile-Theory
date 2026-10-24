@@ -16,9 +16,12 @@ import sharp from 'sharp'
   and the same recipe the showroom's own panoramas were made with.
 
   The executable is found at REALESRGAN_BIN, or by default in
-  backend/.data/tools/realesrgan/ (gitignored, like everything in .data). If it
-  is missing, or the GPU refuses, the picture is kept as the model drew it and
-  the reason is logged: an enhancement is never the reason a mockup is lost.
+  backend/.data/tools/realesrgan/ (gitignored, like everything in .data).
+
+  Without it — or if the GPU refuses — a picture is still enhanced, the plain
+  way: 2x with Lanczos, an unsharp mask tuned for joint lines and veining, and
+  a slight lift in contrast. `method` says which was used, and the app says
+  so; an enhancement is never the reason a mockup is lost.
 
   A PANORAMA (`wrap`) is padded with its OWN opposite edges first, so the
   upscaler sees the 360° seam as the continuous surface it is and the join
@@ -39,8 +42,10 @@ export interface Enhanced {
   data: Buffer
   width: number
   height: number
-  /** False when the picture came back as it went in, and why. */
+  /** False only when the picture came back exactly as it went in. */
   enhanced: boolean
+  /** 'realesrgan' — the AI upscaler; 'sharpen' — the plain fallback. */
+  method: 'realesrgan' | 'sharpen' | null
   note?: string
 }
 
@@ -57,15 +62,15 @@ async function enhanceNow(input: Buffer, { wrap = false, maxLongSide = 7680 }: {
   const meta = await sharp(input).metadata()
   const W = meta.width ?? 0
   const H = meta.height ?? 0
-  const asIs = (note: string): Enhanced => ({ data: input, width: W, height: H, enhanced: false, note })
-
-  const bin = enhancerPath()
-  if (!bin) return asIs('Real-ESRGAN is not installed (set REALESRGAN_BIN or put it in backend/.data/tools/realesrgan)')
+  const asIs = (note: string): Enhanced => ({ data: input, width: W, height: H, enhanced: false, method: null, note })
   if (!W || !H) return asIs('unreadable picture')
 
   /* 2x, but never past the largest picture anything here shows. */
   const scale = Math.min(2, maxLongSide / Math.max(W, H))
   if (scale <= 1.05) return asIs('already at full size')
+
+  const bin = enhancerPath()
+  if (!bin) return sharpenFallback(input, W, H, scale, wrap, 'Real-ESRGAN is not installed (backend/.data/tools/realesrgan)')
 
   const dir = join(tmpdir(), `tt-enhance-${randomBytes(6).toString('hex')}`)
   mkdirSync(dir, { recursive: true })
@@ -91,7 +96,7 @@ async function enhanceNow(input: Buffer, { wrap = false, maxLongSide = 7680 }: {
 
     await run(bin, ['-i', src, '-o', out, '-n', 'realesrgan-x4plus', '-s', '4', '-f', 'png'],
       { cwd: dirname(bin), timeout: 10 * 60_000, windowsHide: true })
-    if (!existsSync(out)) return asIs('Real-ESRGAN produced no picture')
+    if (!existsSync(out)) return sharpenFallback(input, W, H, scale, wrap, 'Real-ESRGAN produced no picture')
 
     const w = Math.round(W * scale)
     const h = Math.round(H * scale)
@@ -100,11 +105,37 @@ async function enhanceNow(input: Buffer, { wrap = false, maxLongSide = 7680 }: {
       .resize(w, h, { kernel: 'lanczos3' })
       .png({ compressionLevel: 3 })
       .toBuffer()
-    return { data, width: w, height: h, enhanced: true }
+    return { data, width: w, height: h, enhanced: true, method: 'realesrgan' }
   } catch (err) {
-    console.warn(`  enhance  : kept the original — ${(err as Error).message.split('\n')[0]}`)
-    return asIs((err as Error).message.split('\n')[0] ?? 'Real-ESRGAN failed')
+    return sharpenFallback(input, W, H, scale, wrap, (err as Error).message.split('\n')[0] ?? 'Real-ESRGAN failed')
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
+}
+
+/*
+  THE PLAIN ENHANCEMENT, when Real-ESRGAN is not there: Lanczos to the same
+  size the AI upscaler would make, then an unsharp mask small enough to crisp
+  a 2 mm joint and a vein without haloes, and a touch of contrast. A panorama
+  is padded with its own opposite edges first, like the AI path, so the
+  sharpening cannot open the 360° seam.
+*/
+async function sharpenFallback(input: Buffer, W: number, H: number, scale: number, wrap: boolean, why: string): Promise<Enhanced> {
+  const w = Math.round(W * scale)
+  const h = Math.round(H * scale)
+  const P = wrap ? 32 : 0
+  let src = sharp(input).removeAlpha()
+  if (wrap) src = sharp(await src.extend({ left: P, right: P, extendWith: 'repeat' }).png().toBuffer())
+  const padded = Math.round((W + P * 2) * scale)
+  const data = await sharp(await src
+    .resize(padded, h, { kernel: 'lanczos3' })
+    .sharpen({ sigma: 0.9, m1: 0.4, m2: 1.6, x1: 2, y2: 12, y3: 20 })
+    .linear(1.04, -4)
+    .png({ compressionLevel: 1 })
+    .toBuffer())
+    .extract({ left: Math.round(P * scale), top: 0, width: w, height: h })
+    .png({ compressionLevel: 3 })
+    .toBuffer()
+  console.warn(`  enhance  : sharpened instead — ${why}`)
+  return { data, width: w, height: h, enhanced: true, method: 'sharpen', note: why }
 }

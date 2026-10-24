@@ -255,8 +255,9 @@ export interface Render {
   createdAt: string
   /** True when the local SAMPLE generator made it (no AI connected). */
   sample?: boolean
-  /** True when the picture went through Real-ESRGAN on the way in. */
+  /** True when the picture was enhanced on the way in, and how. */
   enhanced?: boolean
+  enhancedBy?: 'realesrgan' | 'sharpen' | null
 }
 
 export interface ShareResult {

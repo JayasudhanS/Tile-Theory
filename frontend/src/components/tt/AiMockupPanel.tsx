@@ -258,7 +258,11 @@ export function AiMockupPanel({
             <figure className="aip__figure">
               <img src={assetUrl(draft.imageKey, 'full')} alt="The generated mockup" />
               {draft.sample && <figcaption>Sample — AI is not connected, so this was composed locally.</figcaption>}
-              {!draft.sample && draft.enhanced && <figcaption className="aip__enhanced">Enhanced with Real-ESRGAN</figcaption>}
+              {!draft.sample && draft.enhanced && (
+                <figcaption className="aip__enhanced">
+                  {draft.enhancedBy === 'realesrgan' ? 'Enhanced 2× with Real-ESRGAN' : 'Enhanced 2× (sharpened)'}
+                </figcaption>
+              )}
             </figure>
           </section>
         )}

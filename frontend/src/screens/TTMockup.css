@@ -764,21 +764,36 @@
 :root[data-theme="light"] .mkg__track.is-locked .mkg__slide { display: block; }
 
 :root[data-theme="light"] .mkpic {
+  /*
+    THE FRAME FITS THE PICTURE, not the other way round. The oak frame is a
+    9-slice border image — its corners kept, its sides stretched — so the
+    opening takes the mockup's own proportions (--ar, read when it loads) and
+    the picture is shown whole. A fixed 2.3:1 opening used to crop a third off
+    the height of every 3:2 mockup: the floor and the ceiling, often the tiles.
+  */
+  --b: clamp(16px, 4.6cqmin, 46px);
   position: relative;
   inset: auto;
-  width: min(100cqw, 100cqh * 1.9854);
-  aspect-ratio: 1.9854;
+  box-sizing: content-box;
+  width: min(calc(100cqw - 2 * var(--b)), calc((100cqh - 2 * var(--b)) * var(--ar, 1.5)));
+  aspect-ratio: var(--ar, 1.5);
+  border: var(--b) solid transparent;
+  border-image: url('../assets/scene/frame-new.webp') 105 95 111 94 stretch;
+  filter: drop-shadow(0 22px 28px rgba(62, 46, 28, .28));
   overflow: visible;
   background: none;
   animation: mkpicHang .5s var(--ease-out) both;
 }
+/* The picture already has its shape, so it is never contained in bars. */
+:root[data-theme="light"] .mkpic.is-upright .mkpic__img { object-fit: cover; }
+:root[data-theme="light"] .mkpic.is-upright .mkpic__fill { display: none; }
 @keyframes mkpicHang {
   from { opacity: 0; transform: translateY(-10px) scale(.985); }
   to   { opacity: 1; transform: none; }
 }
-:root[data-theme="light"] .mkpic__window { inset: 11.8% 5.35%; border-radius: 8px; }
+:root[data-theme="light"] .mkpic__window { inset: 0; border-radius: 6px; }
 :root[data-theme="light"] .mkpic__frame {
-  display: block;
+  display: none;
   position: absolute;
   inset: 0;
   z-index: 2;

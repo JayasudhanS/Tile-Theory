@@ -122,13 +122,18 @@ npx tsx scripts/generate-showroom.ts --reprocess --hd
 rooms added to the showroom. Download `realesrgan-ncnn-vulkan` (v0.2.5.0) for
 your platform from the release page above and unzip it into
 `backend/.data/tools/realesrgan/` (or set `REALESRGAN_BIN` to the executable).
-Without it, pictures are kept as the model drew them and the log says so.
+Without it, pictures are still enhanced the plain way — 2× Lanczos with an
+unsharp mask — and the app says "Enhanced 2× (sharpened)" instead of naming
+Real-ESRGAN.
 
 **Rooms from the studio.** When a mockup made from a Moodboard or Free Style
 is approved, the person approving it is asked whether to add it to the
 showroom, and under which category. Yes makes a matching 360° panorama of the
-same room in the background (the approved picture is its first reference),
-enhances both, and shows it under *Rooms from the studio*, sorted by category.
+same room in the background and shows it under *Rooms from the studio*, sorted
+by category. Its first reference is the room's tile layout drawn exactly in the
+360° projection (every tile at its true size, every joint on its curve), the
+approved picture the second — so the panorama keeps the tiles accurate. Any
+room can be remade from inside it (*Remake 360°*).
 
 After remaking one, check the arrows in `frontend/src/data/showroom.ts` still
 sit on its doorways. The older walk-through of TTMockup's own mockups is the

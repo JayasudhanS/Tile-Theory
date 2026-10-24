@@ -443,9 +443,12 @@ export function TTMockup() {
 */
 function MockupPicture({ room }: { room: Room }) {
   const [upright, setUpright] = useState(false)
+  /* The picture's own proportions: the oak frame is drawn to fit them, so
+     nothing of the mockup is cut off (see the light-mode section of the CSS). */
+  const [ratio, setRatio] = useState(1.5)
   const src = assetUrl(room.renderKey!, 'full')
   return (
-    <div className={`mkpic ${upright ? 'is-upright' : ''}`}>
+    <div className={`mkpic ${upright ? 'is-upright' : ''}`} style={{ ['--ar' as string]: ratio }}>
       <span className="mkpic__window">
         {upright && <img className="mkpic__fill" src={src} alt="" aria-hidden />}
         <img
@@ -455,7 +458,9 @@ function MockupPicture({ room }: { room: Room }) {
           draggable={false}
           onLoad={(e) => {
             const img = e.currentTarget
-            setUpright(img.naturalWidth / Math.max(1, img.naturalHeight) < 1.2)
+            const r = img.naturalWidth / Math.max(1, img.naturalHeight)
+            setRatio(r)
+            setUpright(r < 1.2)
           }}
         />
       </span>

@@ -5,6 +5,9 @@ import { requireAuth } from '../auth/middleware.js'
 import * as studio from '../repo/designs.js'
 import * as cache from '../repo/cache.js'
 import { record, requireReason } from '../activity.js'
+import { db } from '../db/client.js'
+import { products } from '../db/schema.js'
+import { inArray } from 'drizzle-orm'
 
 /*
   The owner's work: designs and favourites.
@@ -120,9 +123,29 @@ async function saveAndRecord(req: Parameters<Parameters<typeof route>[0]>[0], in
   return saved
 }
 
+/*
+  A BOARD WITH A DELETED TILE IS GONE. Deleting a tile deletes every board it
+  stood on (repo/productCascade.ts) — but an iPad that was offline still holds
+  its own copy and would push it straight back. So a board naming a tile that
+  no longer exists is refused with 410, and the app drops its copy.
+*/
+async function refuseDeletedTiles(items: unknown[]) {
+  const ids = [...new Set(items
+    .map((i) => i as { kind?: string; productId?: string })
+    .filter((i) => i.kind === 'material' && i.productId)
+    .map((i) => i.productId!))]
+  if (ids.length === 0) return
+  /* The products TABLE, not the showroom cache: a hidden tile is not deleted. */
+  const found = await db.select({ id: products.id }).from(products).where(inArray(products.id, ids))
+  if (found.length < ids.length) {
+    throw new ApiError(410, 'A tile on this board has been deleted, so the board was deleted with it.')
+  }
+}
+
 studioRouter.put('/designs/:id', requireAuth, route(async (req, res) => {
   const input = parseBody(designSchema, { ...req.body, id: param(req, 'id') })
   adminForMoodboards(input.kind, req.user?.role)
+  await refuseDeletedTiles(input.items)
   const saved = await saveAndRecord(req, input)
   await refreshIfPublished(saved.kind)
   res.json(saved)
@@ -131,6 +154,7 @@ studioRouter.put('/designs/:id', requireAuth, route(async (req, res) => {
 studioRouter.post('/designs', requireAuth, route(async (req, res) => {
   const input = parseBody(designSchema, req.body)
   adminForMoodboards(input.kind, req.user?.role)
+  await refuseDeletedTiles(input.items)
   const saved = await saveAndRecord(req, input)
   await refreshIfPublished(saved.kind)
   res.status(201).json(saved)

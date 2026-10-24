@@ -80,7 +80,7 @@ describe('adding a mockup', () => {
 
     /* It reaches the showroom's catalogue with its description, and nothing
        of the old surfaces. */
-    const cat = await request(app).get('/api/catalogue')
+    const cat = await request(app).get('/api/catalogue').set(asAdmin())
     const shown = cat.body.rooms.find((r: { id: string }) => r.id === res.body.id)
     expect(shown).toMatchObject({ name: 'Marble Bath', description: 'A wet room in slab.' })
     expect(shown).not.toHaveProperty('surfaces')
@@ -131,9 +131,8 @@ describe('the mockup picture', () => {
     expect((await attach(m.body.id, 'render', tall.body.storageKey)).status).toBe(200)
   })
 
-  it('refuses a panorama as the picture, and a picture as the 360°', async () => {
+  it('refuses a panorama as the picture — and has no 360° slot any more', async () => {
     const m = await create({ name: 'Slot test', category: 'Bathroom' })
-    const photo = await upload('room', await jpeg(2400, 1500), 'p.jpg')
     const pano = await upload('pano', await jpeg(4096, 2048), 'sphere.jpg')
     expect(pano.status).toBe(201)
 
@@ -141,12 +140,8 @@ describe('the mockup picture', () => {
     expect(wrongAsPicture.status).toBe(400)
     expect(wrongAsPicture.body.error).toMatch(/mockup picture/i)
 
-    const wrongAsPano = await attach(m.body.id, 'pano', photo.body.storageKey)
-    expect(wrongAsPano.status).toBe(400)
-    expect(wrongAsPano.body.error).toMatch(/360°/)
-
-    /* Each in its own slot is fine — the panorama stays optional. */
-    expect((await attach(m.body.id, 'pano', pano.body.storageKey)).status).toBe(200)
+    /* 360° panoramas are no longer uploaded in the admin dashboard. */
+    expect((await attach(m.body.id, 'pano', pano.body.storageKey)).status).toBe(404)
   })
 
   it('deletes the picture it replaces, so nothing is left behind in storage', async () => {
@@ -214,10 +209,10 @@ describe('editing and deleting', () => {
 
 describe('the tiles used in a mockup', () => {
   const roomIn = async (id: string) =>
-    (await request(app).get('/api/catalogue')).body.rooms.find((r: { id: string }) => r.id === id)
+    (await request(app).get('/api/catalogue').set(asAdmin())).body.rooms.find((r: { id: string }) => r.id === id)
 
   it('keeps the tiles in the order the admin listed them', async () => {
-    const cat = await request(app).get('/api/catalogue')
+    const cat = await request(app).get('/api/catalogue').set(asAdmin())
     const [a, b, c] = cat.body.products.map((p: { id: string }) => p.id)
 
     const m = await create({ name: 'Tiled bath', category: 'Bathroom', productIds: [c, a, b] })
@@ -244,17 +239,17 @@ describe('the tiles used in a mockup', () => {
     expect(res.body.error).toMatch(/p-not-a-tile/)
 
     /* And no half-made mockup is left behind. */
-    const cat = await request(app).get('/api/catalogue')
+    const cat = await request(app).get('/api/catalogue').set(asAdmin())
     expect(cat.body.rooms.some((r: { name: string }) => r.name === 'Ghost tiles')).toBe(false)
   })
 
   it('counts a mockup as a use of the tile, and hides a hidden tile from the showroom', async () => {
-    const cat = await request(app).get('/api/catalogue')
+    const cat = await request(app).get('/api/catalogue').set(asAdmin())
     const tile = cat.body.products[5].id
     const m = await create({ name: 'Uses a tile', category: 'Kitchen', productIds: [tile] })
 
     const refs = await request(app).get(`/api/admin/products/${tile}/references`).set(asAdmin())
-    expect(refs.body.mockups).toBeGreaterThanOrEqual(1)
+    expect(refs.body.mockups.length).toBeGreaterThanOrEqual(1)
 
     await request(app).post(`/api/admin/products/${tile}/unpublish`).set(asAdmin())
     expect((await roomIn(m.body.id)).productIds).toEqual([])

@@ -239,38 +239,7 @@ export async function setProductStatus(id: string, status: 'published' | 'draft'
   return (result.rowsAffected ?? 0) > 0
 }
 
-/** Everything that would break if this product disappeared. */
-export async function productReferences(id: string) {
-  const [cat] = await db.select({ n: sql<number>`count(*)` })
-    .from(catalogueProducts).where(eq(catalogueProducts.productId, id))
-  const [vid] = await db.select({ n: sql<number>`count(*)` })
-    .from(videoProducts).where(eq(videoProducts.productId, id))
-  const [mock] = await db.select({ n: sql<number>`count(*)` })
-    .from(roomProducts).where(eq(roomProducts.productId, id))
-  return {
-    catalogues: cat?.n ?? 0,
-    videos: vid?.n ?? 0,
-    mockups: mock?.n ?? 0,
-    get total() { return this.catalogues + this.videos + this.mockups },
-  }
-}
-
-/*
-  Hard delete. Refuses while anything references the product unless forced,
-  because the cascades are wide: catalogue and video membership, its own
-  photographs, and its place in any mockup's "tiles used" all go with it.
-
-  Designs and share bundles hold product ids in JSON with no foreign key, so a
-  forced delete leaves those dangling. The renderers already skip products they
-  cannot resolve, so an old PDF loses a tile rather than failing — but that is
-  degradation, not correctness, which is why unpublishing is the recommended path.
-*/
-export async function deleteProduct(id: string, force: boolean) {
-  const refs = await productReferences(id)
-  if (refs.total > 0 && !force) return { deleted: false as const, refs }
-  await db.delete(products).where(eq(products.id, id))
-  return { deleted: true as const, refs }
-}
+/* Deleting a product, and everything built on it: repo/productCascade.ts. */
 
 /*
   Values already in use, so the New Tile form can offer them rather than invite

@@ -42,13 +42,13 @@ beforeAll(async () => {
   })
   userId = user.id
   token = (await createSession(user.id, 'vitest')).token
-  const cat = await request(app).get('/api/catalogue')
+  const cat = await request(app).get('/api/catalogue').set(asAdmin())
   collectionA = cat.body.collections[0].id
 })
 
 afterAll(async () => {
   for (const id of made.products) {
-    await request(app).delete(`/api/admin/products/${id}?force=true`).set(asAdmin()).catch(() => {})
+    await request(app).delete(`/api/admin/products/${id}`).set(asAdmin()).catch(() => {})
   }
   for (const id of made.collections) {
     await request(app).delete(`/api/admin/collections/${id}`).set(asAdmin()).catch(() => {})
@@ -70,7 +70,7 @@ describe('tiles — add, edit, hide, delete', () => {
     expect(res.body.size).toBe('600x1200')
 
     /* Visible to the showroom straight away. */
-    const cat = await request(app).get('/api/catalogue')
+    const cat = await request(app).get('/api/catalogue').set(asAdmin())
     expect(cat.body.products.some((p: { id: string }) => p.id === res.body.id)).toBe(true)
   })
 
@@ -117,7 +117,7 @@ describe('tiles — add, edit, hide, delete', () => {
       .send({ status: 'draft' })
     expect(res.body.status).toBe('draft')
 
-    const cat = await request(app).get('/api/catalogue')
+    const cat = await request(app).get('/api/catalogue').set(asAdmin())
     expect(cat.body.products.some((p: { id: string }) => p.id === created.body.id)).toBe(false)
   })
 
@@ -152,7 +152,7 @@ describe('tiles — add, edit, hide, delete', () => {
     expect(bad.status).toBe(400)
 
     /* The showroom sees all three. */
-    const cat = await request(app).get('/api/catalogue')
+    const cat = await request(app).get('/api/catalogue').set(asAdmin())
     const live = cat.body.products.find((p: { id: string }) => p.id === created.body.id)
     expect(live).toMatchObject({ brand: 'Varmora Grande', category: 'Floor & wall', pattern: 'endless' })
 
@@ -176,7 +176,7 @@ describe('tiles — add, edit, hide, delete', () => {
     made.products.push(plain.body.id)
     expect(plain.body.sizes).toEqual(['900x900'])
 
-    const cat = await request(app).get('/api/catalogue')
+    const cat = await request(app).get('/api/catalogue').set(asAdmin())
     const live = cat.body.products.find((p: { id: string }) => p.id === created.body.id)
     expect(live.sizes).toEqual(['600x1200', '800x800'])
   })
@@ -198,7 +198,7 @@ describe('tiles — add, edit, hide, delete', () => {
     expect(listed.body.map((r: { storageKey: string }) => r.storageKey)).toEqual(keys)
 
     /* The order is the point: the portfolio stacks them to show the repeat. */
-    const cat = await request(app).get('/api/catalogue')
+    const cat = await request(app).get('/api/catalogue').set(asAdmin())
     const live = cat.body.products.find((p: { id: string }) => p.id === id)
     expect(live.images).toEqual(keys)
 
@@ -210,7 +210,7 @@ describe('tiles — add, edit, hide, delete', () => {
 
     /* And they belong to the tile — deleting it takes them, rather than
        leaving rows pointing at a product that no longer exists. */
-    expect((await request(app).delete(`/api/admin/products/${id}?force=true`).set(asAdmin())).status).toBe(200)
+    expect((await request(app).delete(`/api/admin/products/${id}`).set(asAdmin())).status).toBe(200)
     const orphans = await request(app).get(`/api/admin/products/${id}/images`).set(asAdmin())
     expect(orphans.body).toEqual([])
   })

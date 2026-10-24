@@ -682,3 +682,129 @@
   }
   .vsr__badge { display: none; }
 }
+
+/* ======================================================= rooms from the studio */
+
+.vsr__studio { margin-top: 46px; }
+.vsr__insidehead--studio { margin-bottom: 14px; }
+.vsr__insidehead--studio .vsr__title--rooms { margin: 0; }
+
+.vsr__tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.vsr__tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: var(--r-pill, 999px);
+  border: 1px solid var(--line-soft);
+  background: var(--ground-surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.vsr__tabs button em { font-style: normal; font-size: 12px; color: var(--ink-faint); }
+.vsr__tabs button.is-on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.vsr__tabs button.is-on em { color: color-mix(in srgb, var(--accent-ink) 75%, transparent); }
+
+.vsr__studiogrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+.vsr__scard {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--r-md, 14px);
+  background: var(--ground-surface);
+  box-shadow: var(--shadow-card);
+}
+.vsr__scardopen {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.vsr__scardopen:disabled { cursor: default; }
+.vsr__scardopen:focus-visible { outline: none; box-shadow: var(--ring); }
+.vsr__scard.is-ready:hover { box-shadow: var(--shadow-raised); }
+.vsr__scard.is-ready:hover .vsr__zoneimg img { transform: scale(1.05); }
+.vsr__scard.is-generating .vsr__zoneimg img,
+.vsr__scard.is-failed .vsr__zoneimg img { filter: saturate(.6); opacity: .8; }
+.vsr__scardstate {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(10, 13, 12, .62);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #F4F1EA;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+.vsr__spin {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 2px solid rgba(244, 241, 234, .35);
+  border-top-color: #F4F1EA;
+  animation: vsrSpin .9s linear infinite;
+}
+@keyframes vsrSpin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .vsr__spin { animation: none; } }
+.vsr__scardbody { display: flex; flex-direction: column; gap: 4px; padding: 14px 18px 16px; }
+.vsr__scardbody em {
+  font-style: normal;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.vsr__scardbody strong { font-family: var(--font-display); font-size: 21px; font-weight: 500; line-height: 1.2; color: var(--ink); }
+.vsr__scardfail { display: flex; align-items: center; gap: 10px; padding: 0 18px 16px; }
+.vsr__scardfail p { margin: 0; flex: 1; font-size: 12.5px; line-height: 1.45; color: var(--negative, var(--ink-soft)); }
+.vsr__scardfail button {
+  flex: none;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--accent);
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* The flat picture a studio room was made from, over its 360°. */
+.vsr__photo {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  padding: 72px 16px 110px;
+  background: #0b0d0c;
+}
+.vsr__photo img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 12px; box-shadow: 0 20px 60px rgba(0, 0, 0, .5); }
+.vsr__chip.is-on { border-color: var(--accent); background: rgba(156, 99, 38, .55); }
+
+@media (max-width: 1180px) { .vsr__studiogrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 720px) {
+  .vsr__studiogrid { grid-template-columns: 1fr; }
+  .vsr__tabs { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px 16px; padding: 0 16px; scrollbar-width: none; }
+  .vsr__tabs button { flex: none; }
+}

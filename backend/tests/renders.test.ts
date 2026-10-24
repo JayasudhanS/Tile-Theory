@@ -49,7 +49,7 @@ beforeAll(async () => {
     if (role === 'admin') adminToken = token
     else ownerToken = token
   }
-  const cat = await request(app).get('/api/catalogue')
+  const cat = await request(app).get('/api/catalogue').set(asAdmin())
   tiles = cat.body.products.slice(0, 3).map((p: { id: string }) => p.id)
 })
 
@@ -212,7 +212,7 @@ describe('Moodboards are for admins, and their mockups go to TTMockup', () => {
     expect(approved.body.destination).toBe('ttmockup')
     mockupIds.push(approved.body.mockupId)
 
-    const cat = await request(app).get('/api/catalogue')
+    const cat = await request(app).get('/api/catalogue').set(asAdmin())
     const mockup = cat.body.rooms.find((r: { id: string }) => r.id === approved.body.mockupId)
     expect(mockup).toMatchObject({ name: 'AI Kitchen', category: 'Kitchen', renderKey: draft.body.imageKey, productIds: tiles })
     expect((await request(app).get(`/api/renders/${draft.body.id}`).set(asAdmin())).status).toBe(404)

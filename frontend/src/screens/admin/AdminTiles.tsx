@@ -572,28 +572,45 @@ function TileEditor({ tile, facets, collections, onClose, onDone, onCollectionAd
     setNewCollection('')
   }
 
-  /* ---- delete, with the honest alternative when a tile is in use ---- */
-  const [confirming, setConfirming] = useState<null | { usedBy: string | null }>(null)
+  /*
+    ---- delete: the tile AND everything built on it ----
+
+    Deleting a tile deletes every TTMockup mockup, TT Virtual Showroom room,
+    rendered mockup, moodboard and Free Style board that has it (the server's
+    repo/productCascade.ts). So the confirmation lists exactly what goes,
+    before anything does — and offers hiding the tile as the gentle way out.
+  */
+  type Usage = {
+    catalogues: number; videos: number; total: number
+    mockups: { name: string }[]; showroomRooms: { name: string }[]; renders: { name: string }[]
+    moodboards: { name: string; number: number | null }[]; freestyle: { name: string }[]
+  }
+  const [confirming, setConfirming] = useState<null | { goes: string[] }>(null)
 
   async function askDelete() {
     if (!savedId) return
-    const res = await api<{ catalogues: number; videos: number; total: number }>(
-      `/api/admin/products/${savedId}/references`)
+    const res = await api<Usage>(`/api/admin/products/${savedId}/references`)
     if (!res.ok) { setError(res.error); return }
     const r = res.data
-    const usedBy = r.total === 0 ? null : [
-      r.catalogues && `${r.catalogues} brochure${r.catalogues === 1 ? '' : 's'}`,
-      r.videos && `${r.videos} video${r.videos === 1 ? '' : 's'}`,
-    ].filter(Boolean).join(', ')
-    if (usedBy) { setConfirming({ usedBy }); return }
-    await doDelete()
+    const n = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`
+    const names = (list: { name: string }[]) => list.slice(0, 4).map((x) => `“${x.name}”`).join(', ') + (list.length > 4 ? '…' : '')
+    const goes = [
+      r.mockups.length && `${n(r.mockups.length, 'TTMockup mockup')} — ${names(r.mockups)}`,
+      r.showroomRooms.length && `${n(r.showroomRooms.length, 'TT Virtual Showroom room')} — ${names(r.showroomRooms)}`,
+      r.renders.length && `${n(r.renders.length, 'rendered mockup')} — ${names(r.renders)}`,
+      r.moodboards.length && `${n(r.moodboards.length, 'moodboard')} — ${r.moodboards.slice(0, 4)
+        .map((b) => `“${b.number ? `MB-${String(b.number).padStart(3, '0')} · ` : ''}${b.name}”`).join(', ')}${r.moodboards.length > 4 ? '…' : ''}`,
+      r.freestyle.length && `${n(r.freestyle.length, 'Free Style board')} — ${names(r.freestyle)}`,
+      (r.catalogues || r.videos) ? `its place in ${[r.catalogues && n(r.catalogues, 'brochure'), r.videos && n(r.videos, 'video')].filter(Boolean).join(' and ')}` : '',
+    ].filter((x): x is string => Boolean(x))
+    setConfirming({ goes })
   }
 
   async function doDelete() {
     if (!savedId) return
     const reason = await askReason({
       verb: 'delete', what: form.name, confirm: 'Delete for good', danger: true,
-      detail: 'This cannot be undone. Hiding it keeps its details and takes it off the showroom.',
+      detail: 'This cannot be undone. Everything built on this tile goes with it.',
     })
     if (!reason) return
     setBusy(true)
@@ -1027,15 +1044,19 @@ function TileEditor({ tile, facets, collections, onClose, onDone, onCollectionAd
 
             {confirming && (
               <div className="ted__confirm" role="alert">
-                {confirming.usedBy ? (
+                {confirming.goes.length > 0 ? (
                   <>
                     <p>
-                      <strong>{form.name} is used in {confirming.usedBy}.</strong> Deleting it would pull it out of
-                      those too. Hiding it keeps everything intact and takes it off the showroom.
+                      <strong>Deleting {form.name} also deletes everything built on it:</strong>
                     </p>
+                    <ul className="ted__goes">
+                      {confirming.goes.map((g) => <li key={g}>{g}</li>)}
+                    </ul>
+                    <p>This cannot be undone. Hiding the tile instead keeps all of it and takes the tile off the showroom.</p>
                     <div>
+                      <button type="button" className="ted__dangerfill" onClick={doDelete} disabled={busy}>Delete all of it</button>
                       <button type="button" onClick={hideInstead} disabled={busy}>Hide instead</button>
-                      <button type="button" className="ted__danger" onClick={() => setConfirming(null)}>Keep it</button>
+                      <button type="button" className="ted__ghost" onClick={() => setConfirming(null)}>Keep it</button>
                     </div>
                   </>
                 ) : (

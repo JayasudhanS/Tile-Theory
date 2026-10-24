@@ -428,11 +428,15 @@ export function BoardBuilder({ mode, board, initialTiles, title, onBack, backLab
     if (result.destination === 'rendered') {
       setResults((r) => [...r, result.render])
       setPicked((p) => new Set(p).add(result.render.id))
-      push('Saved to Rendered Mockups')
+      push(result.showroomRoomId
+        ? 'Saved to Rendered Mockups — its 360° room for TT Virtual Showroom is being made'
+        : 'Saved to Rendered Mockups')
     } else {
       const made = repository.getRoom(result.mockupId)
       setSent((s) => [...s, { id: result.mockupId, name: made?.name ?? 'Mockup' }])
-      push('Saved to TTMockup')
+      push(result.showroomRoomId
+        ? 'Saved to TTMockup — its 360° room for TT Virtual Showroom is being made'
+        : 'Saved to TTMockup')
     }
   }
 

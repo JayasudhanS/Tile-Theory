@@ -47,6 +47,10 @@ const RECIPES: Record<AssetKind, { name: string; width: number; quality: number 
   pano: [
     { name: 'full', width: 4096, quality: 80 },
     { name: 'preview', width: 1024, quality: 70 },
+    /* The sharp one, swapped in where you stand on a device that can hold it:
+       a showroom room enhanced 2x is 7648 across. A smaller panorama simply
+       gets an hd the same size as its full. */
+    { name: 'hd', width: 7680, quality: 86 },
   ],
   /* An interior shot. Wide, because it is shown as a landscape plate, and it
      gets a card size so the catalogue grid never pulls the full one. */
@@ -128,9 +132,9 @@ export async function processImage(
         `equirectangular / "photo sphere", not as a normal photo.`,
       )
     }
-    if (width < 4096) {
+    if (width < (opts.minLongSide ?? 4096)) {
       throw new Error(
-        `A 360° panorama needs to be at least 4096×2048. This one is ` +
+        `A 360° panorama needs to be at least ${opts.minLongSide ?? 4096}×${(opts.minLongSide ?? 4096) / 2}. This one is ` +
         `${width}×${height}, which goes soft as soon as a client zooms in.`,
       )
     }

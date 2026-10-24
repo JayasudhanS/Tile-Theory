@@ -8,15 +8,22 @@ import {
   listSessions, revokeSessionById, publicUser,
   listAllSessions, adminRevokeSession, revokeOtherSessions, sessionStats,
 } from '../auth/sessions.js'
-import { issueToken, inspectToken, consumeToken } from '../auth/resetTokens.js'
-import { mailer } from '../auth/mailer.js'
+import { inspectToken, consumeToken } from '../auth/resetTokens.js'
 import { requireAuth, requireAdmin } from '../auth/middleware.js'
 import { rateLimit, clearRateLimit } from '../auth/rateLimit.js'
 import { record, requireReason, diff } from '../activity.js'
 
 /*
   Sign-in and account management for showroom staff.
-  No client logins exist anywhere in HYBRID (spec §23).
+
+  INVITE-ONLY. Nobody can ask for an account and nobody can use the app without
+  one: an Admin creates every login — a name, a username, a password and a role
+  (Admin or Sales person) — and hands it over. There is no public sign-up, no
+  request queue and no email recovery; a forgotten password is set again by an
+  Admin from Admin → Users. No client logins exist anywhere (spec §23): the
+  client's share page and PDF stay public, by link.
+
+  The two roles, as stored:  'admin' = Admin · 'owner' = Sales person.
 */
 
 export const authRouter = Router()
@@ -84,9 +91,9 @@ authRouter.post('/login', route(async (req, res) => {
     throw new ApiError(401, 'That username and password do not match.')
   }
 
-  /* Said only AFTER the password matched, so it reveals nothing to a guesser. */
+  /* A request to join from the old sign-up flow is not an account. */
   if (user.status === 'pending') {
-    throw new ApiError(403, 'Your request to join is waiting for an admin to approve it.')
+    throw new ApiError(401, 'That username and password do not match.')
   }
 
   clearRateLimit(`login:email:${email.toLowerCase()}`)
@@ -188,13 +195,16 @@ authRouter.delete('/sessions/:id', requireAuth, route(async (req, res) => {
 
 /* ---- account administration ---- */
 
+/*
+  A NEW LOGIN, made by an Admin: the username they will sign in with, the
+  password the Admin chose for them, and whether they are an Admin or a Sales
+  person. The password is checked for strength like every other.
+*/
 const createUserSchema = z.object({
-  /* An admin setting a password directly needs no address either. INVITE is
-     the endpoint that does, because an invitation is an email. */
   email: identifier,
-  password: z.string().min(1).max(200),
-  name: z.string().max(120).optional(),
-  role: z.enum(['owner', 'admin']).optional(),
+  password: z.string().min(1, 'Choose a password for them.').max(200),
+  name: z.string().min(1, 'A name is required.').max(120),
+  role: z.enum(['owner', 'admin']),
 })
 
 authRouter.get('/users', requireAdmin, route(async (_req, res) => {
@@ -211,46 +221,9 @@ authRouter.post('/users', requireAdmin, route(async (req, res) => {
   }
   await record(req, {
     action: 'created', entityType: 'account', entityId: user.id,
-    entityName: `${user.name} (${user.email}) · ${user.role === 'admin' ? 'Admin' : 'User'}`,
+    entityName: `${user.name} (${user.email}) · ${user.role === 'admin' ? 'Admin' : 'Sales person'}`,
   })
   res.status(201).json(publicUser(user))
-}))
-
-/*
-  A REQUEST TO JOIN — approved, with the role decided now, or declined.
-
-  Declining deletes the request: a declined person has no account, and can ask
-  again. The reason is required, and kept in Activity, so the next admin knows
-  why that name was turned away.
-*/
-const approveSchema = z.object({ role: z.enum(['owner', 'admin']).default('owner') })
-
-authRouter.post('/users/:id/approve', requireAdmin, route(async (req, res) => {
-  const id = param(req, 'id')
-  const { role } = parseBody(approveSchema, req.body ?? {})
-  const target = await usersRepo.findById(id)
-  if (!target) throw notFound('That request is gone — someone may have handled it already.')
-  if (target.status !== 'pending') throw new ApiError(409, `${target.name} is already approved.`)
-  await usersRepo.approveUser(id, role ?? 'owner')
-  await record(req, {
-    action: 'approved', entityType: 'account', entityId: id,
-    entityName: `${target.name} (${target.email}) · as ${role === 'admin' ? 'Admin' : 'User'}`,
-  })
-  res.json(publicUser((await usersRepo.findById(id))!))
-}))
-
-authRouter.post('/users/:id/decline', requireAdmin, route(async (req, res) => {
-  const id = param(req, 'id')
-  const reason = requireReason(req, 'declining this request')
-  const target = await usersRepo.findById(id)
-  if (!target) throw notFound('That request is gone — someone may have handled it already.')
-  if (target.status !== 'pending') throw new ApiError(409, `${target.name} is already an approved account.`)
-  await usersRepo.deleteUser(id)
-  await record(req, {
-    action: 'declined', entityType: 'account', entityId: id,
-    entityName: `${target.name} (${target.email})`, reason,
-  })
-  res.json({ declined: true })
 }))
 
 const updateUserSchema = z.object({
@@ -341,63 +314,6 @@ authRouter.delete('/users/:id', requireAdmin, route(async (req, res) => {
 */
 
 /*
-  THIS ONE STILL NEEDS A REAL ADDRESS, and it is the only sign-in path that
-  does: recovery works by sending a link somewhere. An account whose identifier
-  is a plain username cannot use it — an administrator resets that password
-  instead, from Admin → Users.
-*/
-const emailOnlySchema = z.object({
-  email: z.string().email('Enter a valid email address.').max(200),
-})
-
-/*
-  ALWAYS THE SAME ANSWER, whether or not the account exists.
-
-  Anything else — different wording, a different status, or a measurably
-  different response time — turns this endpoint into a way to test which email
-  addresses have HYBRID accounts. Rate limited per email and per IP for the
-  same reason login is.
-*/
-authRouter.post('/forgot-password', route(async (req, res) => {
-  const { email } = parseBody(emailOnlySchema, req.body)
-
-  const ip = req.ip ?? 'unknown'
-  const byEmail = rateLimit(`forgot:email:${email.toLowerCase()}`, 5, 15 * 60_000)
-  const byIp = rateLimit(`forgot:ip:${ip}`, 20, 15 * 60_000)
-  const limited = !byEmail.allowed ? byEmail : !byIp.allowed ? byIp : null
-  if (limited) {
-    res.set('Retry-After', String(limited.retryAfterSeconds))
-    throw new ApiError(429, 'Too many requests. Try again shortly.')
-  }
-
-  const SAME_ANSWER = {
-    sent: true,
-    message: 'If an account exists for this email, instructions to reset the password are on their way.',
-  }
-
-  const user = await usersRepo.findByEmail(email)
-
-  /* A disabled account is treated exactly like a missing one — recovering into
-     an account someone deliberately switched off would defeat the point. */
-  if (!user || user.disabledAt) {
-    res.json(SAME_ANSWER)
-    return
-  }
-
-  const issued = await issueToken(user.id, 'reset')
-  const delivery = await mailer.sendPasswordReset({ email: user.email, name: user.name }, issued.token)
-
-  /*
-    The link is NEVER returned to this caller, even when no provider is
-    configured — this endpoint is unauthenticated, so returning it would let
-    anyone reset any account by asking. When delivery is not configured, the
-    link is available to an ADMIN through the user-management route below.
-  */
-  void delivery
-  res.json(SAME_ANSWER)
-}))
-
-/*
   What a reset page needs before the user types anything: is this link usable,
   and whose account is it for?
 
@@ -477,89 +393,6 @@ authRouter.post('/reset-password', route(async (req, res) => {
    Administrator account management
    ================================================================ */
 
-const inviteSchema = z.object({
-  name: z.string().min(1, 'A name is required.').max(120),
-  email: z.string().email('Enter a valid email address.').max(200),
-  role: z.enum(['owner', 'admin']),
-})
-
-/*
-  Create an account by INVITATION — no password is chosen by the administrator.
-
-  Deliberately not a public signup: HYBRID is an internal showroom tool, and an
-  account is a key to a client-facing catalogue. The invited person sets their
-  own password through a one-time link, so no credential ever travels through a
-  chat message or gets written on a card and never changed.
-*/
-authRouter.post('/users/invite', requireAdmin, route(async (req, res) => {
-  const input = parseBody(inviteSchema, req.body)
-
-  let user
-  try {
-    user = await usersRepo.createInvitedUser(input)
-  } catch (err) {
-    throw new ApiError(409, (err as Error).message)
-  }
-
-  await record(req, {
-    action: 'invited', entityType: 'account', entityId: user.id,
-    entityName: `${user.name} (${user.email}) · ${user.role === 'admin' ? 'Admin' : 'User'}`,
-  })
-  const issued = await issueToken(user.id, 'setup')
-  const delivery = await mailer.sendAccountInvitation(
-    { email: user.email, name: user.name }, issued.token, req.user!.email,
-  )
-
-  res.status(201).json({
-    user: publicUser(user),
-    /*
-      The link comes back ONLY when no provider carried it, so an administrator
-      can pass it on themselves. This route is admin-only, which is what makes
-      that acceptable here and not on /forgot-password.
-    */
-    delivered: delivery.delivered,
-    /* Which driver handled it, so the admin screen can say why nothing was
-       sent — "no provider configured" and "the provider refused it" need
-       different words and different next steps. */
-    driver: delivery.driver,
-    setupLink: delivery.link,
-    expiresAt: issued.expiresAt,
-  })
-}))
-
-/*
-  Administrator-initiated password reset.
-
-  Does NOT reveal or set a password — there is no way to read one back out of
-  the database, by design. It issues the same one-time link the user would get
-  themselves, and drops their sessions, because an admin resetting a password
-  is a security action and any session opened with the old one must not survive.
-*/
-authRouter.post('/users/:id/reset-password', requireAdmin, route(async (req, res) => {
-  const id = param(req, 'id')
-  const target = await usersRepo.findById(id)
-  if (!target) throw notFound('Account not found')
-  const reason = requireReason(req, "resetting this person's password")
-
-  const issued = await issueToken(target.id, 'reset')
-  const delivery = await mailer.sendPasswordReset(
-    { email: target.email, name: target.name }, issued.token,
-  )
-  await revokeAllSessions(target.id)
-  await record(req, {
-    action: 'password-reset', entityType: 'account', entityId: id,
-    entityName: `${target.name} (${target.email})`, reason,
-  })
-
-  res.json({
-    delivered: delivery.delivered,
-    driver: delivery.driver,
-    resetLink: delivery.link,
-    expiresAt: issued.expiresAt,
-    sessionsRevoked: true,
-  })
-}))
-
 /** Every live session across all accounts. */
 authRouter.get('/all-sessions', requireAdmin, route(async (_req, res) => {
   res.json(await listAllSessions())
@@ -590,87 +423,4 @@ authRouter.post('/sessions/revoke-others', requireAuth, route(async (req, res) =
 authRouter.get('/stats', requireAdmin, route(async (_req, res) => {
   const [u, s] = await Promise.all([usersRepo.userStats(), sessionStats()])
   res.json({ users: u, sessions: s })
-}))
-
-/* ================================================================
-   Public sign-up
-   ================================================================
-
-   A REQUEST TO JOIN. Anyone who can reach the app can ask for an account with
-   a name, a username and a password; it waits, unable to sign in, until an
-   admin approves it (as a User or an Admin) or declines it with a reason
-   (Admin → Users). The one exception is the very first account on an empty
-   system, which becomes the admin — there is nobody else to approve it.
-
-   Three things are enforced here regardless, because they are not preferences:
-
-   1. THE ROLE IS FORCED TO 'owner'. The request body is never consulted for it.
-      Honouring a client-supplied role on a public endpoint would let anyone
-      create an administrator and take the catalogue with them.
-
-   2. RATE LIMITED PER IP. Without it, one script can fill the users table.
-
-   3. PASSWORD STRENGTH IS ENFORCED by the same check every other path uses.
-
-   Note the deliberate asymmetry with /login: signing up DOES report that an
-   email is already registered. It has to — otherwise the person cannot tell a
-   typo from an existing account. That reveals which addresses have accounts,
-   which is the price of open registration and part of what was chosen.
-*/
-
-const signupSchema = z.object({
-  name: z.string().min(1, 'Enter your name.').max(120),
-  /* A username is enough. See the note on `identifier` above. */
-  email: identifier,
-  password: z.string().min(1, 'Choose a password.').max(200),
-})
-
-authRouter.post('/signup', route(async (req, res) => {
-  const { name, email, password } = parseBody(signupSchema, req.body)
-
-  const ip = req.ip ?? 'unknown'
-  const byIp = rateLimit(`signup:ip:${ip}`, 5, 60 * 60_000)
-  if (!byIp.allowed) {
-    res.set('Retry-After', String(byIp.retryAfterSeconds))
-    throw new ApiError(429, 'Too many accounts created from here. Try again later.')
-  }
-
-  /*
-    A REQUEST, NOT AN ACCOUNT. The person chooses a username and password; an
-    admin approves them in Admin → Users (as a User or an Admin) before they
-    can sign in. The role is never taken from the request body.
-
-    The one exception is a showroom with no admin who can sign in — the very
-    first account — which becomes that admin, or nobody could ever approve
-    anyone. (This replaced SIGNUP_GRANTS_ADMIN, under which every signup was
-    an administrator straight away.)
-  */
-  const bootstrap = !(await usersRepo.hasActiveAdmin())
-
-  let user
-  try {
-    user = await usersRepo.createUser({
-      name, email, password,
-      role: bootstrap ? 'admin' : 'owner',
-      status: bootstrap ? 'active' : 'pending',
-    })
-  } catch (err) {
-    const message = (err as Error).message.replace('An account with that email', 'An account with that username')
-    /* A duplicate is the caller's problem to fix; a weak password is advice. */
-    throw new ApiError(message.includes('already exists') ? 409 : 400, message)
-  }
-
-  if (!bootstrap) {
-    await record(req, {
-      action: 'requested', entityType: 'account', entityId: user.id,
-      entityName: `${user.name} (${user.email})`,
-    })
-    res.status(202).json({ pending: true, user: { name: user.name, email: user.email } })
-    return
-  }
-
-  /* The first admin is signed in straight away — there is nobody to wait for. */
-  const { token, expiresAt } = await createSession(user.id, 'signed up')
-  await usersRepo.recordLogin(user.id)
-  res.status(201).json({ token, expiresAt, user: publicUser(user) })
 }))

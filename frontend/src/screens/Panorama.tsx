@@ -133,11 +133,10 @@ export function Panorama() {
             None have one yet, so there is nowhere to stand.
           </p>
           <p className="pano360__zerohow">
-            This is an optional extra — TTMockup shows each mockup's normal picture,
-            not a panorama. To add one, open <b>Admin → 360° panoramas</b>: equirectangular
-            2:1, at least 4096×2048, tripod level.
+            TTMockup shows each mockup's normal picture. For rooms you can walk
+            round in 360°, open <b>TT Virtual Showroom</b>.
           </p>
-          <button onClick={() => navigate('/admin/panoramas')}>Open Admin · 360° panoramas</button>
+          <button onClick={() => navigate('/virtual-showroom')}>Open TT Virtual Showroom</button>
         </div>
       </div>
     )

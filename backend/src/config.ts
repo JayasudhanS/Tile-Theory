@@ -74,19 +74,6 @@ export const ASSETS_DIR = process.env.ASSETS_DIR ?? join(ROOT, 'assets')
 
 export const IS_PROD = process.env.NODE_ENV === 'production'
 
-/*
-  Whether reading the catalogue requires a signed-in account.
-
-  Writes and admin endpoints are ALWAYS protected. This flag covers reads only —
-  the product catalogue is brochure material rather than a secret, and the iPad
-  app does not have a login screen yet. Set REQUIRE_AUTH_FOR_READS=true once it
-  does, and the catalogue closes with no other change.
-
-  The client's share page and its PDF stay public regardless: the client scans a
-  QR on their own phone and must never meet a login screen (spec §11).
-*/
-export const REQUIRE_AUTH_FOR_READS = process.env.REQUIRE_AUTH_FOR_READS === 'true'
-
 function lanAddress(): string {
   for (const list of Object.values(networkInterfaces())) {
     for (const net of list ?? []) {
@@ -95,21 +82,6 @@ function lanAddress(): string {
   }
   return 'localhost'
 }
-
-/*
-  Does creating an account grant ADMINISTRATOR rights?
-
-  Set true by the owner's explicit decision, after being shown what it means in
-  combination with open public signup: anyone who can reach this app can create
-  an account and immediately delete products, delete brochures, manage users and
-  revoke sessions. There is no lesser tier while this is on.
-
-  It is a variable rather than a hardcoded value so the posture can be reversed
-  without a code change — set it false and new accounts become showroom owners
-  again, while existing admins keep the rights they already have.
-*/
-export const SIGNUP_GRANTS_ADMIN =
-  (process.env.SIGNUP_GRANTS_ADMIN ?? 'true').toLowerCase() !== 'false'
 
 /*
   iMeta: an externally hosted 360° showroom tour.

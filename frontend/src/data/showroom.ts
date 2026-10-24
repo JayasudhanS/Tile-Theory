@@ -63,7 +63,8 @@ import showroomCard from '../assets/showroom/showroom-lobby-card.webp'
   came in by.
 */
 
-export type ShowroomRoomId = 'showroom' | 'living' | 'kitchen' | 'bedroom' | 'bathroom'
+/* The built-in spaces, plus `studio-<id>` for rooms made from a board (data/studioRooms.ts). */
+export type ShowroomRoomId = string
 
 export interface Hotspot {
   /** The viewpoint it leads to. */
@@ -226,9 +227,34 @@ export const VIEWPOINTS: Viewpoint[] = [
 ]
 
 const byId = new Map(VIEWPOINTS.map((v) => [v.id, v]))
-export const viewpoint = (id: string | null | undefined) => (id ? byId.get(id) : undefined)
-export const showroomRoom = (id: string | null | undefined) => ALL_SPACES.find((r) => r.id === id)
-export const viewpointsIn = (room: ShowroomRoomId) => VIEWPOINTS.filter((v) => v.room === room)
+
+/*
+  ROOMS FROM THE STUDIO — made from a Moodboard or Free Style and added by the
+  person who approved them (data/studioRooms.ts). Each is one room with one
+  place to stand, its own 360°, and no arrows: you arrive, look round, and go
+  back. They are registered here as they load so the viewer finds them exactly
+  as it finds the built-in rooms.
+*/
+const studioRooms = new Map<string, ShowroomRoom>()
+const studioViews = new Map<string, Viewpoint>()
+export const STUDIO_PREFIX = 'studio-'
+
+export function registerStudioRoom(room: ShowroomRoom, view: Viewpoint) {
+  studioRooms.set(room.id, room)
+  studioViews.set(view.id, view)
+}
+export function forgetStudioRoom(id: string) {
+  studioRooms.delete(id)
+  studioViews.delete(id)
+}
+
+export const viewpoint = (id: string | null | undefined) => (id ? byId.get(id) ?? studioViews.get(id) : undefined)
+export const showroomRoom = (id: string | null | undefined) =>
+  (id ? ALL_SPACES.find((r) => r.id === id) ?? studioRooms.get(id) : undefined)
+export const viewpointsIn = (room: ShowroomRoomId) => {
+  const built = VIEWPOINTS.filter((v) => v.room === room)
+  return built.length ? built : [...studioViews.values()].filter((v) => v.room === room)
+}
 
 /** What an arrow says: the room's name through a doorway, the spot within a room. */
 export function hotspotLabel(from: Viewpoint, to: Viewpoint): string {

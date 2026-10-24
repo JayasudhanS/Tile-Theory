@@ -310,6 +310,61 @@ export const renders = sqliteTable('renders', {
   byStatus: index('renders_status_idx').on(t.status, t.createdAt),
 }))
 
+/* --------------------------------------------------------------- counters */
+
+/*
+  Numbers that must never be handed out twice — today, the moodboard number:
+  deleting MB-012 must not let the next board become MB-012 again. The highest
+  ever given lives here, not in the boards that are left.
+*/
+export const counters = sqliteTable('counters', {
+  name: text('name').primaryKey(),
+  value: integer('value').notNull().default(0),
+})
+
+/* ------------------------------------------------- TT Virtual Showroom rooms */
+
+/*
+  A ROOM MADE FROM A BOARD, standing in TT Virtual Showroom.
+
+  When someone approves a mockup made from a Moodboard or Free Style, they are
+  asked whether it should join the showroom and under which category. Saying
+  yes makes this row: the approved picture (its own copy, so deleting the
+  mockup never blanks the room), and a 360° panorama of THE SAME ROOM drawn
+  with that picture as its first reference and the same tiles after it. Both
+  are enhanced with Real-ESRGAN.
+
+  The panorama takes a minute or two, so the row is created at once as
+  'generating' and finished in the background; 'failed' keeps the reason and
+  can be tried again.
+*/
+export const showroomRooms = sqliteTable('showroom_rooms', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  /** Living room, Bathroom, Bedroom, Kitchen… — chosen when it was added. */
+  category: text('category').notNull(),
+  description: text('description').notNull().default(''),
+  /** The flat picture (an asset of kind 'room'). */
+  imageKey: text('image_key').notNull(),
+  /** The 360° panorama (an asset of kind 'pano'), once it is made. */
+  panoKey: text('pano_key'),
+  status: text('status', { enum: ['generating', 'ready', 'failed'] }).notNull().default('generating'),
+  error: text('error'),
+  /** The tiles in it, in board order — what it shows and what deletes it. */
+  productIds: text('product_ids', { mode: 'json' }).$type<string[]>().notNull().default([]),
+  placements: text('placements', { mode: 'json' }).$type<{ surface: string; productId: string; size?: string }[]>().notNull().default([]),
+  /** Whether each picture went through Real-ESRGAN. */
+  enhanced: integer('enhanced', { mode: 'boolean' }).notNull().default(false),
+  /** Where it came from: 'moodboard' or 'freestyle', and the board if saved. */
+  source: text('source').notNull().default('freestyle'),
+  boardId: text('board_id'),
+  createdBy: text('created_by'),
+  createdAt: text('created_at').notNull(),
+  updatedAt: text('updated_at').notNull(),
+}, (t) => ({
+  byCategory: index('showroom_rooms_category_idx').on(t.category, t.createdAt),
+}))
+
 /* ------------------------------------------------------------------ owner's work */
 
 /*
@@ -321,6 +376,13 @@ export const designs = sqliteTable('designs', {
   id: text('id').primaryKey(),
   kind: text('kind', { enum: ['moodboard', 'freestyle'] }).notNull(),
   name: text('name').notNull().default('Untitled'),
+  /*
+    MB-001, MB-002… — a moodboard's number, so a salesperson and a client can
+    name one board out of many. Given once, on creation, the next after the
+    highest so far, and never reused: a deleted MB-007 leaves a gap rather than
+    handing its number to a different board. Free Style designs have none.
+  */
+  number: integer('number'),
   items: text('items', { mode: 'json' }).$type<unknown[]>().notNull().default([]),
   /** Seeded boards ship with the app; owner boards are created in the showroom. */
   origin: text('origin', { enum: ['seed', 'owner'] }).notNull().default('owner'),

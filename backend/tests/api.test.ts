@@ -35,14 +35,23 @@ afterAll(async () => {
   if (userId) await deleteUser(userId)
 })
 
+const signedIn = () => ({ Authorization: `Bearer ${token}` })
+
 describe('public endpoints — must work with NO credentials', () => {
   it('GET /api/health is open', async () => {
     const res = await request(app).get('/api/health')
     expect(res.status).toBe(200)
   })
+})
 
-  it('GET /api/catalogue is open and returns the catalogue', async () => {
-    const res = await request(app).get('/api/catalogue')
+describe('the catalogue — needs a login', () => {
+  it('refuses an anonymous caller', async () => {
+    expect((await request(app).get('/api/catalogue')).status).toBe(401)
+    expect((await request(app).get('/api/products/anything')).status).toBe(401)
+  })
+
+  it('GET /api/catalogue returns the catalogue to a signed-in caller', async () => {
+    const res = await request(app).get('/api/catalogue').set(signedIn())
     expect(res.status).toBe(200)
     expect(Array.isArray(res.body.products)).toBe(true)
     expect(res.body.products.length).toBeGreaterThan(0)
@@ -54,10 +63,11 @@ describe('public endpoints — must work with NO credentials', () => {
       products, so asserting "no drafts present" against seed data alone passes
       whether or not the filter works — a test that proves nothing.
     */
-    const { createProduct, deleteProduct } = await import('../src/repo/admin.js')
+    const { createProduct } = await import('../src/repo/admin.js')
+    const { deleteProductEverywhere } = await import('../src/repo/productCascade.js')
     const cache = await import('../src/repo/cache.js')
 
-    const list = await request(app).get('/api/catalogue')
+    const list = await request(app).get('/api/catalogue').set(signedIn())
     const collectionId = list.body.collections[0].id
     const publishedCount = list.body.products.length
 
@@ -72,7 +82,7 @@ describe('public endpoints — must work with NO credentials', () => {
     await cache.refresh()
 
     try {
-      const after = await request(app).get('/api/catalogue')
+      const after = await request(app).get('/api/catalogue').set(signedIn())
       const ids = after.body.products.map((p: { id: string }) => p.id)
       expect(ids).not.toContain(draft.id)
       expect(after.body.products.length).toBe(publishedCount)
@@ -82,20 +92,20 @@ describe('public endpoints — must work with NO credentials', () => {
       await setProductStatus(draft.id, 'published')
       await cache.refresh()
 
-      const published = await request(app).get('/api/catalogue')
+      const published = await request(app).get('/api/catalogue').set(signedIn())
       expect(published.body.products.map((p: { id: string }) => p.id)).toContain(draft.id)
     } finally {
-      await deleteProduct(draft.id, true)
+      await deleteProductEverywhere(draft.id)
       await cache.refresh()
     }
   })
 
   it('GET /api/products/:id resolves a real product and 404s an invented one', async () => {
-    const list = await request(app).get('/api/catalogue')
+    const list = await request(app).get('/api/catalogue').set(signedIn())
     const id = list.body.products[0].id
 
-    expect((await request(app).get(`/api/products/${id}`)).status).toBe(200)
-    expect((await request(app).get('/api/products/p-not-real')).status).toBe(404)
+    expect((await request(app).get(`/api/products/${id}`).set(signedIn())).status).toBe(200)
+    expect((await request(app).get('/api/products/p-not-real').set(signedIn())).status).toBe(404)
   })
 })
 
@@ -157,7 +167,7 @@ describe('error handling', () => {
 
 describe('share round trip', () => {
   it('creates a share and serves the client phone page for it', async () => {
-    const list = await request(app).get('/api/catalogue')
+    const list = await request(app).get('/api/catalogue').set(signedIn())
     const productId = list.body.products[0].id
 
     const created = await request(app)

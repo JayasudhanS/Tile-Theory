@@ -136,7 +136,8 @@ function productPages(doc, section) {
   const p = getProduct(section.productId)
   if (!p) return
   const collection = getCollection(p.collectionId)
-  let y = sectionHeader(doc, collection?.name ?? 'Product', p.name)
+  /* The PDF names a tile by its code only (see share/boards.ts tileFacts). */
+  let y = sectionHeader(doc, collection?.name ?? 'Product', p.code)
 
   // Large product image + surface close-up (spec §19 product row)
   const imgH = 250
@@ -253,12 +254,10 @@ function productGridPages(doc, items, title) {
     drawTileFace(doc, p, x, y, cardW, cardW * 0.62)
     const ty = y + cardW * 0.62 + 8
     doc.font(F.bold).fontSize(9.5).fillColor(INK)
-       .text(p.name, x, ty, { width: cardW, ellipsis: true })
-    doc.font(F.regular).fontSize(8).fillColor(FAINT)
-       .text(p.code, x, ty + 12, { width: cardW })
+       .text(p.code, x, ty, { width: cardW, ellipsis: true })
     doc.font(F.regular).fontSize(8).fillColor(SOFT)
-       .text(p.finish, x, ty + 23, { width: cardW, ellipsis: true })
-    doc.text(`${p.size.replace('x', ' × ')} mm · ${p.thickness}`, x, ty + 34, { width: cardW, ellipsis: true })
+       .text(p.finish, x, ty + 13, { width: cardW, ellipsis: true })
+    doc.text(`${p.size.replace('x', ' × ')} mm · ${p.thickness}`, x, ty + 24, { width: cardW, ellipsis: true })
   }
 }
 
@@ -379,8 +378,8 @@ function thumbSize(product) {
 }
 
 async function boardPages(doc, board) {
-  const facts = tileFacts(board.productIds)
-  const picture = facts.length ? await boardImageFor(board, { width: 1500 }) : null
+  const facts = tileFacts(board.productIds, { codeOnly: true })
+  const picture = facts.length ? await boardImageFor(board, { width: 1500, codeOnly: true }) : null
   let y = boardPage(doc, board.title, board.label)
   const top = y
 
@@ -461,10 +460,10 @@ async function boardPages(doc, board) {
   }
 }
 
-/** "Floor — Salina White  ·  Walls — Bruma Beige", then what was asked for. */
+/** "Floor — TT-SW-6060  ·  Walls — TT-BB-6012", then what was asked for. */
 function renderCaption(render) {
   const placed = (render.placements ?? [])
-    .map((pl) => { const p = getProduct(pl.productId); return p ? `${pl.surface} — ${p.name}${pl.size ? ` (${pl.size.replace('x', ' × ')} mm)` : ''}` : null })
+    .map((pl) => { const p = getProduct(pl.productId); return p ? `${pl.surface} — ${p.code}${pl.size ? ` (${pl.size.replace('x', ' × ')} mm)` : ''}` : null })
     .filter(Boolean)
     .join('   ·   ')
   return [placed, render.description].filter(Boolean).join('\n')

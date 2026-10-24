@@ -43,8 +43,16 @@ const PREFIX = 'pdf'
   price worth paying for a correctness hazard.
 */
 async function version(): Promise<string> {
-  return catalogueVersion()
+  return `${await catalogueVersion()}-${LAYOUT}`
 }
+
+/*
+  THE DOCUMENT'S OWN VERSION. A change to what the PDF prints — not to the
+  catalogue — must retire every cached copy too, or clients keep receiving the
+  old layout. Bump this whenever generate.js changes its output.
+    codes-1  tiles named by product code only
+*/
+const LAYOUT = 'codes-1'
 
 /**
  * The cache key for one document.

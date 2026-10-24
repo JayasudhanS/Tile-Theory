@@ -43,10 +43,8 @@ function SmartReport() {
 
   const figures = useMemo(() => {
     const products = repository.allProducts()
-    const rooms = repository.allRooms()
     const mockups = repository.allMockups()
     const photographed = products.filter((p) => p.imageKey).length
-    const panoramas = rooms.filter((r) => r.panoKey).length
 
     return {
       products: products.length,
@@ -57,7 +55,6 @@ function SmartReport() {
       sizes: repository.facetValues('size').length,
       finishes: repository.facetValues('finish').length,
       photographed,
-      panoramas,
     }
   }, [])
 
@@ -78,9 +75,6 @@ function SmartReport() {
     gaps.push(
       `${figures.products - figures.photographed} of ${figures.products} products have no photograph — the wall draws a generated face for those.`,
     )
-  }
-  if (figures.panoramas === 0) {
-    gaps.push('No mockup has a 360° photograph yet, so the Panoramas walk has no positions.')
   }
   if (figures.films === 0) gaps.push('No films on the shelf.')
 

@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { api, apiUpload, withReason } from '../../data/apiClient'
 import { askReason } from '../../components/ReasonPrompt'
 import { refreshCatalogue } from '../../data/repository'
@@ -79,7 +78,6 @@ async function pictureProblem(file: File): Promise<string | null> {
 /* ================================================================== screen */
 
 export function AdminMockups() {
-  const navigate = useNavigate()
   const push = useToastStore((s) => s.push)
   const [mockups, setMockups] = useState<Mockup[] | null>(null)
   const [offline, setOffline] = useState(false)
@@ -169,11 +167,6 @@ export function AdminMockups() {
           ))}
         </div>
       )}
-
-      <p className="mocks__foot">
-        A 360° view is optional. To add one to a mockup, use{' '}
-        <button onClick={() => navigate('/admin/panoramas')}>360° panoramas</button>.
-      </p>
 
       {editing && (
         <MockupEditor
@@ -466,10 +459,6 @@ function MockupEditor({ mockup, initialFile, categories, onClose, onDone }: {
                 Product Portfolio showing only these tiles.
               </p>
             </section>
-
-            {mockup?.panoKey && (
-              <p className="ted__note mked__pano">This mockup also has a 360° view, managed under 360° panoramas.</p>
-            )}
 
             {error && <p className="ted__error" role="alert">{error}</p>}
 

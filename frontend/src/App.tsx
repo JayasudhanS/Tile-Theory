@@ -27,9 +27,11 @@ import { Preload } from './components/Preload'
 import { useUiStore } from './store/useUiStore'
 import { useAuthStore } from './store/useAuthStore'
 import { AccountSheet } from './components/AccountSheet'
+import { LoginScreen } from './components/LoginScreen'
 import { ReasonPrompt } from './components/ReasonPrompt'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { refreshCatalogue, onCatalogueChange } from './data/repository'
+import { getToken } from './data/apiClient'
 
 /*
   App shell.
@@ -45,6 +47,8 @@ import { refreshCatalogue, onCatalogueChange } from './data/repository'
 
 export function App() {
   const presentMode = useUiStore((s) => s.presentMode)
+  /* No login, no app: until a session is confirmed only the sign-in page shows. */
+  const authStatus = useAuthStore((s) => s.status)
   const [, forceRender] = useState(0)
 
   /*
@@ -66,7 +70,10 @@ export function App() {
     let left = 2
     const finish = () => { if (--left === 0) setBootStep(null) }
 
-    refreshCatalogue()
+    /* The catalogue needs a login: with no saved session there is nothing to
+       ask yet — the sign-in page fetches it the moment someone signs in. */
+    const catalogue = getToken() ? refreshCatalogue() : Promise.resolve(false)
+    catalogue
       .then(() => setBootStep((s) => (s ? 'Restoring your session' : s)))
       .finally(finish)
     // Validate any saved session, then start syncing the owner's work.
@@ -99,7 +106,11 @@ export function App() {
       <Routes>
         <Route path="/reset" element={<ResetPassword />} />
         <Route path="/setup" element={<ResetPassword />} />
-        <Route path="*" element={<Shell presentMode={presentMode} />} />
+        <Route path="*" element={
+          authStatus === 'authed' ? <Shell presentMode={presentMode} />
+            : authStatus === 'guest' ? <LoginScreen />
+              : null
+        } />
       </Routes>
     </HashRouter>
   )

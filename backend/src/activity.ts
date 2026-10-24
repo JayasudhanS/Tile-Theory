@@ -21,7 +21,7 @@ import { ApiError } from './http.js'
 
 export type EntityType =
   | 'tile' | 'photo' | 'collection' | 'brochure' | 'video' | 'mockup' | 'panorama'
-  | 'moodboard' | 'render' | 'account' | 'file'
+  | 'moodboard' | 'render' | 'account' | 'file' | 'showroom'
 
 const REASON_MIN = 3
 const REASON_MAX = 600

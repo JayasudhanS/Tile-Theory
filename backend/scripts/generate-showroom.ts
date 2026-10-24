@@ -1,11 +1,11 @@
-import { mkdirSync, readFileSync, writeFileSync, existsSync, rmSync } from 'node:fs'
-import { execFileSync } from 'node:child_process'
-import { tmpdir } from 'node:os'
+import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
 import '../src/config.js'
 import { generateImage, imageAiStatus } from '../src/ai/imageGen.js'
+import { finishPanorama, perspective, type Raw } from '../src/ai/panorama.js'
+import { enhanceImage, enhancerPath } from '../src/ai/enhance.js'
 
 /*
   TT VIRTUAL SHOWROOM — making the four rooms.
@@ -15,7 +15,7 @@ import { generateImage, imageAiStatus } from '../src/ai/imageGen.js'
     npx tsx scripts/generate-showroom.ts --reprocess     redo the finishing
                                                          from the kept
                                                          originals, no AI call
-    REALESRGAN_BIN=… npx tsx scripts/generate-showroom.ts --reprocess --hd
+    npx tsx scripts/generate-showroom.ts --reprocess --hd
                                                          and make the sharp
                                                          2x versions too
 
@@ -48,10 +48,12 @@ import { generateImage, imageAiStatus } from '../src/ai/imageGen.js'
   The model's largest 2:1 picture is 3824 px round the whole room — about 10
   pixels a degree, where an iPad's screen wants nearer 25. So each finished
   panorama is also upscaled with Real-ESRGAN (realesrgan-ncnn-vulkan, the
-  realesrgan-x4plus photo model; REALESRGAN_BIN points at the executable): 4x
-  on the GPU, then down to 2x with Lanczos, which is cleaner than a 2x model.
+  realesrgan-x4plus photo model — see src/ai/enhance.ts for where it lives):
+  4x on the GPU, then down to 2x with Lanczos, which is cleaner than a 2x model.
   The picture is padded with its OWN opposite edges first, so the upscaler
   sees the seam as the continuous surface it is and the join stays invisible.
+  The finishing itself (seam, poles, reprojection) is src/ai/panorama.ts, which
+  the app also uses for rooms made from a board.
   The result is `<id>-hd.webp`, which the viewer swaps in where you stand.
 */
 
@@ -232,100 +234,6 @@ const VIEWPOINTS: RoomBrief[] = [
 
 /* ------------------------------------------------------------- finishing */
 
-type Raw = { data: Buffer; width: number; height: number; channels: number }
-
-/** Mean colour step across the wrap seam, relative to an ordinary column step. */
-function seamScore({ data, width: W, height: H, channels: C }: Raw): number {
-  let seam = 0
-  let normal = 0
-  let n = 0
-  for (let y = 0; y < H; y++) {
-    const row = y * W * C
-    for (let c = 0; c < 3; c++) {
-      seam += Math.abs(data[row + c]! - data[row + (W - 1) * C + c]!)
-      /* An ordinary neighbouring pair, sampled across the width. */
-      const x = 1 + ((y * 7919) % (W - 2))
-      normal += Math.abs(data[row + x * C + c]! - data[row + (x + 1) * C + c]!)
-      n++
-    }
-  }
-  return (seam / n) / Math.max(0.5, normal / n)
-}
-
-/*
-  The seam, closed. The colour difference between the first and last column
-  is measured per row (smoothed down the image, so one noisy row does not
-  streak), and half of it is added on one side and taken off the other,
-  fading out across a band — so at the seam itself both edges reach the same
-  colour, and a few percent of the width away nothing has changed.
-*/
-function closeSeam(raw: Raw) {
-  const { data, width: W, height: H, channels: C } = raw
-  const band = Math.round(W * 0.035)
-  const diff = new Float32Array(H * 3)
-  for (let y = 0; y < H; y++) {
-    for (let c = 0; c < 3; c++) diff[y * 3 + c] = data[y * W * C + c]! - data[y * W * C + (W - 1) * C + c]!
-  }
-  const R = 6
-  const smooth = new Float32Array(H * 3)
-  for (let y = 0; y < H; y++) {
-    for (let c = 0; c < 3; c++) {
-      let s = 0
-      let k = 0
-      for (let d = -R; d <= R; d++) {
-        const yy = Math.min(H - 1, Math.max(0, y + d))
-        s += diff[yy * 3 + c]!
-        k++
-      }
-      smooth[y * 3 + c] = s / k
-    }
-  }
-  const clamp = (v: number) => Math.max(0, Math.min(255, Math.round(v)))
-  for (let y = 0; y < H; y++) {
-    for (let x = 0; x < band; x++) {
-      const w = (1 - x / band) ** 2
-      const xr = W - 1 - x
-      for (let c = 0; c < 3; c++) {
-        const half = smooth[y * 3 + c]! / 2
-        const l = y * W * C + x * C + c
-        const r = y * W * C + xr * C + c
-        data[l] = clamp(data[l]! - half * w)
-        data[r] = clamp(data[r]! + half * w)
-      }
-    }
-  }
-}
-
-/*
-  The poles, eased. Every pixel of the top row is the same point straight up,
-  so any detail there becomes a pinwheel in the viewer. The top and bottom few
-  percent fade towards the average colour of the rows they start from.
-*/
-function easePoles(raw: Raw) {
-  const { data, width: W, height: H, channels: C } = raw
-  const p = Math.round(H * 0.07)
-  const clamp = (v: number) => Math.max(0, Math.min(255, Math.round(v)))
-  for (const top of [true, false]) {
-    const mean = [0, 0, 0]
-    const rows = Math.max(1, Math.round(p / 3))
-    for (let k = 0; k < rows; k++) {
-      const y = top ? k : H - 1 - k
-      for (let x = 0; x < W; x++) for (let c = 0; c < 3; c++) mean[c]! += data[y * W * C + x * C + c]!
-    }
-    for (let c = 0; c < 3; c++) mean[c] = mean[c]! / (rows * W)
-    for (let k = 0; k < p; k++) {
-      const y = top ? k : H - 1 - k
-      const t = ((p - k) / p) ** 2
-      for (let x = 0; x < W; x++) {
-        for (let c = 0; c < 3; c++) {
-          const i = y * W * C + x * C + c
-          data[i] = clamp(data[i]! + (mean[c]! - data[i]!) * t)
-        }
-      }
-    }
-  }
-}
-
 /*
   The card on the showroom's first page: a real perspective view out of the
   panorama — reprojected, not cropped, so its walls are straight the way a
@@ -338,93 +246,22 @@ async function previewOf(raw: Raw, out: string, view: CardView = {}): Promise<vo
     .webp({ quality: 80 }).toFile(out)
 }
 
-function perspective(raw: Raw, yawFraction: number, hfovDeg: number, pitchDeg = -4): Buffer {
-  const { data, width: W, height: H, channels: C } = raw
-  const w = 1200
-  const h = 800
-  const hfov = (hfovDeg * Math.PI) / 180
-  const tx = Math.tan(hfov / 2)
-  const ty = tx * (h / w)
-  const pitch = (pitchDeg * Math.PI) / 180
-  const pixels = Buffer.alloc(w * h * 3)
-  const centre = yawFraction * 2 * Math.PI
-  for (let j = 0; j < h; j++) {
-    for (let i = 0; i < w; i++) {
-      const x = ((2 * (i + 0.5)) / w - 1) * tx
-      const y = (1 - (2 * (j + 0.5)) / h) * ty
-      /* Pitch about the camera's own sideways axis, then out along the yaw. */
-      const z1 = Math.cos(pitch) - y * Math.sin(pitch)
-      const y1 = Math.sin(pitch) + y * Math.cos(pitch)
-      const lon = centre + Math.atan2(x, z1)
-      const lat = Math.atan2(y1, Math.hypot(x, z1))
-      let u = (lon / (2 * Math.PI)) * W
-      u = ((u % W) + W) % W
-      const v = Math.min(H - 1.001, Math.max(0, (0.5 - lat / Math.PI) * H))
-      const x0 = Math.floor(u)
-      const y0 = Math.floor(v)
-      const fx = u - x0
-      const fy = v - y0
-      const x1 = (x0 + 1) % W
-      const y1i = Math.min(H - 1, y0 + 1)
-      for (let c = 0; c < 3; c++) {
-        const a = data[y0 * W * C + x0 * C + c]!
-        const b = data[y0 * W * C + x1 * C + c]!
-        const d = data[y1i * W * C + x0 * C + c]!
-        const e = data[y1i * W * C + x1 * C + c]!
-        pixels[(j * w + i) * 3 + c] = Math.round((a * (1 - fx) + b * fx) * (1 - fy) + (d * (1 - fx) + e * fx) * fy)
-      }
-    }
-  }
-  return pixels
-}
-
 /* The 2x version, made from the finished panorama (see "SHARPER THAN THE MODEL DRAWS"). */
 async function upscale(id: string, raw: Raw) {
-  const bin = process.env.REALESRGAN_BIN
-  if (!bin || !existsSync(bin)) {
-    throw new Error('Set REALESRGAN_BIN to realesrgan-ncnn-vulkan(.exe) to make the HD panoramas.')
+  if (!enhancerPath()) {
+    throw new Error('Real-ESRGAN is not installed — set REALESRGAN_BIN or put it in backend/.data/tools/realesrgan.')
   }
-  const { width: W, height: H } = raw
-  const P = 64
-  const asRaw = { raw: { width: W, height: H, channels: 3 as const } }
-  const strip = (left: number) => sharp(raw.data, asRaw).extract({ left, top: 0, width: P, height: H }).png().toBuffer()
-  const dir = join(tmpdir(), `tt-showroom-${process.pid}`)
-  mkdirSync(dir, { recursive: true })
-  const input = join(dir, `${id}-in.png`)
-  const output = join(dir, `${id}-x4.png`)
-  try {
-    await sharp({ create: { width: W + P * 2, height: H, channels: 3, background: '#000' } })
-      .composite([
-        { input: await strip(W - P), left: 0, top: 0 },
-        { input: await sharp(raw.data, asRaw).png().toBuffer(), left: P, top: 0 },
-        { input: await strip(0), left: W + P, top: 0 },
-      ])
-      .png().toFile(input)
-    execFileSync(bin, ['-i', input, '-o', output, '-n', 'realesrgan-x4plus', '-s', '4', '-f', 'png'], { stdio: 'ignore' })
-    await sharp(output, { limitInputPixels: false })
-      .extract({ left: P * 4, top: 0, width: W * 4, height: H * 4 })
-      .resize(W * 2, H * 2, { kernel: 'lanczos3' })
-      .webp({ quality: 88, effort: 5 })
-      .toFile(join(OUT_DIR, `${id}-hd.webp`))
-  } finally {
-    rmSync(dir, { recursive: true, force: true })
-  }
+  const png = await sharp(raw.data, { raw: { width: raw.width, height: raw.height, channels: 3 } }).png().toBuffer()
+  const out = await enhanceImage(png, { wrap: true })
+  if (!out.enhanced) throw new Error(out.note ?? 'Real-ESRGAN failed')
+  await sharp(out.data).webp({ quality: 88, effort: 5 }).toFile(join(OUT_DIR, `${id}-hd.webp`))
 }
 
 async function finish(id: string, original: Buffer, card = true, cardView?: CardView, hd = false) {
   /* Sizes come in 16-pixel steps, so the largest is 3824x1904 — a hair over 2:1;
      a sphere needs exactly 2:1, and a fraction of a percent of height is
      the cheapest place to make that true. */
-  const meta = await sharp(original).metadata()
-  const W = meta.width!
-  const { data, info } = await sharp(original).removeAlpha().resize(W, Math.round(W / 2), { fit: 'fill' })
-    .raw().toBuffer({ resolveWithObject: true })
-  const raw: Raw = { data, width: info.width, height: info.height, channels: info.channels }
-  const ratio = raw.width / raw.height
-  const before = seamScore(raw)
-  closeSeam(raw)
-  easePoles(raw)
-  const after = seamScore(raw)
+  const { raw, ratio, seamBefore: before, seamAfter: after } = await finishPanorama(original)
 
   const pano = join(OUT_DIR, `${id}.webp`)
   await sharp(raw.data, { raw: { width: raw.width, height: raw.height, channels: raw.channels as 3 } })

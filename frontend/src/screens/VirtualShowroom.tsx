@@ -8,10 +8,15 @@ import zoneLiving from '../assets/showroom/zone-living-wing.webp'
 import zoneKitchen from '../assets/showroom/zone-kitchen-wing.webp'
 import zoneBedroom from '../assets/showroom/zone-bedroom-wing.webp'
 import { useUiStore } from '../store/useUiStore'
+import { useAuthStore } from '../store/useAuthStore'
+import { useToastStore } from '../store/useToastStore'
+import { askReason } from '../components/ReasonPrompt'
+import { assetUrl } from '../components/TileImage'
 import type { ViewerApi, ViewerStatus } from '../components/ShowroomViewer'
 import {
-  ALL_SPACES, SHOWROOM_HALL, SHOWROOM_ROOMS, showroomRoom, viewpoint, viewpointsIn, type ShowroomRoom,
+  ALL_SPACES, SHOWROOM_HALL, SHOWROOM_ROOMS, STUDIO_PREFIX, showroomRoom, viewpoint, viewpointsIn, type ShowroomRoom,
 } from '../data/showroom'
+import { useStudioRooms, studioSpaceId, type StudioRoom } from '../data/studioRooms'
 import './VirtualShowroom.css'
 
 /*
@@ -76,6 +81,14 @@ function ShowroomOverview() {
   /* The way in is the showroom's own front door; the rooms are inside it. */
   const hero = SHOWROOM_HALL
 
+  /* Rooms made in the studio, by category. */
+  const studio = useStudioRooms((s) => s.rooms)
+  const loadStudio = useStudioRooms((s) => s.load)
+  useEffect(() => { void loadStudio() }, [loadStudio])
+  const categories = [...new Set(studio.map((r) => r.category))].sort((a, b) => a.localeCompare(b))
+  const [tab, setTab] = useState<string>('All')
+  const shownStudio = tab === 'All' ? studio : studio.filter((r) => r.category === tab)
+
   return (
     <div className="vsr vsr--overview">
       <div className="vsr__scroll scroll">
@@ -134,6 +147,28 @@ function ShowroomOverview() {
             })}
           </div>
 
+          {studio.length > 0 && (
+            <section className="vsr__studio" aria-label="Rooms from the studio">
+              <div className="vsr__insidehead vsr__insidehead--studio">
+                <h2 className="vsr__title vsr__title--rooms">Rooms from the studio</h2>
+                <span className="vsr__choose">Made from moodboards · walk round in 360°</span>
+              </div>
+              {categories.length > 1 && (
+                <div className="vsr__tabs" role="tablist" aria-label="Room categories">
+                  {['All', ...categories].map((c) => (
+                    <button key={c} role="tab" aria-selected={tab === c} className={tab === c ? 'is-on' : ''}
+                      onClick={() => setTab(c)}>
+                      {c} <em>{c === 'All' ? studio.length : studio.filter((r) => r.category === c).length}</em>
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div className="vsr__studiogrid">
+                {shownStudio.map((r) => <StudioCard key={r.id} room={r} onOpen={() => navigate(`${BASE}/${studioSpaceId(r.id)}`)} />)}
+              </div>
+            </section>
+          )}
+
           <h2 className="vsr__title vsr__title--rooms">Or go straight to a room</h2>
           <div className="vsr__rooms">
             {SHOWROOM_ROOMS.map((r) => {
@@ -161,12 +196,61 @@ function ShowroomOverview() {
   )
 }
 
+/*
+  A ROOM FROM THE STUDIO, on the overview: its picture, its category, and
+  where its 360° has got to. Only a ready one opens; a failed one can be tried
+  again by whoever added it, or an Admin.
+*/
+function StudioCard({ room, onOpen }: { room: StudioRoom; onOpen: () => void }) {
+  const me = useAuthStore((s) => s.user)
+  const retry = useStudioRooms((s) => s.retry)
+  const push = useToastStore((s) => s.push)
+  const mine = me?.role === 'admin' || room.createdBy === me?.id
+  const ready = room.status === 'ready'
+  return (
+    <article className={`vsr__scard is-${room.status}`}>
+      <button className="vsr__scardopen" onClick={onOpen} disabled={!ready}
+        aria-label={ready ? `Walk round ${room.name} in 360°` : `${room.name} — its 360° view is not ready`}>
+        <span className="vsr__zoneimg"><img src={assetUrl(room.imageKey, 'card')} alt="" loading="lazy" /></span>
+        <span className="vsr__scardstate">
+          {ready ? <>360°</> : room.status === 'generating' ? <><i className="vsr__spin" aria-hidden /> Making the 360° view…</> : <>360° not made</>}
+        </span>
+        <span className="vsr__scardbody">
+          <em>{room.category}</em>
+          <strong>{room.name}</strong>
+        </span>
+      </button>
+      {room.status === 'failed' && (
+        <div className="vsr__scardfail">
+          <p>{room.error ?? 'The 360° view could not be made.'}</p>
+          {mine && (
+            <button onClick={async () => { const err = await retry(room.id); push(err ?? 'Making the 360° view again') }}>
+              Try again
+            </button>
+          )}
+        </div>
+      )}
+    </article>
+  )
+}
+
 /* ---------------------------------------------------------------- a room */
 
 function ShowroomRoomView({ roomId }: { roomId: string }) {
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const presentMode = useUiStore((s) => s.presentMode)
+  /* A room from the studio is known only once the list has loaded. */
+  const isStudio = roomId.startsWith(STUDIO_PREFIX)
+  const studioLoaded = useStudioRooms((s) => s.loaded)
+  const studioRooms = useStudioRooms((s) => s.rooms)
+  const loadStudio = useStudioRooms((s) => s.load)
+  const removeStudio = useStudioRooms((s) => s.remove)
+  useEffect(() => { if (isStudio && !studioLoaded) void loadStudio() }, [isStudio, studioLoaded, loadStudio])
+  const studio = isStudio ? studioRooms.find((r) => studioSpaceId(r.id) === roomId) ?? null : null
+  const me = useAuthStore((s) => s.user)
+  const push = useToastStore((s) => s.push)
+  const [photo, setPhoto] = useState(false)
   const room = showroomRoom(roomId)
 
   /* The place asked for, if it is really in this room; else the room's door. */
@@ -249,6 +333,15 @@ function ShowroomRoomView({ roomId }: { roomId: string }) {
     }
   }
 
+  if (isStudio && !studioLoaded) {
+    return (
+      <div className="vsr">
+        <ModuleHeader title="TT Virtual Showroom" onBack={() => navigate(BASE)} backLabel="Showroom" plain />
+        <div className="vsr__missing"><strong>Opening the room…</strong></div>
+      </div>
+    )
+  }
+
   if (!room || !viewId) {
     return (
       <div className="vsr">
@@ -323,6 +416,12 @@ function ShowroomRoomView({ roomId }: { roomId: string }) {
           </div>
         )}
 
+        {studio && photo && (
+          <div className="vsr__photo">
+            <img src={assetUrl(studio.imageKey, 'full')} alt={studio.name} />
+          </div>
+        )}
+
         {/* ---- the chrome: small, at the edges, never over the middle ---- */}
 
         <div className="vsr__top">
@@ -332,7 +431,15 @@ function ShowroomRoomView({ roomId }: { roomId: string }) {
           <div className="vsr__where">
             <strong>{shownRoom.name}</strong>
             {places.length > 1 && here && <em>{here.name}</em>}
+            {studio && <em>{studio.category}</em>}
           </div>
+          {/* A studio room: the picture it was made from, the same room flat. */}
+          {studio && (
+            <button className={`vsr__chip ${photo ? 'is-on' : ''}`} onClick={() => setPhoto((v) => !v)}
+              aria-pressed={photo}>
+              {photo ? '360° view' : 'Photo'}
+            </button>
+          )}
           {touring && stop >= 0 && (
             <button className="vsr__chip vsr__touring" onClick={endTour} aria-label="Stop the quick tour">
               <span className="vsr__tourdot" aria-hidden /> Quick tour · {stop + 1} of {TOUR.length}
@@ -340,6 +447,20 @@ function ShowroomRoomView({ roomId }: { roomId: string }) {
             </button>
           )}
           <span className="vsr__grow" />
+          {studio && (me?.role === 'admin' || studio.createdBy === me?.id) && (
+            <button className="vsr__chip" onClick={async () => {
+              const reason = await askReason({
+                verb: 'remove', what: `${studio.name} from the showroom`, confirm: 'Remove room', danger: true,
+                quick: ['Not good enough', 'Made by mistake', 'Client did not want it'],
+                detail: 'Its picture and 360° view are deleted. The mockup it came from is kept.',
+              })
+              if (!reason) return
+              const err = await removeStudio(studio.id, reason)
+              if (err) { push(err); return }
+              push('Removed from the showroom')
+              navigate(BASE)
+            }}>Remove</button>
+          )}
           {canFull && (
             <button className="vsr__round" onClick={toggleFull} aria-label={full ? 'Leave fullscreen' : 'Fullscreen'}>
               {full ? <ShrinkGlyph /> : <ExpandGlyph />}
@@ -349,7 +470,7 @@ function ShowroomRoomView({ roomId }: { roomId: string }) {
 
         {hint && !touring && !first && !status.error && (
           <button className="vsr__hint" onClick={() => setHint(false)}>
-            <DragGlyph /> Drag to look around · tap an arrow on the floor to move
+            <DragGlyph /> {studio ? 'Drag to look around the room' : 'Drag to look around · tap an arrow on the floor to move'}
           </button>
         )}
 

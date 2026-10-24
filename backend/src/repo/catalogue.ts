@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { eq, and, inArray, asc, sql } from 'drizzle-orm'
+import { eq, and, inArray, asc, sql, desc } from 'drizzle-orm'
 import { db } from '../db/client.js'
 import {
   collections, products, productImages, catalogues, catalogueProducts,
@@ -62,6 +62,8 @@ export interface ApiRoom {
 
 export interface ApiDesign {
   id: string; kind: 'moodboard' | 'freestyle'; name: string; items: unknown[]
+  /** A moodboard's number — shown as MB-007. */
+  number: number | null
   /** 'seed' ships with the app; 'owner' was made in a showroom. */
   origin: 'seed' | 'owner'
 }
@@ -109,7 +111,8 @@ export async function getFullCatalogue() {
     db.select().from(videoProducts).orderBy(asc(videoProducts.position)),
     db.select().from(rooms).orderBy(asc(rooms.sortOrder)),
     db.select().from(roomProducts).orderBy(asc(roomProducts.position)),
-    db.select().from(designs).where(eq(designs.kind, 'moodboard')),
+    /* Newest number first — the board just made is the one being talked about. */
+    db.select().from(designs).where(eq(designs.kind, 'moodboard')).orderBy(desc(designs.number)),
   ])
 
   const group = <T, K extends string>(rows: T[], key: (r: T) => K, val: (r: T) => string) => {
@@ -146,7 +149,7 @@ export async function getFullCatalogue() {
     })),
     rooms: roomList,
     moodboards: boardRows.map((b): ApiDesign => ({
-      id: b.id, kind: b.kind, name: b.name, items: b.items, origin: b.origin,
+      id: b.id, kind: b.kind, name: b.name, number: b.number ?? null, items: b.items, origin: b.origin,
     })),
   }
 }
@@ -233,7 +236,7 @@ export async function getRoom(id: string): Promise<ApiRoom | undefined> {
 export async function getDesign(id: string): Promise<ApiDesign | undefined> {
   const [row] = await db.select().from(designs).where(eq(designs.id, id)).limit(1)
   return row
-    ? { id: row.id, kind: row.kind, name: row.name, items: row.items, origin: row.origin }
+    ? { id: row.id, kind: row.kind, name: row.name, number: row.number ?? null, items: row.items, origin: row.origin }
     : undefined
 }
 

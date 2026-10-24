@@ -147,6 +147,18 @@
 .ttm__boardopen > .ttm__camera { display: grid; place-items: center; background: var(--ground-sunken); }
 .ttm__boardtext { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px 4px; }
 .ttm__boardtext strong { font-size: 15px; font-weight: 600; color: var(--ink); }
+/* The board's number — what a salesperson and a client call it by. */
+.ttm__boardno {
+  align-self: flex-start;
+  margin-bottom: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--accent-wash);
+  color: var(--accent);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: .08em;
+}
 .ttm__boardtext em { font-style: normal; font-size: 12.5px; color: var(--ink-faint); }
 .ttm__share {
   display: inline-flex;

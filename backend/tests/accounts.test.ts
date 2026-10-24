@@ -5,12 +5,13 @@ import { createUser, deleteUser, findByEmail } from '../src/auth/users.js'
 import { createSession } from '../src/auth/sessions.js'
 
 /*
-  Account management, recovery and invitation.
+  Account management. Logins are made by an Admin — there is no public sign-up,
+  no invitation by email and no self-service recovery.
 
   The security properties asserted here are the ones that would be invisible if
-  they broke: that failures do not reveal which emails have accounts, that a
-  reset link works exactly once, and that the last administrator cannot lock
-  everybody out of the catalogue.
+  they broke: that nobody can make an account for themselves, that a password
+  is never returned, and that the last administrator cannot lock everybody out
+  of the catalogue.
 */
 
 const PASSWORD = 'a-perfectly-reasonable-passphrase'
@@ -56,8 +57,8 @@ describe('authorization', () => {
   it('refuses an OWNER — a signed-in non-admin is not an admin', async () => {
     expect((await request(app).get('/api/auth/users').set(asOwner())).status).toBe(403)
     expect((await request(app).get('/api/auth/stats').set(asOwner())).status).toBe(403)
-    expect((await request(app).post('/api/auth/users/invite').set(asOwner())
-      .send({ name: 'X', email: uniqueEmail(), role: 'owner' })).status).toBe(403)
+    expect((await request(app).post('/api/auth/users').set(asOwner())
+      .send({ name: 'X', email: uniqueEmail(), password: PASSWORD, role: 'owner' })).status).toBe(403)
   })
 
   it('admits an admin', async () => {
@@ -66,179 +67,75 @@ describe('authorization', () => {
   })
 })
 
-describe('invitation', () => {
-  it('creates an account with no password and returns a one-time setup link', async () => {
-    const email = uniqueEmail('invited')
-    const res = await request(app).post('/api/auth/users/invite').set(asAdmin())
-      .send({ name: 'Invited Person', email, role: 'owner' })
-
-    expect(res.status).toBe(201)
-    expect(res.body.user.email).toBe(email.toLowerCase())
-    expect(res.body.user.role).toBe('owner')
-    /* No provider is configured, so the link comes back for the admin to relay
-       — and `delivered` says so rather than claiming an email was sent. */
-    expect(res.body.delivered).toBe(false)
-    expect(res.body.setupLink).toContain('#/setup?token=')
-
-    const created = await findByEmail(email)
-    cleanup.push(created!.id)
-  })
-
-  it('never returns a password or a hash', async () => {
-    const res = await request(app).post('/api/auth/users/invite').set(asAdmin())
-      .send({ name: 'No Secrets', email: uniqueEmail('nosecret'), role: 'owner' })
-    const body = JSON.stringify(res.body)
-    expect(body).not.toContain('passwordHash')
-    expect(body).not.toContain('password_hash')
-    expect(body).not.toContain('scrypt')
-    cleanup.push((await findByEmail(res.body.user.email))!.id)
-  })
-
-  it('an invited account cannot be signed into before setup', async () => {
-    const email = uniqueEmail('presetup')
-    await request(app).post('/api/auth/users/invite').set(asAdmin())
-      .send({ name: 'Pre Setup', email, role: 'owner' })
-    cleanup.push((await findByEmail(email))!.id)
-
-    /* The placeholder hash is unusable by construction — no password produces it. */
-    for (const guess of ['', 'password', PASSWORD]) {
-      const res = await request(app).post('/api/auth/login').send({ email, password: guess })
-      expect(res.status).toBeGreaterThanOrEqual(400)
+describe('an Admin creates every login', () => {
+  it('makes an Admin or a Sales person with the password the Admin chose', async () => {
+    for (const role of ['owner', 'admin'] as const) {
+      const email = uniqueEmail(`made-${role}`)
+      const res = await request(app).post('/api/auth/users').set(asAdmin())
+        .send({ name: `Made ${role}`, email, password: PASSWORD, role })
+      expect(res.status).toBe(201)
+      expect(res.body.role).toBe(role)
+      cleanup.push(res.body.id)
+      /* Never a password or a hash in the answer. */
+      expect(JSON.stringify(res.body)).not.toContain(PASSWORD)
+      expect(JSON.stringify(res.body)).not.toMatch(/passwordHash|scrypt/)
+      /* And they can sign in with it straight away. */
+      expect((await request(app).post('/api/auth/login').send({ email, password: PASSWORD })).status).toBe(200)
     }
   })
 
-  it('rejects a duplicate email', async () => {
+  it('needs a name, a role and a strong enough password', async () => {
+    expect((await request(app).post('/api/auth/users').set(asAdmin())
+      .send({ email: uniqueEmail(), password: PASSWORD, role: 'owner' })).status).toBe(400)
+    expect((await request(app).post('/api/auth/users').set(asAdmin())
+      .send({ name: 'No role', email: uniqueEmail(), password: PASSWORD })).status).toBe(400)
+    expect((await request(app).post('/api/auth/users').set(asAdmin())
+      .send({ name: 'Weak', email: uniqueEmail(), password: 'short', role: 'owner' })).status).toBe(400)
+    expect((await request(app).post('/api/auth/users').set(asAdmin())
+      .send({ name: 'Bad role', email: uniqueEmail(), password: PASSWORD, role: 'superuser' })).status).toBe(400)
+  })
+
+  it('refuses a duplicate username', async () => {
     const email = uniqueEmail('dupe')
-    await request(app).post('/api/auth/users/invite').set(asAdmin())
-      .send({ name: 'First', email, role: 'owner' })
-    cleanup.push((await findByEmail(email))!.id)
-
-    const second = await request(app).post('/api/auth/users/invite').set(asAdmin())
-      .send({ name: 'Second', email, role: 'owner' })
-    expect(second.status).toBe(409)
+    const first = await request(app).post('/api/auth/users').set(asAdmin())
+      .send({ name: 'First', email, password: PASSWORD, role: 'owner' })
+    cleanup.push(first.body.id)
+    expect((await request(app).post('/api/auth/users').set(asAdmin())
+      .send({ name: 'Second', email, password: PASSWORD, role: 'owner' })).status).toBe(400)
   })
 
-  it('rejects an invalid role rather than storing it', async () => {
-    const res = await request(app).post('/api/auth/users/invite').set(asAdmin())
-      .send({ name: 'Bad Role', email: uniqueEmail(), role: 'superuser' })
-    expect(res.status).toBe(400)
-  })
-
-  it('rejects a missing name or a malformed email', async () => {
-    expect((await request(app).post('/api/auth/users/invite').set(asAdmin())
-      .send({ name: '', email: uniqueEmail(), role: 'owner' })).status).toBe(400)
-    expect((await request(app).post('/api/auth/users/invite').set(asAdmin())
-      .send({ name: 'X', email: 'not-an-email', role: 'owner' })).status).toBe(400)
-  })
-})
-
-describe('first-time setup', () => {
-  it('lets the invited person set their own password, once', async () => {
-    const email = uniqueEmail('setup')
-    const invite = await request(app).post('/api/auth/users/invite').set(asAdmin())
-      .send({ name: 'Setup Person', email, role: 'owner' })
-    cleanup.push((await findByEmail(email))!.id)
-
-    const token = new URL(invite.body.setupLink.replace('/#/', '/')).searchParams.get('token')!
-
-    /* The page can ask what the link is for before anything is typed. */
-    const peek = await request(app).get(`/api/auth/reset/${encodeURIComponent(token)}`)
-    expect(peek.body).toMatchObject({ valid: true, kind: 'setup', email: email.toLowerCase() })
-
-    const done = await request(app).post('/api/auth/reset-password')
-      .send({ token, password: PASSWORD, name: 'Corrected Name' })
-    expect(done.status).toBe(200)
-
-    /* And now — and only now — they can sign in. */
-    const login = await request(app).post('/api/auth/login').send({ email, password: PASSWORD })
-    expect(login.status).toBe(200)
-    expect(login.body.user.name).toBe('Corrected Name')
-
-    /* The link is spent. */
-    const replay = await request(app).post('/api/auth/reset-password')
-      .send({ token, password: 'another-perfectly-fine-passphrase' })
-    expect(replay.status).toBe(400)
-  })
-})
-
-describe('forgot password', () => {
-  it('answers identically for a real account and an unknown one', async () => {
-    /*
-      The whole security property. If these two differ in status, wording or
-      shape, the endpoint becomes a way to test which email addresses have
-      HYBRID accounts.
-    */
-    const known = await createUser({
-      email: uniqueEmail('exists'), password: PASSWORD, name: 'Exists', role: 'owner',
-    })
-    cleanup.push(known.id)
-
-    const forReal = await request(app).post('/api/auth/forgot-password').send({ email: known.email })
-    const forNobody = await request(app).post('/api/auth/forgot-password')
-      .send({ email: uniqueEmail('nobody') })
-
-    expect(forReal.status).toBe(forNobody.status)
-    expect(forReal.body).toEqual(forNobody.body)
-
-    /* …and behind that identical answer, a token was issued only for the real
-       account — proving the endpoint did its job rather than doing nothing. */
-    const { liveTokenCount } = await import('../src/auth/resetTokens.js')
-    expect(await liveTokenCount(known.id)).toBe(1)
-  })
-
-  it('never returns the reset link to an unauthenticated caller', async () => {
-    const res = await request(app).post('/api/auth/forgot-password').send({ email: uniqueEmail() })
-    const body = JSON.stringify(res.body)
-    expect(body).not.toContain('token=')
-    expect(body).not.toContain('#/reset')
-    expect(res.body.resetLink).toBeUndefined()
-  })
-})
-
-describe('admin-initiated reset', () => {
-  it('issues a link, revokes sessions, and never reveals a password', async () => {
-    const email = uniqueEmail('resetme')
-    const user = await createUser({ email, password: PASSWORD, name: 'Reset Me', role: 'owner' })
+  it('lets an Admin set a new password, signing the person out everywhere', async () => {
+    const email = uniqueEmail('newpw')
+    const user = await createUser({ email, password: PASSWORD, name: 'Forgot', role: 'owner' })
     cleanup.push(user.id)
-    const theirToken = (await createSession(user.id, 'their ipad')).token
+    const old = (await createSession(user.id, 'ipad')).token
+    const NEW = 'another-perfectly-good-passphrase'
 
-    const res = await request(app).post(`/api/auth/users/${user.id}/reset-password`).set(asAdmin())
-    expect(res.status).toBe(200)
-    expect(res.body.resetLink).toContain('#/reset?token=')
-    expect(JSON.stringify(res.body)).not.toContain('scrypt')
-
-    /* A security reset must not leave the old session alive. */
-    const stillValid = await request(app).get('/api/auth/me').set({ Authorization: `Bearer ${theirToken}` })
-    expect(stillValid.status).toBe(401)
-
-    const token = new URL(res.body.resetLink.replace('/#/', '/')).searchParams.get('token')!
-    const NEW = 'a-brand-new-reasonable-passphrase'
-    expect((await request(app).post('/api/auth/reset-password').send({ token, password: NEW })).status).toBe(200)
-
-    /* Old password dead, new password live. */
+    expect((await request(app).patch(`/api/auth/users/${user.id}`).set(asAdmin()).send({ password: NEW })).status).toBe(200)
+    expect((await request(app).get('/api/auth/me').set({ Authorization: `Bearer ${old}` })).status).toBe(401)
     expect((await request(app).post('/api/auth/login').send({ email, password: PASSWORD })).status).toBe(401)
     expect((await request(app).post('/api/auth/login').send({ email, password: NEW })).status).toBe(200)
   })
+})
 
-  it('retires an older unused link when a new one is issued', async () => {
-    const user = await createUser({ email: uniqueEmail('twolinks'), password: PASSWORD, name: 'Two Links', role: 'owner' })
-    cleanup.push(user.id)
-
-    const first = await request(app).post(`/api/auth/users/${user.id}/reset-password`).set(asAdmin())
-    const second = await request(app).post(`/api/auth/users/${user.id}/reset-password`).set(asAdmin())
-
-    const t1 = new URL(first.body.resetLink.replace('/#/', '/')).searchParams.get('token')!
-    const t2 = new URL(second.body.resetLink.replace('/#/', '/')).searchParams.get('token')!
-
-    /* Two live keys to one account is one too many. */
-    expect((await request(app).get(`/api/auth/reset/${encodeURIComponent(t1)}`)).body.valid).toBe(false)
-    expect((await request(app).get(`/api/auth/reset/${encodeURIComponent(t2)}`)).body.valid).toBe(true)
+describe('no way in without an Admin', () => {
+  it('has no public sign-up, invitation or self-service recovery', async () => {
+    expect((await request(app).post('/api/auth/signup')
+      .send({ name: 'Me', email: uniqueEmail(), password: PASSWORD })).status).toBe(404)
+    expect((await request(app).post('/api/auth/users/invite').set(asAdmin())
+      .send({ name: 'X', email: uniqueEmail(), role: 'owner' })).status).toBe(404)
+    expect((await request(app).post('/api/auth/forgot-password').send({ email: uniqueEmail() })).status).toBe(404)
   })
 
-  it('rejects a made-up token', async () => {
-    expect((await request(app).get('/api/auth/reset/not-a-real-token-at-all')).body.valid).toBe(false)
-    expect((await request(app).post('/api/auth/reset-password')
-      .send({ token: 'x'.repeat(40), password: PASSWORD })).status).toBe(400)
+  it('a request left over from the old sign-up cannot sign in, and is cleared at boot', async () => {
+    const email = uniqueEmail('pending')
+    const user = await createUser({ email, password: PASSWORD, name: 'Waiting', role: 'owner', status: 'pending' })
+    cleanup.push(user.id)
+    expect((await request(app).post('/api/auth/login').send({ email, password: PASSWORD })).status).toBe(401)
+
+    const { clearPendingRequests } = await import('../src/db/upkeep.js')
+    expect(await clearPendingRequests()).toBeGreaterThanOrEqual(1)
+    expect(await findByEmail(email)).toBeUndefined()
   })
 })
 
@@ -281,20 +178,6 @@ describe('disabling', () => {
     /* And re-enabling restores access. */
     await request(app).patch(`/api/auth/users/${user.id}`).set(asAdmin()).send({ disabled: false })
     expect((await request(app).post('/api/auth/login').send({ email, password: PASSWORD })).status).toBe(200)
-  })
-
-  it('a disabled account cannot recover its way back in', async () => {
-    const email = uniqueEmail('disabled-forgot')
-    const user = await createUser({ email, password: PASSWORD, name: 'D', role: 'owner' })
-    cleanup.push(user.id)
-    await request(app).patch(`/api/auth/users/${user.id}`).set(asAdmin()).send({ disabled: true })
-
-    /* Same generic answer, but no token is issued — recovering into an account
-       somebody deliberately switched off would defeat disabling it. */
-    const res = await request(app).post('/api/auth/forgot-password').send({ email })
-    expect(res.status).toBe(200)
-    const { liveTokenCount } = await import('../src/auth/resetTokens.js')
-    expect(await liveTokenCount(user.id)).toBe(0)
   })
 })
 
@@ -397,105 +280,6 @@ describe('overview statistics', () => {
     expect(stats.body.users.total).toBe(users.body.length)
     expect(stats.body.users.admins + stats.body.users.owners).toBe(users.body.length)
     expect(stats.body.sessions.active).toBeGreaterThanOrEqual(1)
-  })
-})
-
-describe('public sign-up', () => {
-  /*
-    Open registration is rate limited to 5 accounts per hour per IP. Every test
-    here arrives from the same address, so the bucket is cleared between them —
-    otherwise the limiter (working correctly) would fail the later cases and
-    make the suite order-dependent. The limit itself is asserted below.
-  */
-  beforeEach(async () => {
-    const { clearRateLimit } = await import('../src/auth/rateLimit.js')
-    for (const ip of ['::ffff:127.0.0.1', '127.0.0.1', '::1', 'unknown']) {
-      clearRateLimit('signup:ip:' + ip)
-    }
-  })
-
-  it('rate limits mass account creation from one address', async () => {
-    const made: string[] = []
-    let limited = false
-    for (let i = 0; i < 7; i++) {
-      const email = uniqueEmail('flood')
-      const res = await request(app).post('/api/auth/signup')
-        .send({ name: 'Flood', email, password: PASSWORD })
-      if (res.status === 429) { limited = true; break }
-      if (res.status === 201 || res.status === 202) made.push(email)
-    }
-    for (const e of made) {
-      const u = await findByEmail(e)
-      if (u) cleanup.push(u.id)
-    }
-    expect(limited, 'signup was not rate limited').toBe(true)
-  })
-
-  it('makes a REQUEST that waits for an admin, then signs in once approved', async () => {
-    const email = uniqueEmail('signup')
-    const res = await request(app).post('/api/auth/signup')
-      .send({ name: 'New Person', email, password: PASSWORD })
-
-    expect(res.status).toBe(202)
-    expect(res.body).toMatchObject({ pending: true, user: { email: email.toLowerCase() } })
-    expect(res.body.token).toBeUndefined()
-    const id = (await findByEmail(email))!.id
-    cleanup.push(id)
-
-    /* The right password is not enough yet — and it says why. */
-    const early = await request(app).post('/api/auth/login').send({ email, password: PASSWORD })
-    expect(early.status).toBe(403)
-    expect(early.body.error).toMatch(/waiting for an admin/i)
-    /* A wrong password still gets the ordinary answer, revealing nothing. */
-    expect((await request(app).post('/api/auth/login').send({ email, password: 'wrong-password-here' })).status).toBe(401)
-
-    const approved = await request(app).post(`/api/auth/users/${id}/approve`).set(asAdmin()).send({ role: 'owner' })
-    expect(approved.status).toBe(200)
-    expect(approved.body.role).toBe('owner')
-    expect((await request(app).post('/api/auth/login').send({ email, password: PASSWORD })).status).toBe(200)
-  })
-
-  it('declines a request only with a reason, and the person can ask again', async () => {
-    const email = uniqueEmail('decline')
-    await request(app).post('/api/auth/signup').send({ name: 'Declined', email, password: PASSWORD })
-    const id = (await findByEmail(email))!.id
-
-    const noReason = await request(app).post(`/api/auth/users/${id}/decline`)
-      .set({ Authorization: `Bearer ${adminToken}` })
-    expect(noReason.status).toBe(400)
-    expect(noReason.body.error).toMatch(/say why/i)
-
-    expect((await request(app).post(`/api/auth/users/${id}/decline`).set(asAdmin())).status).toBe(200)
-    expect(await findByEmail(email)).toBeUndefined()
-  })
-
-  it('never takes the role from the request — the approving admin decides it', async () => {
-    const asked = await request(app).post('/api/auth/signup')
-      .send({ name: 'Asks', email: uniqueEmail('asks'), password: PASSWORD, role: 'admin' })
-    expect(asked.status).toBe(202)
-    const row = (await findByEmail(asked.body.user.email))!
-    cleanup.push(row.id)
-    /* Asking to be an admin made a pending ordinary request. */
-    expect(row).toMatchObject({ role: 'owner', status: 'pending' })
-  })
-
-  it('enforces password strength and rejects a duplicate email', async () => {
-    const email = uniqueEmail('dup-signup')
-    await request(app).post('/api/auth/signup').send({ name: 'First', email, password: PASSWORD })
-    cleanup.push((await findByEmail(email))!.id)
-
-    expect((await request(app).post('/api/auth/signup')
-      .send({ name: 'Weak', email: uniqueEmail(), password: 'abc' })).status).toBe(400)
-    expect((await request(app).post('/api/auth/signup')
-      .send({ name: 'Again', email, password: PASSWORD })).status).toBe(409)
-  })
-
-  it('never returns a hash', async () => {
-    const email = uniqueEmail('nohash')
-    const res = await request(app).post('/api/auth/signup')
-      .send({ name: 'No Hash', email, password: PASSWORD })
-    expect(JSON.stringify(res.body)).not.toContain('scrypt')
-    cleanup.push((await findByEmail(email))!.id)
   })
 })
 

@@ -3,36 +3,27 @@ import { api } from '../../data/apiClient'
 import { askReason } from '../../components/ReasonPrompt'
 import { useAuthStore } from '../../store/useAuthStore'
 import { useToastStore } from '../../store/useToastStore'
+import { roleLabel, ROLE_LINES, type Role } from '../../data/roles'
 import './AdminScreens.css'
 
 /*
-  Staff accounts.
+  LOGINS. Nobody uses Tile Theory without one, and only an Admin makes them:
+  a name, a username, a password and a role — Admin or Sales person. The
+  Admin hands the username and password over; there is no sign-up, no request
+  queue and no email. A forgotten password is set again here.
 
-  Two rules shape everything here:
-
-  · NOTHING SECRET IS EVER SHOWN. There is no password to reveal — the database
-    holds a scrypt hash and nothing can read one back out. "Reset password"
-    issues a one-time link; it never displays or sets a credential.
-
-  · THE SERVER IS AUTHORITATIVE. The last-admin guard, the duplicate-email
-    check and every permission live in the API. This screen mirrors them so the
-    UI is honest, but it never assumes a check here is the one that matters.
-
-  People ask to join from the sign-in sheet; their request waits at the top of
-  this screen until an admin approves it — as a User or as an Admin — or
-  declines it with a reason. Every change to an account asks why, and the
-  answer is kept in Activity.
+  The server is authoritative: the last-admin guard, the duplicate-username
+  check and every permission live in the API, and passwords are stored only as
+  hashes. Changing or removing a login asks why, and Activity keeps the answer.
 */
 
-/* The database calls a showroom account an "owner"; people call it a User. */
-export const roleLabel = (role: string) => (role === 'admin' ? 'Admin' : 'User')
+export { roleLabel }
 
 type User = {
   id: string
   email: string
   name: string
   role: 'owner' | 'admin'
-  status?: 'active' | 'pending'
   disabledAt: string | null
   lastLoginAt: string | null
   createdAt: string
@@ -47,7 +38,7 @@ export function AdminUsers() {
   const [users, setUsers] = useState<User[] | null>(null)
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
-  const [inviting, setInviting] = useState(false)
+  const [creating, setCreating] = useState(false)
   const [selected, setSelected] = useState<User | null>(null)
 
   const load = useCallback(async () => {
@@ -66,8 +57,7 @@ export function AdminUsers() {
     else if (fresh !== selected) setSelected(fresh)
   }, [users, selected])
 
-  const requests = (users ?? []).filter((u) => u.status === 'pending')
-  const accounts = (users ?? []).filter((u) => u.status !== 'pending')
+  const accounts = users ?? []
 
   const q = query.trim().toLowerCase()
   const shown = accounts.filter((u) => {
@@ -80,77 +70,27 @@ export function AdminUsers() {
 
   const activeAdmins = accounts.filter((u) => u.role === 'admin' && !u.disabledAt).length
 
-  const [deciding, setDeciding] = useState<string | null>(null)
-  async function approve(u: User, role: 'owner' | 'admin') {
-    setDeciding(u.id)
-    const res = await api(`/api/auth/users/${u.id}/approve`, { method: 'POST', body: { role } })
-    setDeciding(null)
-    if (!res.ok) { push(res.error); return }
-    push(`${u.name} can now sign in as ${role === 'admin' ? 'an Admin' : 'a User'}`)
-    await load()
-  }
-  async function decline(u: User) {
-    const reason = await askReason({
-      verb: 'decline', what: `${u.name}'s request`, confirm: 'Decline request', danger: true,
-      detail: 'Their request is removed. They can ask again.',
-    })
-    if (!reason) return
-    setDeciding(u.id)
-    const res = await api(`/api/auth/users/${u.id}/decline`, { method: 'POST', reason })
-    setDeciding(null)
-    if (!res.ok) { push(res.error); return }
-    push(`${u.name}'s request declined`)
-    await load()
-  }
-
   return (
     <div className="ascr">
       <header className="ascr__head">
         <div>
           <span className="ascr__kicker">Admin</span>
           <h1 className="ascr__title">Users</h1>
+          <p className="ascr__lede">Every login is made here. Give the person their username and password.</p>
         </div>
-        <button className="ascr__primary" onClick={() => setInviting(true)}>+ New user</button>
+        <button className="ascr__primary" onClick={() => setCreating(true)}>+ New login</button>
       </header>
-
-      {requests.length > 0 && (
-        <section className="ureq" aria-label="Requests to join">
-          <h2 className="ureq__title">
-            Waiting for approval <span>{requests.length}</span>
-          </h2>
-          {requests.map((u) => (
-            <article key={u.id} className="ureq__row">
-              <span className="utab__avatar">{u.name.slice(0, 1).toUpperCase()}</span>
-              <span className="utab__names">
-                <strong>{u.name}</strong>
-                <small>{u.email} · asked {ago(u.createdAt)?.toLowerCase()}</small>
-              </span>
-              <span className="ureq__acts">
-                <button className="ureq__ok" disabled={deciding === u.id} onClick={() => void approve(u, 'owner')}>
-                  Approve as User
-                </button>
-                <button disabled={deciding === u.id} onClick={() => void approve(u, 'admin')}>
-                  Approve as Admin
-                </button>
-                <button className="ureq__no" disabled={deciding === u.id} onClick={() => void decline(u)}>
-                  Decline
-                </button>
-              </span>
-            </article>
-          ))}
-        </section>
-      )}
 
       <div className="ascr__controls">
         <input name="user-search" autoComplete="off"
           className="ascr__search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search name or email"
+          placeholder="Search name or username"
           aria-label="Search users"
         />
         <div className="ascr__seg" role="group" aria-label="Filter users">
-          {([['all', 'All'], ['admin', 'Admins'], ['owner', 'Users'], ['disabled', 'Disabled']] as const)
+          {([['all', 'All'], ['admin', 'Admins'], ['owner', 'Sales people'], ['disabled', 'Disabled']] as const)
             .map(([key, label]) => (
               <button key={key} className={`ascr__segbtn ${filter === key ? 'is-on' : ''}`}
                 onClick={() => setFilter(key)} aria-pressed={filter === key}>{label}</button>
@@ -164,7 +104,7 @@ export function AdminUsers() {
         <p className="ascr__empty">
           {q ? `No user matches “${query}”.`
             : filter !== 'all' ? 'No accounts in this group.'
-              : 'No accounts yet. Create the first one to get started.'}
+              : 'No logins yet. Make the first one to get started.'}
         </p>
       ) : (
         <div className="utab" role="table" aria-label="Users">
@@ -199,8 +139,8 @@ export function AdminUsers() {
         </div>
       )}
 
-      {inviting && (
-        <InviteDrawer onClose={() => setInviting(false)} onDone={() => { setInviting(false); void load() }} />
+      {creating && (
+        <NewLoginDrawer onClose={() => setCreating(false)} onDone={() => { setCreating(false); void load() }} />
       )}
       {selected && (
         <UserDrawer
@@ -215,121 +155,95 @@ export function AdminUsers() {
   )
 }
 
-/* ------------------------------------------------------------- invitation */
+/* -------------------------------------------------------------- new login */
 
-function InviteDrawer({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
+function RolePicker({ role, onChange, disabled }: { role: Role; onChange: (r: Role) => void; disabled?: boolean }) {
+  return (
+    <fieldset className="adrw__roles" disabled={disabled}>
+      <legend>Role</legend>
+      {(['owner', 'admin'] as const).map((r) => (
+        <label key={r} className={`adrw__role ${role === r ? 'is-on' : ''}`}>
+          <input type="radio" name="role" checked={role === r} onChange={() => onChange(r)} />
+          <strong>{roleLabel(r)}</strong>
+          <small>{ROLE_LINES[r]}</small>
+        </label>
+      ))}
+    </fieldset>
+  )
+}
+
+function PasswordField({ value, onChange, label = 'Password', name }: {
+  value: string; onChange: (v: string) => void; label?: string; name: string
+}) {
+  const [show, setShow] = useState(false)
+  return (
+    <label className="adrw__field">
+      <span>{label}</span>
+      <div className="adrw__pw">
+        <input name={name} autoComplete="new-password" type={show ? 'text' : 'password'} value={value}
+          onChange={(e) => onChange(e.target.value)} minLength={10} maxLength={200} required />
+        <button type="button" onClick={() => setShow((v) => !v)} aria-label={show ? 'Hide password' : 'Show password'}>
+          {show ? 'Hide' : 'Show'}
+        </button>
+      </div>
+      {value.length > 0 && value.length < 10 && (
+        <small className="adrw__hint">At least 10 characters — a short phrase is easiest to hand over.</small>
+      )}
+    </label>
+  )
+}
+
+function NewLoginDrawer({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
   const push = useToastStore((s) => s.push)
   const [name, setName] = useState('')
-  const [email, setEmail] = useState('')
-  const [role, setRole] = useState<'owner' | 'admin'>('owner')
+  const [username, setUsername] = useState('')
+  const [password, setPassword] = useState('')
+  const [role, setRole] = useState<Role>('owner')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [result, setResult] = useState<
-    {
-      user: { name: string; email: string; role: string }
-      delivered: boolean
-      /* Which mail driver handled it — "console" means none is configured, any
-         other name means one is and it refused. Different words, different fix. */
-      driver: string
-      setupLink: string | null
-    } | null
-  >(null)
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
     if (busy) return
     setBusy(true); setError(null)
-    const res = await api<typeof result>('/api/auth/users/invite', {
+    const res = await api<User>('/api/auth/users', {
       method: 'POST',
-      body: { name: name.trim(), email: email.trim().toLowerCase(), role },
+      body: { name: name.trim(), email: username.trim().toLowerCase(), password, role },
+      passwordInBody: true,
     })
     setBusy(false)
     if (!res.ok) { setError(res.error); return }
-    setResult(res.data)
-    push('Account created')
+    push(`${res.data.name} can now sign in as ${roleLabel(res.data.role).toLowerCase() === 'admin' ? 'an Admin' : 'a Sales person'}`)
+    onDone()
   }
 
   return (
-    <Drawer title={result ? 'Account created' : 'New user'} onClose={result ? onDone : onClose}>
-      {result ? (
-        <div className="adrw__done">
-          <p className="adrw__doneline"><strong>{result.user.name}</strong></p>
-          <p className="adrw__doneline">{result.user.email}</p>
-          <span className={`upill upill--${result.user.role}`}>
-            {roleLabel(result.user.role)}
-          </span>
+    <Drawer title="New login" onClose={onClose}>
+      <form onSubmit={submit} className="adrw__form">
+        <label className="adrw__field">
+          <span>Full name</span>
+          <input name="new-name" autoComplete="off" value={name} onChange={(e) => setName(e.target.value)}
+            maxLength={120} required autoFocus />
+        </label>
+        <label className="adrw__field">
+          <span>Username</span>
+          <input name="new-username" autoComplete="off" autoCapitalize="none" spellCheck={false} value={username}
+            onChange={(e) => setUsername(e.target.value)} maxLength={200} required placeholder="e.g. priya" />
+        </label>
+        <PasswordField name="new-password" value={password} onChange={setPassword} />
+        <RolePicker role={role} onChange={setRole} />
 
-          {result.delivered ? (
-            <p className="adrw__note">An invitation email is on its way.</p>
-          ) : (
-            <>
-              {/*
-                Nothing was sent, and the UI says exactly that rather than
-                claiming an invitation is on its way. WHY it wasn't sent decides
-                the next step, so the two cases are worded apart: with no
-                provider there is nothing to investigate and relaying the link is
-                simply how this works, whereas a configured provider that
-                refused is a fault with a cause waiting in the log.
-              */}
-              <p className="adrw__note">
-                {result.driver === 'console'
-                  ? 'No email provider is configured, so nothing has been sent.'
-                  : 'The email could not be sent — the reason is in the server log and in your Resend dashboard.'}
-                {' '}Copy this one-time setup link and give it to them directly.
-                It expires in seven days and works once.
-              </p>
-              <div className="adrw__link">
-                <code>{result.setupLink}</code>
-                <button onClick={() => {
-                  void navigator.clipboard?.writeText(result.setupLink ?? '')
-                  push('Setup link copied')
-                }}>Copy</button>
-              </div>
-            </>
-          )}
-          <button className="adrw__primary" onClick={onDone}>Done</button>
-        </div>
-      ) : (
-        <form onSubmit={submit} className="adrw__form">
-          <label className="adrw__field">
-            <span>Full name</span>
-            <input name="invite-name" autoComplete="off" value={name} onChange={(e) => setName(e.target.value)}
-              maxLength={120} required autoFocus />
-          </label>
-          <label className="adrw__field">
-            <span>Email</span>
-            <input name="invite-email" autoComplete="off" type="email" value={email} onChange={(e) => setEmail(e.target.value)}
-              maxLength={200} required placeholder="them@company.com" />
-          </label>
+        <p className="adrw__note">
+          Give them the username and password yourself. They can change the
+          password later under My account &amp; security.
+        </p>
 
-          <fieldset className="adrw__roles">
-            <legend>Role</legend>
-            <label className={`adrw__role ${role === 'owner' ? 'is-on' : ''}`}>
-              <input type="radio" name="role" checked={role === 'owner'}
-                onChange={() => setRole('owner')} />
-              <strong>User</strong>
-              <small>Presents to clients, makes Free Style boards and shares.</small>
-            </label>
-            <label className={`adrw__role ${role === 'admin' ? 'is-on' : ''}`}>
-              <input type="radio" name="role" checked={role === 'admin'}
-                onChange={() => setRole('admin')} />
-              <strong>Admin</strong>
-              <small>Everything a User can do, plus tiles, mockups, moodboards and accounts.</small>
-            </label>
-          </fieldset>
+        {error && <div className="adrw__error" role="alert">{error}</div>}
 
-          <p className="adrw__note">
-            No password is set here. They choose their own through a one-time
-            setup link, so no credential is ever passed along by hand.
-          </p>
-
-          {error && <div className="adrw__error" role="alert">{error}</div>}
-
-          <button className="adrw__primary" type="submit" disabled={busy}>
-            {busy ? 'Creating…' : 'Create account'}
-          </button>
-        </form>
-      )}
+        <button className="adrw__primary" type="submit" disabled={busy || password.length < 10}>
+          {busy ? 'Creating…' : 'Create login'}
+        </button>
+      </form>
     </Drawer>
   )
 }
@@ -350,11 +264,8 @@ function UserDrawer({ user, isMe, lastAdmin, onClose, onChanged }: {
   const [email, setEmail] = useState(user.email)
   const [role, setRole] = useState(user.role)
   const [error, setError] = useState<string | null>(null)
-  /* Set only when the mail did NOT go out — the server withholds the link once
-     a provider is carrying it. The driver comes with it so the note below can
-     say whether there was no provider or whether one refused. */
-  const [resetLink, setResetLink] = useState<string | null>(null)
-  const [resetDriver, setResetDriver] = useState<string>('console')
+  const [settingPassword, setSettingPassword] = useState(false)
+  const [newPassword, setNewPassword] = useState('')
 
   useEffect(() => { setName(user.name); setEmail(user.email); setRole(user.role) }, [user])
 
@@ -406,21 +317,17 @@ function UserDrawer({ user, isMe, lastAdmin, onClose, onChanged }: {
     if (ok) onClose()
   }
 
-  async function resetPassword() {
-    const reason = await ask('reset the password of', 'Send reset',
+  async function setPassword(e: React.FormEvent) {
+    e.preventDefault()
+    const reason = await ask('set a new password for', 'Set password',
       ['Forgot their password', 'Password may be known to others', 'New device'],
-      'They choose a new one through a one-time link, and are signed out everywhere.')
+      'They are signed out everywhere and sign in again with the new one.')
     if (!reason) return
-    setBusy('reset')
-    const res = await api<{ delivered: boolean; driver: string; resetLink: string | null }>(
-      `/api/auth/users/${user.id}/reset-password`, { method: 'POST', reason },
-    )
-    setBusy(null)
-    if (!res.ok) { setError(res.error); return }
-    setResetLink(res.data.resetLink)
-    setResetDriver(res.data.driver)
-    push(res.data.delivered ? 'Reset email sent' : 'Reset link created')
-    await onChanged()
+    const ok = await run('password', async () => {
+      const res = await api(`/api/auth/users/${user.id}`, { method: 'PATCH', body: { password: newPassword }, reason, passwordInBody: true })
+      return { ok: res.ok, error: res.ok ? undefined : res.error }
+    })
+    if (ok) { setSettingPassword(false); setNewPassword(''); push('New password set — give it to them') }
   }
 
   return (
@@ -465,14 +372,7 @@ function UserDrawer({ user, isMe, lastAdmin, onClose, onChanged }: {
             <span>Username</span>
             <input name="edit-username" autoComplete="off" type="text" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={200} required />
           </label>
-          <label className="adrw__field">
-            <span>Role</span>
-            <select name="edit-role" autoComplete="off" value={role} onChange={(e) => setRole(e.target.value as 'owner' | 'admin')}
-              disabled={lastAdmin}>
-              <option value="owner">User</option>
-              <option value="admin">Admin</option>
-            </select>
-          </label>
+          <RolePicker role={role} onChange={setRole} disabled={lastAdmin} />
           {error && <div className="adrw__error" role="alert">{error}</div>}
           <div className="adrw__row">
             <button className="adrw__primary" type="submit" disabled={busy === 'save'}>
@@ -494,27 +394,25 @@ function UserDrawer({ user, isMe, lastAdmin, onClose, onChanged }: {
 
           {error && <div className="adrw__error" role="alert">{error}</div>}
 
-          {resetLink && (
-            <div className="adrw__linkbox">
-              <p className="adrw__note">
-                {resetDriver === 'console'
-                  ? 'No email provider is configured, so nothing was sent.'
-                  : 'The email could not be sent — the reason is in the server log and in your Resend dashboard.'}
-                {' '}Give them this one-time link — it expires in an hour. Their
-                sessions have been signed out.
-              </p>
-              <div className="adrw__link">
-                <code>{resetLink}</code>
-                <button onClick={() => { void navigator.clipboard?.writeText(resetLink); push('Reset link copied') }}>Copy</button>
+          {settingPassword && (
+            <form className="adrw__form adrw__pwform" onSubmit={setPassword}>
+              <PasswordField name="set-password" label="New password" value={newPassword} onChange={setNewPassword} />
+              <div className="adrw__row">
+                <button className="adrw__primary" type="submit" disabled={busy !== null || newPassword.length < 10}>
+                  {busy === 'password' ? 'Saving…' : 'Set password'}
+                </button>
+                <button className="adrw__ghost" type="button" onClick={() => { setSettingPassword(false); setNewPassword('') }}>
+                  Cancel
+                </button>
               </div>
-            </div>
+            </form>
           )}
 
           <div className="adrw__actions">
-            <button onClick={() => setEditing(true)}>Edit user</button>
+            <button onClick={() => setEditing(true)}>Edit login</button>
 
-            <button onClick={() => void resetPassword()} disabled={busy !== null}>
-              {busy === 'reset' ? 'Working…' : 'Reset password'}
+            <button onClick={() => { setSettingPassword(true); setError(null) }} disabled={busy !== null || settingPassword}>
+              Set a new password
             </button>
 
             <button onClick={() => run('revoke', async () => {

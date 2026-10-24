@@ -120,7 +120,12 @@ export interface TileFacts {
   collection: string
 }
 
-export function tileFacts(productIds: string[]): TileFacts[] {
+/*
+  `codeOnly`: the shared PDF names a tile by its CODE alone — the owner's rule,
+  so a client quotes the code back rather than a name another brand may share.
+  The client's web page keeps the name.
+*/
+export function tileFacts(productIds: string[], opts: { codeOnly?: boolean } = {}): TileFacts[] {
   const out: TileFacts[] = []
   for (const id of productIds) {
     const p = getProduct(id)
@@ -129,7 +134,7 @@ export function tileFacts(productIds: string[]): TileFacts[] {
     const finishes = [...new Set([p.finish, ...(p.finishes ?? [])].filter(Boolean))]
     out.push({
       product: p,
-      title: p.name,
+      title: opts.codeOnly ? p.code : p.name,
       sizes,
       surface: finishes.join(', '),
       collection: getCollection(p.collectionId)?.name ?? '-',
@@ -172,8 +177,8 @@ export async function boardTiles(facts: TileFacts[]): Promise<BoardTile[]> {
 }
 
 /** The finished board picture for a folded board. */
-export async function boardImageFor(board: BoardSection, opts: { width?: number } = {}): Promise<Buffer | null> {
-  const facts = tileFacts(board.productIds)
+export async function boardImageFor(board: BoardSection, opts: { width?: number; codeOnly?: boolean } = {}): Promise<Buffer | null> {
+  const facts = tileFacts(board.productIds, { codeOnly: opts.codeOnly })
   if (facts.length === 0) return null
   return composeBoard(await boardTiles(facts), opts)
 }

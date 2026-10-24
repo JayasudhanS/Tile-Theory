@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { route, param, parseBody, notFound, ApiError } from '../http.js'
 import { requireAdmin } from '../auth/middleware.js'
 import * as admin from '../repo/admin.js'
+import * as cascade from '../repo/productCascade.js'
 import * as assetsRepo from '../repo/assets.js'
 import { catalogueStats } from '../repo/catalogue.js'
 import * as cache from '../repo/cache.js'
@@ -190,31 +191,38 @@ adminRouter.delete('/products/:id/images/:imageId', requireAdmin, route(async (r
   res.json({ deleted: true })
 }))
 
-/** What would break if this product were deleted. */
+/*
+  What goes with a tile when it is deleted — every mockup, showroom room,
+  rendered mockup and board built on it (repo/productCascade.ts). The admin is
+  shown this list before confirming.
+*/
 adminRouter.get('/products/:id/references', requireAdmin, route(async (req, res) => {
-  const refs = await admin.productReferences(param(req, 'id'))
-  res.json({ catalogues: refs.catalogues, videos: refs.videos, mockups: refs.mockups, total: refs.total })
+  const usage = await cascade.productUsage(param(req, 'id'))
+  const total = usage.catalogues + usage.videos + usage.mockups.length + usage.showroomRooms.length
+    + usage.renders.length + usage.moodboards.length + usage.freestyle.length
+  res.json({ ...usage, total })
 }))
 
 adminRouter.delete('/products/:id', requireAdmin, route(async (req, res) => {
-  const force = req.query.force === 'true'
   const reason = requireReason(req, 'deleting this tile')
   const before = await admin.rowById('product', param(req, 'id'))
-  const outcome = await afterWrite(admin.deleteProduct(param(req, 'id'), force))
+  const outcome = await afterWrite(cascade.deleteProductEverywhere(param(req, 'id')))
+  if (!outcome.deleted) throw notFound('Product not found')
 
-  if (!outcome.deleted) {
-    const { refs } = outcome
-    const where = [
-      refs.catalogues && `${refs.catalogues} catalogue(s)`,
-      refs.videos && `${refs.videos} video(s)`,
-      refs.mockups && `${refs.mockups} mockup(s)`,
-    ].filter(Boolean).join(', ')
-    throw new ApiError(409,
-      `This product is used by ${where}. Unpublish it instead, or delete with ?force=true ` +
-      `— forcing will also remove it from those, and older shared PDFs will lose the tile.`)
-  }
-  await record(req, { action: 'deleted', entityType: 'tile', entityId: param(req, 'id'), entityName: tileName(before), reason })
-  res.json({ deleted: true })
+  const { usage } = outcome
+  const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
+  const alsoGone = [
+    usage.mockups.length && plural(usage.mockups.length, 'TTMockup mockup'),
+    usage.showroomRooms.length && plural(usage.showroomRooms.length, 'showroom room'),
+    usage.renders.length && plural(usage.renders.length, 'rendered mockup'),
+    usage.moodboards.length && plural(usage.moodboards.length, 'moodboard'),
+    usage.freestyle.length && plural(usage.freestyle.length, 'Free Style board'),
+  ].filter(Boolean).join(', ')
+  await record(req, {
+    action: 'deleted', entityType: 'tile', entityId: param(req, 'id'),
+    entityName: tileName(before) + (alsoGone ? ` — with ${alsoGone}` : ''), reason,
+  })
+  res.json({ deleted: true, removed: usage, filesRemoved: outcome.filesRemoved })
 }))
 
 /* --------------------------------------------------------------- collections */

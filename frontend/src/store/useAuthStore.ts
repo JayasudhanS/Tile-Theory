@@ -2,22 +2,21 @@ import { create } from 'zustand'
 import { api, getToken, setToken, setSessionLostHandler } from '../data/apiClient'
 
 /*
-  Who is signed in, if anyone.
+  Who is signed in.
 
-  Signing in is OPTIONAL and enables two things: the owner's work syncs to the
-  server (and so across iPads and a browser refresh that clears local storage),
-  and the admin catalogue tools unlock. The app is fully usable signed out — the
-  catalogue browses from the snapshot, and favourites and designs persist locally
-  (spec: the owner drives; offline-first; no client logins).
+  SIGNING IN IS REQUIRED. Every login is made by an Admin — an Admin or a Sales
+  person — and the app shows only the sign-in page until a session is
+  confirmed (App.tsx). 'guest' means "nobody yet": the sign-in page.
 
-  So this is not a gate in front of the app. It is a capability the owner turns
-  on at the start of a showroom day.
+  Offline is not signed out: a saved session the server cannot be reached to
+  confirm keeps the app open on its local catalogue (see restore()).
 */
 
 export interface AuthUser {
   id: string
   email: string
   name: string
+  /** 'admin' = Admin · 'owner' = Sales person. */
   role: 'owner' | 'admin'
 }
 
@@ -34,11 +33,7 @@ interface AuthState {
 
   /** Re-reads the account from the server — role or status may have changed. */
   refreshMe: () => Promise<void>
-  /** Always resolves true: the answer is deliberately the same either way. */
-  forgotPassword: (email: string) => Promise<boolean>
   changePassword: (current: string, next: string) => Promise<boolean>
-  /** 'pending': the request waits for an admin. 'signed-in': the first account on an empty system. */
-  signup: (name: string, email: string, password: string) => Promise<'pending' | 'signed-in' | false>
   deleteAccount: (password: string) => Promise<boolean>
   clearError: () => void
 }
@@ -115,36 +110,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   clearError: () => set({ error: null }),
 
   /*
-    A REQUEST TO JOIN. The role is decided by the SERVER — it is not sent, and
-    a role in this body would be ignored if it were. The request waits for an
-    admin to approve it, so nobody is signed in here — except the very first
-    account on an empty system, which becomes the admin and comes back signed in.
-  */
-  signup: async (name: string, email: string, password: string) => {
-    set({ busy: true, error: null })
-    const res = await api<{ pending?: boolean; token?: string; user: AuthUser }>('/api/auth/signup', {
-      method: 'POST', noAuth: true,
-      body: { name: name.trim(), email: email.trim().toLowerCase(), password },
-    })
-    if (res.ok && res.data.pending) {
-      set({ busy: false, error: null })
-      return 'pending' as const
-    }
-    if (res.ok && res.data.token) {
-      setToken(res.data.token)
-      set({ busy: false, status: 'authed', user: res.data.user, error: null })
-      announce(res.data.user)
-      return 'signed-in' as const
-    }
-    if (res.ok) {
-      set({ busy: false, error: 'The server answered in a way this app does not understand. Try signing in.' })
-      return false
-    }
-    set({ busy: false, error: res.offline ? 'Cannot reach the Tile Theory server.' : res.error })
-    return false
-  },
-
-  /*
     Re-reads the account. Worth doing when an admin might have changed this
     user's role or disabled them mid-session — the token stays valid, so
     nothing else would notice.
@@ -159,20 +124,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       set({ status: 'guest', user: null })
       announce(null)
     }
-  },
-
-  /*
-    Recovery. The server answers identically whether or not the account exists,
-    and so does this — reporting anything more specific here would undo the
-    protection the endpoint was written to provide.
-  */
-  forgotPassword: async (email: string) => {
-    set({ busy: true, error: null })
-    const res = await api('/api/auth/forgot-password', {
-      method: 'POST', noAuth: true, body: { email: email.trim().toLowerCase() },
-    })
-    set({ busy: false, error: res.ok ? null : (res.offline ? 'Cannot reach the Tile Theory server.' : res.error) })
-    return res.ok
   },
 
   changePassword: async (currentPassword: string, newPassword: string) => {

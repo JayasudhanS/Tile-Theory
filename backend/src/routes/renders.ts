@@ -11,6 +11,8 @@ import * as cache from '../repo/cache.js'
 import { generateImage, imageAiStatus, ImageAiError, type ReferenceImage, type GenerateRequest } from '../ai/imageGen.js'
 import { buildPrompt, placementsFor, roomReference, stageReference, tileReference } from '../ai/mockups.js'
 import { record, requireReason } from '../activity.js'
+import { enhanceImage, enhancerPath } from '../ai/enhance.js'
+import * as showroom from '../showroom/studioRooms.js'
 
 /*
   TT MOODBOARDS — making mockups from a board of tiles.
@@ -18,7 +20,8 @@ import { record, requireReason } from '../activity.js'
     GET    /api/ai/status              is image AI set up? (never shows a key)
     POST   /api/renders/room-photo     Try IVA Custom: the client's room photo
     POST   /api/renders/generate       a DRAFT preview from a board
-    POST   /api/renders/:id/approve    keep it (Rendered Mockups, or TTMockup)
+    POST   /api/renders/:id/approve    keep it (Rendered Mockups, or TTMockup) —
+                                       and, if asked, add it to TT Virtual Showroom
     DELETE /api/renders/:id            throw a draft away, or delete a kept one
     GET    /api/renders                Rendered Mockups
     GET    /api/renders/:id
@@ -72,7 +75,8 @@ async function tidyDrafts() {
 /* ------------------------------------------------------------------ status */
 
 rendersRouter.get('/ai/status', requireAuth, route(async (_req, res) => {
-  res.json(imageAiStatus())
+  /* Whether pictures are being enhanced, so the app can say so honestly. */
+  res.json({ ...imageAiStatus(), enhancer: Boolean(enhancerPath()) })
 }))
 
 /* ------------------------------------------------------ the client's room */
@@ -190,14 +194,21 @@ rendersRouter.post('/renders/generate', requireAuth, route(async (req, res) => {
     }
 
     /*
-      CHECKED BEFORE IT IS KEPT. The model's own size is kept — upscaling would
-      only pretend — but what came back must be a real picture of a usable
-      size; a truncated or empty reply is the provider's failure, said as one,
-      never stored as a mockup.
+      ENHANCED, then CHECKED BEFORE IT IS KEPT. Every generated picture goes
+      through Real-ESRGAN (ai/enhance.ts) — 4x on the GPU, back down to 2x —
+      so a mockup shown full screen on an iPad keeps its grout lines and
+      veining crisp. If the enhancer is missing or fails, the model's own
+      picture is kept and the log says why. What comes back must still be a
+      real picture of a usable size; a truncated or empty reply is the
+      provider's failure, said as one, never stored as a mockup.
     */
+    const enhanced = generated.provider === 'mock'
+      ? { data: generated.data, enhanced: false, note: 'sample picture' }
+      : await enhanceImage(generated.data, { maxLongSide: 3840 })
+    if (!enhanced.enhanced && generated.provider !== 'mock') console.warn(`  enhance  : mockup kept unenhanced — ${enhanced.note}`)
     let processed
     try {
-      processed = await processImage(generated.data, 'room', 'ai-mockup', { minLongSide: 512 })
+      processed = await processImage(enhanced.data, 'room', 'ai-mockup', { minLongSide: 512 })
     } catch (err) {
       console.warn(`  image ai : unusable picture from ${generated.provider}/${generated.model} — ${(err as Error).message}`)
       throw new ApiError(502, 'The AI sent back a picture that could not be used. Try again.')
@@ -225,7 +236,7 @@ rendersRouter.post('/renders/generate', requireAuth, route(async (req, res) => {
       provider: generated.provider,
       createdBy: user.id,
     })
-    res.status(201).json({ ...draft, sample: generated.provider === 'mock' })
+    res.status(201).json({ ...draft, sample: generated.provider === 'mock', enhanced: enhanced.enhanced })
   } finally {
     generating.delete(user.id)
   }
@@ -237,7 +248,41 @@ const approveSchema = z.object({
   name: z.string().trim().max(160).optional(),
   category: z.string().trim().max(80).optional(),
   description: z.string().max(4000).optional(),
+  /*
+    YES TO THE SHOWROOM — asked of the person approving, never assumed. With a
+    category it becomes a room in TT Virtual Showroom, its 360° made in the
+    background (showroom/studioRooms.ts). Left out, nothing goes there.
+  */
+  showroom: z.object({
+    category: z.string().trim().min(1, 'Choose where it goes in the showroom.').max(80),
+    name: z.string().trim().max(160).optional(),
+  }).nullish(),
 })
+
+/* The approved room, into TT Virtual Showroom — if the person said yes. */
+async function addToShowroom(
+  req: Request,
+  render: NonNullable<Awaited<ReturnType<typeof rendersRepo.getRender>>>,
+  ask: { category: string; name?: string },
+  fallbackName: string,
+) {
+  const room = await showroom.createRoom({
+    name: ask.name || fallbackName,
+    category: ask.category,
+    description: render.description,
+    imageKey: render.imageKey,
+    productIds: render.productIds.filter((id) => cache.getProduct(id)),
+    placements: render.placements.filter((pl) => cache.getProduct(pl.productId)),
+    source: render.source,
+    boardId: render.boardId,
+    createdBy: req.user!.id,
+  })
+  await record(req, {
+    action: 'created', entityType: 'showroom', entityId: room.id,
+    entityName: `${room.name} · ${room.category} (AI room, from ${render.source === 'moodboard' ? 'a moodboard' : 'Free Style'})`,
+  })
+  return room.id
+}
 
 rendersRouter.post('/renders/:id/approve', requireAuth, route(async (req, res) => {
   const input = parseBody(approveSchema, req.body)
@@ -245,6 +290,10 @@ rendersRouter.post('/renders/:id/approve', requireAuth, route(async (req, res) =
   if (!render) throw notFound('That preview is gone — generate it again.')
   if (render.createdBy !== req.user!.id && !isAdmin(req)) throw new ApiError(403, 'That preview belongs to someone else.')
   if (render.status !== 'draft') throw new ApiError(409, 'That mockup is already saved.')
+  /* Try IVA Custom is the client's own room — not a room for the showroom. */
+  if (input.showroom && render.source === 'iva') {
+    throw new ApiError(400, "A Try IVA Custom mockup is the client's own room, so it does not go into the showroom.")
+  }
 
   /*
     A MOODBOARD'S MOCKUP GOES TO TTMOCKUP — with the board's tiles as its
@@ -261,6 +310,8 @@ rendersRouter.post('/renders/:id/approve', requireAuth, route(async (req, res) =
       description: input.description ?? render.description,
       productIds: render.productIds.filter((id) => cache.getProduct(id)),
     })
+    /* Copied into the showroom BEFORE the render row goes — it reads from it. */
+    const showroomRoomId = input.showroom ? await addToShowroom(req, render, input.showroom, input.name) : null
     await assetsRepo.attachRoomRender(room.id, render.imageKey)
     await rendersRepo.removeRender(render.id)
     await cache.refresh()
@@ -268,7 +319,7 @@ rendersRouter.post('/renders/:id/approve', requireAuth, route(async (req, res) =
       action: 'created', entityType: 'mockup', entityId: room.id,
       entityName: `${room.name} · ${room.category} (AI, from a moodboard)`,
     })
-    res.json({ destination: 'ttmockup', mockupId: room.id })
+    res.json({ destination: 'ttmockup', mockupId: room.id, showroomRoomId })
     return
   }
 
@@ -278,7 +329,10 @@ rendersRouter.post('/renders/:id/approve', requireAuth, route(async (req, res) =
     action: 'kept', entityType: 'render', entityId: render.id,
     entityName: `${saved?.name ?? fallback} · ${render.source === 'iva' ? 'Try IVA Custom' : 'Free Style'}`,
   })
-  res.json({ destination: 'rendered', render: saved })
+  const showroomRoomId = input.showroom
+    ? await addToShowroom(req, render, input.showroom, saved?.name ?? fallback)
+    : null
+  res.json({ destination: 'rendered', render: saved, showroomRoomId })
 }))
 
 /* ------------------------------------------------------------ read, delete */

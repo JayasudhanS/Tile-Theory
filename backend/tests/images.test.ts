@@ -27,7 +27,7 @@ describe('panorama shape', () => {
     expect(out.height).toBe(2048)
     /* Both variants, so the admin list has a thumbnail and iMockup has the
        full-resolution sphere. */
-    expect(out.variants).toEqual(['full', 'preview'])
+    expect(out.variants).toEqual(['full', 'preview', 'hd'])
   })
 
   it('rejects an ordinary wide photograph', async () => {

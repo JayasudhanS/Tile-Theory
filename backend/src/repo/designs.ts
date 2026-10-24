@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto'
 import { eq, and, desc, inArray } from 'drizzle-orm'
 import { db } from '../db/client.js'
 import { designs, favourites } from '../db/schema.js'
+import { nextMoodboardNumber } from '../db/upkeep.js'
 
 /*
   The owner's own work: moodboards, Free Style designs and the visit
@@ -60,6 +61,8 @@ export async function saveDesign(input: DesignInput) {
       const copyId = newId('d')
       const row = {
         id: copyId, kind: input.kind, name: input.name ?? existing.name,
+        /* A copy is a new board, so it is a new number. */
+        number: input.kind === 'moodboard' ? await nextMoodboardNumber() : null,
         items: input.items, origin: 'owner' as const,
         clientName: input.clientName ?? null, projectName: input.projectName ?? null,
         createdAt: ts, updatedAt: ts,
@@ -80,6 +83,7 @@ export async function saveDesign(input: DesignInput) {
 
   const row = {
     id, kind: input.kind, name: input.name ?? 'Untitled',
+    number: input.kind === 'moodboard' ? await nextMoodboardNumber() : null,
     items: input.items, origin: 'owner' as const,
     clientName: input.clientName ?? null, projectName: input.projectName ?? null,
     createdAt: ts, updatedAt: ts,
@@ -88,7 +92,8 @@ export async function saveDesign(input: DesignInput) {
   return row
 }
 
-/** Seeded boards cannot be deleted — they are part of the app, not the visit. */
+/** Seeded boards cannot be deleted here — they are part of the app, not the visit.
+    (Deleting a tile is the one exception: see repo/productCascade.ts.) */
 export async function deleteDesign(id: string): Promise<'deleted' | 'protected' | 'missing'> {
   const existing = await getDesign(id)
   if (!existing) return 'missing'

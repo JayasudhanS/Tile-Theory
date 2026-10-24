@@ -207,6 +207,8 @@ export interface Design {
   id: string
   kind: DesignKind
   name: string
+  /** A moodboard's number, given by the server — shown as MB-007. */
+  number?: number | null
   items: DesignItem[]
   /** Seeded boards ship with the app; owner-made designs are saved on device. */
   seeded?: boolean
@@ -253,6 +255,8 @@ export interface Render {
   createdAt: string
   /** True when the local SAMPLE generator made it (no AI connected). */
   sample?: boolean
+  /** True when the picture went through Real-ESRGAN on the way in. */
+  enhanced?: boolean
 }
 
 export interface ShareResult {

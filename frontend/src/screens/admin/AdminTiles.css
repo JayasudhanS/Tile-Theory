@@ -630,3 +630,7 @@
 .ted__availopt--low-stock.is-on { border-color: var(--caution); color: var(--caution); background: var(--caution-wash); }
 .ted__availopt--out-of-stock.is-on { border-color: var(--negative); color: var(--negative); background: var(--negative-wash); }
 .ted__availopt--made-to-order.is-on { border-color: var(--accent); color: var(--accent); background: var(--accent-wash); }
+
+/* What a delete takes with it, listed before it happens. */
+.ted__goes { margin: 6px 0 10px; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: var(--t-micro, 13px); line-height: 1.5; color: var(--ink); }
+.ted__confirm > div { flex-wrap: wrap; }

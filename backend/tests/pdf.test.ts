@@ -6,7 +6,8 @@ import { renderSharePdf } from '../src/pdf/generate.js'
 import { keyFor } from '../src/pdf/cache.js'
 import { db } from '../src/db/client.js'
 import { products, collections, catalogues, rooms } from '../src/db/schema.js'
-import { createProduct, updateProduct, deleteProduct } from '../src/repo/admin.js'
+import { createProduct, updateProduct } from '../src/repo/admin.js'
+import { deleteProductEverywhere } from '../src/repo/productCascade.js'
 
 /*
   The PDF is the deliverable. Spec §14.5: every session ends in one.
@@ -115,7 +116,7 @@ describe('PDF cache keys', () => {
       // Same bundle, different catalogue → must not reuse the cached document.
       expect(await keyFor(identity)).not.toBe(before)
     } finally {
-      await deleteProduct(p.id, true)
+      await deleteProductEverywhere(p.id)
     }
   })
 })

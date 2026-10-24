@@ -1,6 +1,4 @@
-import { useEffect, useState } from 'react'
-import { Routes, Route, NavLink, Navigate, useNavigate, useLocation } from 'react-router-dom'
-import { api } from '../../data/apiClient'
+import { Routes, Route, NavLink, Navigate, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../../store/useAuthStore'
 import { openAccountSheet } from '../../components/AccountSheet'
 import { AdminOverview } from './AdminOverview'
@@ -8,7 +6,6 @@ import { AdminUsers } from './AdminUsers'
 import { AdminSessions } from './AdminSessions'
 import { AdminCatalogue } from './AdminCatalogue'
 import { AdminMockups } from './AdminMockups'
-import { AdminPanoramas } from './AdminPanoramas'
 import { AdminTiles } from './AdminTiles'
 import { AdminActivity } from './AdminActivity'
 import './AdminPortal.css'
@@ -26,29 +23,10 @@ import './AdminPortal.css'
   requireAdmin independently; hiding a link has never protected anything.
 */
 
-/*
-  How many people are waiting to be let in, for the badge on Users. Asked again
-  on every move inside the portal, so approving someone clears it at once.
-*/
-function usePendingRequests(enabled: boolean) {
-  const { pathname } = useLocation()
-  const [pending, setPending] = useState(0)
-  useEffect(() => {
-    if (!enabled) return
-    let live = true
-    void api<{ users: { pending?: number } }>('/api/auth/stats').then((res) => {
-      if (live && res.ok) setPending(res.data.users.pending ?? 0)
-    })
-    return () => { live = false }
-  }, [enabled, pathname])
-  return pending
-}
-
 export function AdminPortal() {
   const user = useAuthStore((s) => s.user)
   const status = useAuthStore((s) => s.status)
   const navigate = useNavigate()
-  const pending = usePendingRequests(user?.role === 'admin')
 
   /* 'unknown' means restore() has not finished. Rendering the locked state now
      would flash "sign in" at an administrator who is already signed in. */
@@ -92,7 +70,7 @@ export function AdminPortal() {
     return (
       <Gate
         title="Administrator access only"
-        body={`You are signed in as ${user.name}, a User. Tiles, mockups, moodboards and accounts are looked after by an Admin.`}
+        body={`You are signed in as ${user.name}, a Sales person. Tiles, mockups, moodboards and logins are looked after by an Admin.`}
         action={<button className="ap__gatebtn" onClick={() => navigate('/')}>Back to the showroom</button>}
       />
     )
@@ -133,12 +111,8 @@ export function AdminPortal() {
           <span className="ap__group">Showroom</span>
           <Item to="/admin/mockups" feeds="TTMockup">Mockups</Item>
 
-          {/* Kept apart so an optional file never sits beside a required one. */}
-          <span className="ap__group">Optional extras</span>
-          <Item to="/admin/panoramas" feeds="360° viewer">360° panoramas</Item>
-
           <span className="ap__group">Accounts</span>
-          <Item to="/admin/users" count={pending}>Users</Item>
+          <Item to="/admin/users">Users</Item>
           <Item to="/admin/sessions">Sessions</Item>
         </nav>
 
@@ -190,7 +164,8 @@ export function AdminPortal() {
           <Route path="mockups" element={<AdminMockups />} />
           {/* The page's old address, for bookmarks and links still using it. */}
           <Route path="rooms" element={<Navigate to="/admin/mockups" replace />} />
-          <Route path="panoramas" element={<AdminPanoramas />} />
+          {/* 360° panoramas are no longer managed here; old links land on Overview. */}
+          <Route path="panoramas" element={<Navigate to="/admin" replace />} />
           {/* Photography now lives inside Tiles; old links still land there. */}
           <Route path="assets" element={<Navigate to="/admin/products" replace />} />
           <Route path="*" element={<Navigate to="/admin" replace />} />

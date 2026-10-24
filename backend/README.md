@@ -83,10 +83,12 @@ scans a QR with their own phone and must never meet a login screen — that is t
 closing ritual the whole app builds toward (spec §11). A link's protection is its
 random id, plus expiry and revocation.
 
-**Catalogue reads are currently open** and close with one variable,
-`REQUIRE_AUTH_FOR_READS=true`. Product data is brochure material rather than a
-secret, and the iPad app has no login screen yet. Writes and admin endpoints are
-protected regardless.
+**Everything else needs a login**, catalogue reads included. Logins are made by
+an Admin only (`POST /api/auth/users`: name, username, password, role
+`admin` | `owner` — shown as Admin | Sales person); there is no public sign-up,
+invitation or email recovery, and an Admin sets a forgotten password with
+`PATCH /api/auth/users/:id`. Files loaded by plain URL — pictures under
+`/assets`, brochure PDFs and videos — stay public, as the share page needs them.
 
 Login is rate-limited per email (8 / 15 min) and per IP (30 / 15 min), and share
 creation to 120/hour per account. Failed logins return one identical message
@@ -119,6 +121,14 @@ must never be locked out of its own admin area.
 | `GET /api/catalogues/:id/file` | Brochure PDF, generated from catalogue data |
 | `GET /api/videos/:id/file` | Video stream, HTTP range supported; 404 = asset pending |
 
+### TT Virtual Showroom — rooms from the studio (signed in)
+| | |
+|---|---|
+| `POST /api/renders/:id/approve` with `showroom: { category, name? }` | Adds the approved Moodboard or Free Style mockup to the showroom; its 360° is made in the background |
+| `GET /api/showroom/rooms` | Every room and its state: `generating` · `ready` · `failed` |
+| `POST /api/showroom/rooms/:id/retry` | Make a failed 360° again (its maker or an Admin) |
+| `DELETE /api/showroom/rooms/:id` | Remove it (its maker or an Admin; needs a reason) |
+
 ### Admin — maintaining the catalogue (admin role only)
 | | |
 |---|---|
@@ -128,8 +138,8 @@ must never be locked out of its own admin area.
 | `POST /api/admin/products` | New Tile (spec §4) |
 | `PATCH /api/admin/products/:id` | Edit |
 | `POST /api/admin/products/:id/publish` · `/unpublish` | Retire a tile without deleting it |
-| `GET /api/admin/products/:id/references` | What would break if it were deleted |
-| `DELETE /api/admin/products/:id[?force=true]` | Refuses while referenced |
+| `GET /api/admin/products/:id/references` | Everything that goes with it if deleted |
+| `DELETE /api/admin/products/:id` | Deletes the tile **and everything built on it** — TTMockup mockups, showroom rooms, rendered mockups and whole boards (`src/repo/productCascade.ts`) |
 | `POST/PATCH/DELETE /api/admin/collections[/:id]` | |
 | `POST/PATCH/DELETE /api/admin/catalogues[/:id]` · `/videos[/:id]` | membership included |
 | `PATCH /api/admin/rooms/:id` · `PUT /api/admin/rooms/:id/surfaces/:sid/default` | |
@@ -149,11 +159,12 @@ half-entered by definition, and must not reach the client-facing wall until
 someone says it is ready. Drafts are excluded from every client-facing count and
 view.
 
-**Unpublishing is how a tile is retired, not deletion.** It disappears from the
-app while every PDF already handed to a client still resolves its
-specifications. Deletion refuses while anything references the product and names
-exactly what; `?force=true` overrides, and the response says plainly that older
-shared PDFs will lose the tile.
+**Unpublishing is how a tile is retired gently.** It disappears from the app
+while every PDF already handed to a client still resolves its specifications.
+**Deleting is total:** every mockup, TT Virtual Showroom room, rendered mockup,
+moodboard and Free Style board built on the tile goes with it, and an iPad that
+later tries to save such a board is told `410 Gone` and drops its copy. Shares
+already sent are left as they are; their pages skip the missing tile.
 
 **Every write refreshes the catalogue cache** — otherwise the showroom serves
 yesterday's catalogue until the process restarts.
@@ -165,7 +176,7 @@ yesterday's catalogue until the process restarts.
 | `GET /api/assets[?kind=]` · `DELETE /api/assets/:id` | Manage (admin) |
 | `GET /api/assets/coverage` | How much photography is still missing (spec §29) |
 | `PUT /api/assets/attach/products/:id/image` · `/texture` | Attach, or `null` to detach |
-| `PUT /api/assets/attach/rooms/:id/pano` · `/surfaces/:sid/mask` | |
+| `PUT /api/assets/attach/rooms/:id/render` | A mockup's picture (360° panoramas are no longer uploaded) |
 | `PUT /api/assets/attach/panels/:id/image` | |
 | `GET /assets/:kind/:year/:id/:variant` | **Public** — serves the bytes |
 
@@ -260,7 +271,8 @@ copied on edit and refuse deletion, so a showroom cannot destroy the samples.
 |---|---|---|
 | `PORT` | `4000` | |
 | `PUBLIC_URL` | detected LAN address | **Must** be reachable from the client's phone — the QR points here |
-| `REQUIRE_AUTH_FOR_READS` | `false` | Set `true` once the iPad app has a login screen |
+| `REALESRGAN_BIN` | `.data/tools/realesrgan/realesrgan-ncnn-vulkan[.exe]` | Real-ESRGAN, which enhances every AI picture |
+| `IMAGE_AI_TIMEOUT_MS_SHOWROOM` | `300000` | Budget for one 360° showroom room |
 | `DATABASE_URL` | `file:.data/hybrid.db` | `libsql://…` for Turso |
 | `DATABASE_AUTH_TOKEN` | — | Turso only |
 | `ASSETS_DIR` | `./assets` | Videos and uploads on local disk |

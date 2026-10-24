@@ -5,12 +5,15 @@ import QRCode from 'qrcode'
 import { existsSync, statSync, createReadStream } from 'node:fs'
 import { join, extname } from 'node:path'
 
-import { PORT, PUBLIC_URL, ASSETS_DIR, REQUIRE_AUTH_FOR_READS, META_TOUR_URL } from './config.js'
+import { PORT, PUBLIC_URL, ASSETS_DIR, META_TOUR_URL } from './config.js'
 import { route, param, parseBody, errorHandler, requestLog, notFound, ApiError } from './http.js'
 import * as cache from './repo/cache.js'
 import { createBundle, getBundle, recordOpen, listBundles, revokeBundle } from './repo/shares.js'
 import { studioRouter } from './routes/studio.js'
 import { rendersRouter } from './routes/renders.js'
+import { showroomRouter } from './routes/showroom.js'
+import { clearPendingRequests, numberMoodboards } from './db/upkeep.js'
+import { recoverInterrupted } from './showroom/studioRooms.js'
 import { adminRouter } from './routes/admin.js'
 import { assetsRouter, assetFileRouter } from './routes/assets.js'
 import { authRouter } from './routes/auth.js'
@@ -39,11 +42,16 @@ app.use(requestLog)
 app.use(attachUser)
 
 /*
-  Catalogue reads are brochure material, not secrets, and the iPad app has no
-  login screen yet — so they are open by default and close with one environment
-  variable (see config.ts). Writes and admin endpoints are always protected.
+  NOBODY USES THE APP WITHOUT A LOGIN. The catalogue and product reads need a
+  signed-in Admin or Sales person, like everything else under /api.
+
+  What stays public is deliberate and short: sign-in itself, the client's share
+  page and its PDF (a client scans a QR on their own phone and never meets a
+  login), and the files those pages and the app load by plain URL — pictures
+  (/assets), brochure PDFs and videos — which an <img> or <video> cannot send
+  a token for. Those carry no catalogue data of their own.
 */
-const readGuard = REQUIRE_AUTH_FOR_READS ? [requireAuth] : []
+const readGuard = [requireAuth]
 
 /* ------------------------------------------------ accounts */
 
@@ -107,11 +115,13 @@ app.use('/api', studioRouter)
 /* TT Moodboards: AI mockups from a board, and Rendered Mockups. The router
    applies requireAuth to its own routes, like studioRouter. */
 app.use('/api', rendersRouter)
+/* TT Virtual Showroom's rooms made in the studio; requireAuth per route. */
+app.use('/api', showroomRouter)
 
 /* ------------------------------------------------ iShelf: catalogue PDFs and video */
 
 /* Brochures are generated from catalogue data, so they cannot drift from it. */
-app.get('/api/catalogues/:id/file', ...readGuard, route(async (req, res) => {
+app.get('/api/catalogues/:id/file', route(async (req, res) => {
   const cat = cache.getCatalogue(param(req, 'id'))
   if (!cat) throw notFound('Catalogue not found')
 
@@ -176,7 +186,7 @@ app.get('/api/catalogues/:id/file', ...readGuard, route(async (req, res) => {
   in-app player can seek. A missing file returns 404 and the player shows a
   clearly-marked "asset pending" state rather than a broken control (spec §29).
 */
-app.get('/api/videos/:id/file', ...readGuard, route(async (req, res) => {
+app.get('/api/videos/:id/file', route(async (req, res) => {
   const v = cache.getVideo(param(req, 'id'))
   if (!v) throw notFound('Video not found')
 
@@ -410,7 +420,7 @@ app.get('/api/health', route(async (_req, res) => {
     publicUrl: PUBLIC_URL,
     auth: {
       accounts,
-      readsRequireAuth: REQUIRE_AUTH_FOR_READS,
+      readsRequireAuth: true,
       /* Surfaced rather than buried: with no accounts, nobody can sign in, so
          no one can create a share or edit anything. */
       needsSetup: accounts === 0,
@@ -428,11 +438,23 @@ app.use(errorHandler)
 
 /* ------------------------------------------------ boot */
 
+/* Tidying that is safe to repeat (db/upkeep.ts) — BEFORE the cache is warmed,
+   so the first catalogue served already carries every moodboard's number. */
+{
+  const cleared = await clearPendingRequests()
+  if (cleared) console.log(`  accounts : cleared ${cleared} old request(s) to join — Admins create logins now`)
+  const numbered = await numberMoodboards()
+  if (numbered) console.log(`  boards   : numbered ${numbered} moodboard(s)`)
+  const stuck = await recoverInterrupted()
+  if (stuck) console.log(`  showroom : ${stuck} 360° room(s) were interrupted — marked to try again`)
+}
+
 /*
   The catalogue cache is warmed before the port opens, so the first request of
   the day is as fast as the thousandth and never races an empty snapshot.
 */
 await cache.warm()
+
 
 /* Report a broken bucket at boot, not on the first upload. */
 await verifyStorage()
@@ -488,7 +510,7 @@ app.listen(PORT, '0.0.0.0', async () => {
     console.log('  Create the first administrator:')
     console.log('    npm run auth:create-admin -- you@example.com')
   } else {
-    console.log(`  accounts  : ${accounts} · reads ${REQUIRE_AUTH_FOR_READS ? 'require sign-in' : 'are open'}`)
+    console.log(`  accounts  : ${accounts} · every screen needs a login`)
   }
 
   /*

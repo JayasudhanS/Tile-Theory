@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { createProduct, updateProduct, deleteProduct, ConflictError } from '../src/repo/admin.js'
+import { createProduct, updateProduct, ConflictError } from '../src/repo/admin.js'
+import { deleteProductEverywhere } from '../src/repo/productCascade.js'
 import { catalogueVersion } from '../src/repo/catalogue.js'
 import { db } from '../src/db/client.js'
 import { collections } from '../src/db/schema.js'
@@ -27,7 +28,7 @@ describe('product codes are unique', () => {
     try {
       await expect(createProduct({ ...b, name: 'Second', code })).rejects.toThrow(ConflictError)
     } finally {
-      await deleteProduct(first.id, true)
+      await deleteProductEverywhere(first.id)
     }
   })
 
@@ -39,8 +40,8 @@ describe('product codes are unique', () => {
     try {
       await expect(updateProduct(c.id, { code: a.code })).rejects.toThrow(ConflictError)
     } finally {
-      await deleteProduct(a.id, true)
-      await deleteProduct(c.id, true)
+      await deleteProductEverywhere(a.id)
+      await deleteProductEverywhere(c.id)
     }
   })
 
@@ -51,7 +52,7 @@ describe('product codes are unique', () => {
       const updated = await updateProduct(p.id, { code: p.code, name: 'Renamed' })
       expect(updated?.name).toBe('Renamed')
     } finally {
-      await deleteProduct(p.id, true)
+      await deleteProductEverywhere(p.id)
     }
   })
 })
@@ -74,7 +75,7 @@ describe('facet normalisation', () => {
       expect(p.thickness).toBe('9mm')
       expect(p.code).toBe(p.code.toUpperCase())
     } finally {
-      await deleteProduct(p.id, true)
+      await deleteProductEverywhere(p.id)
     }
   })
 })
@@ -86,7 +87,7 @@ describe('new products default to draft', () => {
     try {
       expect(p.status).toBe('draft')
     } finally {
-      await deleteProduct(p.id, true)
+      await deleteProductEverywhere(p.id)
     }
   })
 })
@@ -104,7 +105,7 @@ describe('catalogue fingerprint', () => {
     const withProduct = await catalogueVersion()
     expect(withProduct).not.toBe(before)
 
-    await deleteProduct(p.id, true)
+    await deleteProductEverywhere(p.id)
     expect(await catalogueVersion()).not.toBe(withProduct)
   })
 
@@ -122,7 +123,7 @@ describe('catalogue fingerprint', () => {
       await updateProduct(p.id, { finish: 'Polished' })
       expect(await catalogueVersion()).not.toBe(before)
     } finally {
-      await deleteProduct(p.id, true)
+      await deleteProductEverywhere(p.id)
     }
   })
 })

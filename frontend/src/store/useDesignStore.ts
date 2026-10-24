@@ -60,8 +60,21 @@ function pushDesign(d: Design) {
     void api(`/api/designs/${d.id}`, {
       method: 'PUT',
       body: { id: d.id, kind: d.kind, name: d.name, items: d.items },
+    }).then((res) => {
+      /*
+        410: a tile on this board was deleted, and the board was deleted with
+        it on the server. This iPad's copy goes too, or it would come back.
+      */
+      if (!res.ok && res.status === 410) dropLocal(d.id)
     })
   }
+}
+
+function dropLocal(id: string) {
+  const state = useDesignStore.getState()
+  const saved = state.saved.filter((x) => x.id !== id)
+  persist(saved)
+  useDesignStore.setState({ saved, editingId: state.editingId === id ? null : state.editingId })
 }
 function deleteDesignRemote(id: string, kind: DesignKind) {
   if (designAuthed && kind !== 'moodboard') void api(`/api/designs/${id}`, { method: 'DELETE' })

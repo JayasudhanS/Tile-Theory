@@ -10,7 +10,7 @@ import { MiniTray } from '../components/tt/MiniTray'
 import moodboardsArt from '../assets/tt/moodboards.webp'
 import freestyleArt from '../assets/tt/freestyle.webp'
 import renderedArt from '../assets/tt/rendered.webp'
-import { boardSection, boardTiles, getDesign, listRendered } from '../data/ttMoodboards'
+import { boardSection, boardTiles, getDesign, listRendered, moodboardCode, numberedName } from '../data/ttMoodboards'
 import type { Design, Render } from '../data/types'
 import './TTMoodboards.css'
 
@@ -104,6 +104,8 @@ export function MoodboardsList() {
     if (!q) return all
     return all.filter((b) => {
       if (b.name.toLowerCase().includes(q)) return true
+      /* "MB-7", "mb-007" or just "7" finds board MB-007. */
+      if (b.number && (moodboardCode(b.number).toLowerCase().includes(q) || q.replace(/^mb-?0*/, '') === String(b.number))) return true
       return boardTiles(b).some((id) => {
         const t = repository.getProduct(id)
         return Boolean(t && (t.name + ' ' + t.code).toLowerCase().includes(q))
@@ -121,7 +123,7 @@ export function MoodboardsList() {
           autoComplete="off"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search boards, or a tile on one…"
+          placeholder="Search boards by name or number, or a tile on one…"
           aria-label="Search moodboards by name or by a tile on them"
         />
         {query && <button type="button" onClick={() => setQuery('')} aria-label="Clear search">×</button>}
@@ -141,11 +143,12 @@ export function MoodboardsList() {
               <button className="ttm__boardopen" onClick={() => navigate(`/deco/moodboards/${b.id}`)} aria-label={`Open ${b.name}`}>
                 <span className="ttm__boardtray"><MiniTray design={b} /></span>
                 <span className="ttm__boardtext">
+                  {b.number ? <b className="ttm__boardno">{moodboardCode(b.number)}</b> : null}
                   <strong>{b.name}</strong>
                   <em>{ids.length} tile{ids.length === 1 ? '' : 's'}</em>
                 </span>
               </button>
-              <button className="ttm__share" onClick={() => void shareNow([boardSection(b.name, ids, b.id, b.items)], b.name)}
+              <button className="ttm__share" onClick={() => void shareNow([boardSection(numberedName(b), ids, b.id, b.items)], numberedName(b))}
                 disabled={ids.length === 0} aria-label={`Share ${b.name}`}>
                 <ShareGlyph /> Share
               </button>
@@ -210,7 +213,7 @@ export function MoodboardStudio() {
   }
   /* /new and /:id are one route, so a first save — which moves the address from
      /new to the board's id — keeps the builder and everything on it. */
-  return <Studio mode="moodboard" board={board} title={board ? board.name.toUpperCase() : 'NEW MOODBOARD'} />
+  return <Studio mode="moodboard" board={board} title={board ? numberedName(board).toUpperCase() : 'NEW MOODBOARD'} />
 }
 
 export function FreeStyleStudio() {

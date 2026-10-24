@@ -26,6 +26,10 @@ import './AiMockupPanel.css'
     working   The same tiles, and how long it has been.
     preview   The picture. Regenerate · Swap tiles · Discard · Approve.
     approve   (a Moodboard only) name and category for TTMockup.
+    showroom  Add this room to TT Virtual Showroom? Asked of the person
+              approving, never assumed: yes, under a category — and the
+              server makes a matching 360° of the same room — or Not now.
+              (Try IVA Custom is a client's own room, so it is not asked.)
 
   The decisions live in the footer, so Approve is always bottom right.
   Each new preview replaces the last on the server, so trying ten versions
@@ -39,8 +43,10 @@ const EXAMPLES = [
   'A calm bedroom with soft evening light',
 ]
 const CATEGORY_HINTS = ['Living room', 'Bedroom', 'Kitchen', 'Bathroom', 'Dining', 'Outdoor', 'Commercial']
+/* Where a room stands in TT Virtual Showroom. */
+const SHOWROOM_CATEGORIES = ['Living room', 'Bedroom', 'Kitchen', 'Bathroom', 'Dining', 'Outdoor', 'Commercial', 'Other']
 
-type Step = 'describe' | 'working' | 'preview' | 'approve'
+type Step = 'describe' | 'working' | 'preview' | 'approve' | 'showroom'
 
 export function AiMockupPanel({
   source, tiles, sizes, roomImageKey, roomPreview, boardId, boardName, onClose, onApproved, panelRef,
@@ -89,6 +95,11 @@ export function AiMockupPanel({
     const seen = new Set(inUse.map((c) => c.toLowerCase()))
     return [...inUse, ...CATEGORY_HINTS.filter((h) => !seen.has(h.toLowerCase()))]
   }, [])
+
+  /* TT Virtual Showroom: the category it would stand under, and its name there. */
+  const [roomCategory, setRoomCategory] = useState('')
+  const [roomName, setRoomName] = useState('')
+  const asksShowroom = source !== 'iva'
 
   const byId = useMemo(() => new Map(tiles.map((t) => [t.id, t])), [tiles])
   const placed: { surface: string; product: Product }[] = []
@@ -156,17 +167,37 @@ export function AiMockupPanel({
     setStep('describe')
   }
 
+  const keptName = source === 'moodboard' ? mockName.trim() : (boardName ? `${boardName} — mockup` : '')
+
   async function approve() {
     if (!draft) return
-    if (source === 'moodboard' && step !== 'approve') { setStep('approve'); return }
+    if (source === 'moodboard' && step === 'preview') { setStep('approve'); return }
     if (source === 'moodboard' && (!mockName.trim() || !category.trim())) {
       setError('Give the mockup a name and a category — TTMockup files it under that category.')
       return
     }
+    /* Then the question: should it join TT Virtual Showroom? */
+    if (asksShowroom && step !== 'showroom') {
+      setError(null)
+      const guess = SHOWROOM_CATEGORIES.find((c) => c.toLowerCase() === category.trim().toLowerCase()) ?? ''
+      if (!roomCategory) setRoomCategory(guess)
+      if (!roomName) setRoomName(keptName || 'Studio room')
+      setStep('showroom')
+      return
+    }
+    await keep(null)
+  }
+
+  /* Approve for real — with the showroom's yes (and its category), or without. */
+  async function keep(showroom: { category: string; name?: string } | null) {
+    if (!draft) return
     setBusy(true); setError(null)
-    const res = await approveMockup(draft.id, source === 'moodboard'
-      ? { name: mockName.trim(), category: category.trim(), description }
-      : { name: boardName ? `${boardName} — mockup` : undefined })
+    const res = await approveMockup(draft.id, {
+      ...(source === 'moodboard'
+        ? { name: mockName.trim(), category: category.trim(), description }
+        : { name: keptName || undefined }),
+      showroom,
+    })
     setBusy(false)
     if (!res.ok) { setError(res.error); return }
     onApproved(res.data)
@@ -194,6 +225,7 @@ export function AiMockupPanel({
   const title = step === 'describe' ? 'Describe the room'
     : step === 'working' ? 'Making the mockup…'
     : step === 'approve' ? 'Save to TTMockup'
+    : step === 'showroom' ? 'Add to TT Virtual Showroom?'
     : 'Preview'
   const lede = step === 'describe'
     ? `The AI lays your ${n} tile${n === 1 ? '' : 's'} into it, at the sizes set on the board.`
@@ -201,7 +233,9 @@ export function AiMockupPanel({
       ? `Laying ${n} tile${n === 1 ? '' : 's'} into the room.`
       : step === 'preview'
         ? 'Happy with it? Approve to keep it, or try another arrangement.'
-        : `Name it and file it — it appears in ${where}.`
+        : step === 'showroom'
+          ? `It is kept in ${where} either way. Say yes and it also becomes a room in the showroom, with a 360° view of the same room.`
+          : `Name it and file it — it appears in ${where}.`
 
   return (
     <aside className={`bb2__col aip is-${step}`} ref={setSelf} aria-label="Create a mockup with AI">
@@ -219,12 +253,34 @@ export function AiMockupPanel({
         {/* THE PICTURE LEADS once there is one: it is what the step is about, and
             on a short screen the tile list under it can scroll out of the way. */}
         {/* ------------------------------------------------------ preview */}
-        {(step === 'preview' || step === 'approve') && draft && (
+        {(step === 'preview' || step === 'approve' || step === 'showroom') && draft && (
           <section className="aip__sect">
             <figure className="aip__figure">
               <img src={assetUrl(draft.imageKey, 'full')} alt="The generated mockup" />
               {draft.sample && <figcaption>Sample — AI is not connected, so this was composed locally.</figcaption>}
+              {!draft.sample && draft.enhanced && <figcaption className="aip__enhanced">Enhanced with Real-ESRGAN</figcaption>}
             </figure>
+          </section>
+        )}
+
+        {step === 'showroom' && (
+          <section className="aip__sect aip__approve aip__showroom">
+            <h3 className="aip__label">Where does it go in the showroom?</h3>
+            <div className="aip__cats" role="radiogroup" aria-label="Showroom category">
+              {SHOWROOM_CATEGORIES.map((c) => (
+                <button type="button" key={c} role="radio" aria-checked={roomCategory === c}
+                  className={roomCategory === c ? 'is-on' : ''} onClick={() => setRoomCategory(c)}>{c}</button>
+              ))}
+            </div>
+            <label>
+              <span>Name in the showroom</span>
+              <input name="showroom-name" autoComplete="off" value={roomName} maxLength={160}
+                onChange={(e) => setRoomName(e.target.value)} placeholder="Calm marble bathroom" />
+            </label>
+            <p className="aip__quiet">
+              The 360° view is made from this picture and the same tiles, then enhanced — it takes a minute
+              or two, and appears in TT Virtual Showroom when it is ready.
+            </p>
           </section>
         )}
 
@@ -364,7 +420,20 @@ export function AiMockupPanel({
             <button className="aip__ghost" onClick={() => setStep('preview')} disabled={busy}>Back</button>
             <span className="aip__grow" />
             <button className="aip__primary" onClick={approve} disabled={busy}>
-              {busy ? 'Saving…' : `Save to ${where}`}
+              {busy ? 'Saving…' : asksShowroom ? 'Next' : `Save to ${where}`}
+            </button>
+          </>
+        )}
+        {step === 'showroom' && (
+          <>
+            <button className="aip__ghost" onClick={() => setStep(source === 'moodboard' ? 'approve' : 'preview')} disabled={busy}>Back</button>
+            <span className="aip__grow" />
+            <button className="aip__second" onClick={() => void keep(null)} disabled={busy}>
+              Not now
+            </button>
+            <button className="aip__primary" disabled={busy || !roomCategory}
+              onClick={() => void keep({ category: roomCategory, name: roomName.trim() || undefined })}>
+              {busy ? 'Saving…' : 'Add to showroom'}
             </button>
           </>
         )}

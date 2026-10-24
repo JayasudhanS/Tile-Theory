@@ -343,3 +343,9 @@
 @media (prefers-reduced-motion: reduce) {
   .bb2__col.aip, .aip__bar i { animation: none; }
 }
+
+/* Add to TT Virtual Showroom? — the category first, then its name there. */
+.aip__showroom .aip__label { grid-column: 1 / -1; margin: 0; }
+.aip__showroom label { grid-column: 1 / -1; }
+.aip__showroom .aip__quiet { grid-column: 1 / -1; margin: 0; font-size: 13px; line-height: 1.5; color: var(--ink-faint); }
+.aip__figure .aip__enhanced { color: var(--positive, var(--ink-faint)); font-weight: 600; }

@@ -1,0 +1,150 @@
+/*
+  The sign-in page: the showroom's own reception behind a warm-cream card.
+  Tokens throughout, like the rest of the app.
+*/
+
+.login {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  overflow-y: auto;
+  background: var(--ground);
+  isolation: isolate;
+}
+.login__bg {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 62% 45%;
+}
+.login__veil {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(90deg,
+      color-mix(in srgb, var(--ground-raised) 82%, transparent) 0%,
+      color-mix(in srgb, var(--ground-raised) 55%, transparent) 45%,
+      color-mix(in srgb, var(--ground-raised) 25%, transparent) 100%);
+  backdrop-filter: blur(2px);
+}
+
+.login__card {
+  width: min(420px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 36px 34px 30px;
+  border-radius: var(--r-xl, 24px);
+  background: color-mix(in srgb, var(--ground-raised) 94%, transparent);
+  border: 1px solid var(--line-soft);
+  box-shadow: var(--shadow-float);
+}
+
+.login__brand { display: flex; align-items: baseline; gap: 12px; }
+.login__mark {
+  font-family: Newsreader, var(--font-display), serif;
+  font-size: 34px;
+  line-height: 1;
+  color: var(--accent);
+}
+.login__word {
+  font-family: Newsreader, var(--font-display), serif;
+  font-size: 28px;
+  line-height: 1;
+  color: var(--ink);
+}
+.login__tag {
+  margin: -8px 0 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .24em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.login__title {
+  margin: 4px 0 0;
+  font-family: var(--font-display);
+  font-size: 34px;
+  font-weight: 500;
+  line-height: 1.1;
+  color: var(--ink);
+}
+
+.login__field { display: flex; flex-direction: column; gap: 7px; }
+.login__field > span {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.login__field input {
+  width: 100%;
+  height: 50px;
+  padding: 0 18px;
+  border-radius: var(--r-pill, 999px);
+  border: 1px solid var(--line);
+  background: var(--ground-surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  box-sizing: border-box;
+}
+.login__field input:focus { outline: none; border-color: var(--accent); box-shadow: var(--ring); }
+.login__pw { position: relative; }
+.login__pw input { padding-right: 76px; }
+.login__peek {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  height: 38px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--r-pill, 999px);
+  background: var(--accent-wash);
+  color: var(--accent);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.login__error {
+  padding: 10px 14px;
+  border-radius: var(--r-sm, 10px);
+  background: var(--negative-wash);
+  color: var(--negative);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.login__submit {
+  height: 54px;
+  margin-top: 4px;
+  border: 0;
+  border-radius: var(--r-pill, 999px);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 10px 26px var(--accent-glow);
+  transition: background var(--dur-fast, .15s) var(--ease, ease);
+}
+.login__submit:hover:not(:disabled) { background: var(--accent-bright); }
+.login__submit:disabled { opacity: .55; cursor: default; box-shadow: none; }
+
+.login__note { margin: 2px 0 0; font-size: 13px; line-height: 1.55; color: var(--ink-soft); text-align: center; }
+
+@media (max-width: 520px) {
+  .login__card { padding: 28px 22px 24px; }
+  .login__veil { background: color-mix(in srgb, var(--ground-raised) 70%, transparent); }
+}

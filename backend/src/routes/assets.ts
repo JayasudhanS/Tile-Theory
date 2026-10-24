@@ -170,25 +170,16 @@ attach('/attach/products/:id/application', { kind: 'product', column: 'applicati
 /*
   Each mockup slot takes ONE kind of file and says so.
 
-  The mockup picture and the 360° panorama are different files shown in
-  different ways; letting either slot accept the other is how a panorama ends
-  up stretched flat across TTMockup, or a flat picture wrapped round the viewer.
+  A mockup takes a normal, flat picture. (360° panoramas are no longer
+  uploaded in the admin dashboard; TT Virtual Showroom makes its own.)
 */
 attach('/attach/rooms/:id/render', { kind: 'room', column: 'renderKey', entityType: 'mockup', label: 'picture' }, async (req, key) => {
   if (key) {
     const problem = await assetsRepo.kindProblem(key, 'room',
-      'That file was not uploaded as a mockup picture. This slot takes a normal picture — 360° panoramas have their own page.')
+      'That file was not uploaded as a mockup picture. This slot takes a normal, flat picture.')
     if (problem) throw new ApiError(400, problem)
   }
   return assetsRepo.attachRoomRender(param(req, 'id'), key)
-})
-attach('/attach/rooms/:id/pano', { kind: 'room', column: 'panoKey', entityType: 'panorama', label: '360 view' }, async (req, key) => {
-  if (key) {
-    const problem = await assetsRepo.kindProblem(key, 'pano',
-      'That file is not a 360° panorama. Upload an equirectangular 2:1 image here.')
-    if (problem) throw new ApiError(400, problem)
-  }
-  return assetsRepo.attachRoomPano(param(req, 'id'), key)
 })
 /* ------------------------------------------------------------------ serve */
 

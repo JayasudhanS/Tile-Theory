@@ -4,6 +4,7 @@ import type {
 } from './types'
 import { AVAILABILITY_LABEL } from './types'
 import snapshot from './catalogue.snapshot.json'
+import { getToken } from './apiClient'
 
 /*
   The single access point to the catalogue. Every module reads through here.
@@ -90,7 +91,13 @@ export function onCatalogueChange(fn: () => void) {
 */
 export async function refreshCatalogue(): Promise<boolean> {
   try {
-    const res = await fetch(`${API_BASE}/api/catalogue`, { signal: AbortSignal.timeout(4000) })
+    /* The catalogue needs a login, so the session goes with the request. */
+    const token = getToken()
+    if (!token) return false
+    const res = await fetch(`${API_BASE}/api/catalogue`, {
+      signal: AbortSignal.timeout(4000),
+      headers: { Authorization: `Bearer ${token}` },
+    })
     if (!res.ok) return false
     const fresh = (await res.json()) as Partial<CatalogueData>
     if (!Array.isArray(fresh.products) || fresh.products.length === 0) return false

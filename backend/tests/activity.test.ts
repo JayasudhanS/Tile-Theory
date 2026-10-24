@@ -52,12 +52,12 @@ beforeAll(async () => {
     if (role === 'admin') adminToken = token
     else ownerToken = token
   }
-  collectionId = (await request(app).get('/api/catalogue')).body.collections[0].id
+  collectionId = (await request(app).get('/api/catalogue').set(bare())).body.collections[0].id
 })
 
 afterAll(async () => {
   for (const id of designIds) await request(app).delete(`/api/designs/${id}`).set(why('test cleanup')).catch(() => {})
-  for (const id of tileIds) await request(app).delete(`/api/admin/products/${id}?force=true`).set(why('test cleanup')).catch(() => {})
+  for (const id of tileIds) await request(app).delete(`/api/admin/products/${id}`).set(why('test cleanup')).catch(() => {})
   for (const id of userIds) await deleteUser(id).catch(() => {})
 })
 
@@ -128,7 +128,7 @@ describe('availability', () => {
     const made = await newTile(`AV-${Date.now().toString(36).slice(-5)}`)
     await request(app).patch(`/api/admin/products/${made.body.id}`).set(why('Stock check'))
       .send({ availability: 'out-of-stock', availabilityNote: 'next batch 10 Oct' })
-    const tile = (await request(app).get('/api/catalogue')).body.products.find((p: { id: string }) => p.id === made.body.id)
+    const tile = (await request(app).get('/api/catalogue').set(bare())).body.products.find((p: { id: string }) => p.id === made.body.id)
     expect(tile).toMatchObject({ availability: 'out-of-stock', availabilityNote: 'next batch 10 Oct' })
 
     const bad = await request(app).patch(`/api/admin/products/${made.body.id}`).set(why('Stock check'))
@@ -139,7 +139,7 @@ describe('availability', () => {
 
 describe('moodboards', () => {
   it('records who made, changed and deleted one — the last two with a reason', async () => {
-    const products = (await request(app).get('/api/catalogue')).body.products.slice(0, 2)
+    const products = (await request(app).get('/api/catalogue').set(bare())).body.products.slice(0, 2)
     const items = (ids: string[]) => ids.map((productId, i) => ({ id: `i${i}`, kind: 'material', productId, x: 0, y: 0, w: 10, h: 10, rot: 0, z: i }))
     const made = await request(app).post('/api/designs').set(bare())
       .send({ kind: 'moodboard', name: 'Activity board', items: items([products[0].id]) })

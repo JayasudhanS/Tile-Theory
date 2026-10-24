@@ -245,7 +245,6 @@ export function AdminOverview() {
         <Tile n={brochures} label="Brochures" to="/admin/brochures" onGo={navigate} />
         <Tile n={films} label="Films" to="/admin/videos" onGo={navigate} />
         <Tile n={cov?.rooms.total} label="TTMockup mockups" to="/admin/mockups" onGo={navigate} />
-        <Tile n={cov?.rooms.panoramas} label="360° panoramas · optional" to="/admin/panoramas" onGo={navigate} />
         <Tile n={acct?.users.active} label="Active accounts" to="/admin/users" onGo={navigate} />
         <Tile n={acct?.sessions.active} label="Signed-in devices" to="/admin/sessions" onGo={navigate} />
         <Tile n={shares?.active} label="Live share links" />

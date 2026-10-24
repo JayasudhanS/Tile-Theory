@@ -64,6 +64,8 @@ export interface GenerateRequest {
   */
   megapixels?: number
   quality?: string
+  /** The whole budget for this picture, when it needs longer than a mockup. */
+  timeoutMs?: number
 }
 
 export interface Generated {
@@ -163,7 +165,7 @@ export async function generateImage(req: GenerateRequest): Promise<Generated> {
     throw new ImageAiError(`AI mockups are not set up yet. ${s.missing ?? ''}`.trim(), 503)
   }
   if (s.provider === 'mock') return mockImage(req)
-  const deadline = Date.now() + budgetMs()
+  const deadline = Date.now() + (req.timeoutMs ?? budgetMs())
   if (s.provider === 'gemini') return withRetry(() => gemini(req, s.key!, s.model!, deadline), deadline)
 
   try {
@@ -499,7 +501,8 @@ async function call(url: string, init: RequestInit, who: string, deadline: numbe
   SAMPLE written across it. Enough to test every step after generation.
 */
 async function mockImage(req: GenerateRequest): Promise<Generated> {
-  const W = 1536
+  /* A 360° panorama is exactly 2:1, so the sample is too. */
+  const W = req.aspect === '2:1' ? 2048 : 1536
   const H = req.aspect === '1:1' ? 1536 : ['3:4', '2:3'].includes(req.aspect) ? 2048 : 1024
   const room = req.images.find((i) => i.label.startsWith('room'))
   const tiles = req.images.filter((i) => i.label.startsWith('tile'))

@@ -41,6 +41,18 @@ npm run dev
 
 Backend details, API reference and deployment: [`backend/README.md`](backend/README.md).
 
+### Logins
+
+Nobody uses the app without a login, and only an Admin makes them — there is
+no sign-up and no "carry on without signing in". There are two roles: **Admin**
+(everything, including the admin portal) and **Sales person**. Make the first
+Admin from the command line, then make everyone else in **Admin → Users**
+(name, username, password, role); a forgotten password is set again there.
+
+```bash
+cd backend && npm run auth:create-admin -- yourname
+```
+
 Open `http://localhost:5173`. For the real thing, open the **Network** URL Vite
 prints on the iPad, and add it to the home screen to run it fullscreen.
 
@@ -100,12 +112,23 @@ npx tsx scripts/generate-showroom.ts --reprocess  # redo seam/pole finishing onl
 Each panorama also ships a sharp 2x version (`<id>-hd.webp`, made with
 [Real-ESRGAN ncnn-vulkan](https://github.com/xinntao/Real-ESRGAN/releases)),
 which the viewer swaps in where you stand on tablets and desktops. To remake
-them, point `REALESRGAN_BIN` at the downloaded `realesrgan-ncnn-vulkan`
-executable and add `--hd`:
+them, add `--hd`:
 
 ```bash
-REALESRGAN_BIN=/path/to/realesrgan-ncnn-vulkan npx tsx scripts/generate-showroom.ts --reprocess --hd
+npx tsx scripts/generate-showroom.ts --reprocess --hd
 ```
+
+**Real-ESRGAN** enhances every AI picture the app makes, too — mockups, and the
+rooms added to the showroom. Download `realesrgan-ncnn-vulkan` (v0.2.5.0) for
+your platform from the release page above and unzip it into
+`backend/.data/tools/realesrgan/` (or set `REALESRGAN_BIN` to the executable).
+Without it, pictures are kept as the model drew them and the log says so.
+
+**Rooms from the studio.** When a mockup made from a Moodboard or Free Style
+is approved, the person approving it is asked whether to add it to the
+showroom, and under which category. Yes makes a matching 360° panorama of the
+same room in the background (the approved picture is its first reference),
+enhances both, and shows it under *Rooms from the studio*, sorted by category.
 
 After remaking one, check the arrows in `frontend/src/data/showroom.ts` still
 sit on its doorways. The older walk-through of TTMockup's own mockups is the

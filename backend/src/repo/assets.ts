@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { eq, desc, sql, asc } from 'drizzle-orm'
 import { db } from '../db/client.js'
-import { assets, products, productImages, rooms, roomProducts, renders, catalogues, videos } from '../db/schema.js'
+import { assets, products, productImages, rooms, roomProducts, renders, catalogues, videos, showroomRooms } from '../db/schema.js'
 import { storage } from '../storage/index.js'
 import type { ProcessedAsset, AssetKind } from '../assets/images.js'
 
@@ -149,13 +149,16 @@ export async function deleteAsset(id: string): Promise<'deleted' | 'in-use' | 'm
   /* A kept mockup's picture, and the room photo Try IVA Custom made it from. */
   const [usedRender] = await db.select({ n: sql<number>`count(*)` }).from(renders)
     .where(sql`image_key = ${asset.storageKey} or room_image_key = ${asset.storageKey}`)
+  /* A room standing in TT Virtual Showroom: its picture and its 360°. */
+  const [usedShowroom] = await db.select({ n: sql<number>`count(*)` }).from(showroomRooms)
+    .where(sql`image_key = ${asset.storageKey} or pano_key = ${asset.storageKey}`)
   const [usedCatalogue] = await db.select({ n: sql<number>`count(*)` }).from(catalogues)
     .where(eq(catalogues.fileKey, asset.storageKey))
   const [usedVideo] = await db.select({ n: sql<number>`count(*)` }).from(videos)
     .where(eq(videos.fileKey, asset.storageKey))
 
   const references = (used?.n ?? 0) + (usedGallery?.n ?? 0) + (usedRoom?.n ?? 0)
-    + (usedRender?.n ?? 0) + (usedCatalogue?.n ?? 0) + (usedVideo?.n ?? 0)
+    + (usedRender?.n ?? 0) + (usedShowroom?.n ?? 0) + (usedCatalogue?.n ?? 0) + (usedVideo?.n ?? 0)
   if (references > 0) return 'in-use'
 
   /*
@@ -167,7 +170,7 @@ export async function deleteAsset(id: string): Promise<'deleted' | 'in-use' | 'm
     because nothing referenced them any more and nothing listed them either.
   */
   const VARIANTS = [
-    'full.webp', 'card.webp', 'thumb.webp', 'preview.webp',
+    'full.webp', 'card.webp', 'thumb.webp', 'preview.webp', 'hd.webp',
     'file.pdf', 'file.mp4', 'file.webm',
   ]
   const keys = VARIANTS.map((suffix) => `${asset.storageKey}/${suffix}`)

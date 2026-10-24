@@ -14,6 +14,14 @@ import type { Design, DesignItem, Render, RenderSource, ShareSection } from './t
   the share PDF and older boards keep working unchanged.
 */
 
+/** "MB-007" — a moodboard's number as everyone says it; '' before it has one. */
+export const moodboardCode = (n: number | null | undefined) =>
+  n ? `MB-${String(n).padStart(3, '0')}` : ''
+
+/** A board's name with its number in front, for titles and shares. */
+export const numberedName = (b: { name: string; number?: number | null }) =>
+  [moodboardCode(b.number), b.name].filter(Boolean).join(' · ')
+
 export const SURFACES = ['Floor', 'Walls', 'Feature wall', 'Accents'] as const
 export const surfaceFor = (i: number) => SURFACES[Math.min(i, SURFACES.length - 1)] ?? 'Accents'
 
@@ -106,10 +114,14 @@ export function generateMockup(input: {
 }
 
 export type Approved =
-  | { destination: 'rendered'; render: Render }
-  | { destination: 'ttmockup'; mockupId: string }
+  | { destination: 'rendered'; render: Render; showroomRoomId?: string | null }
+  | { destination: 'ttmockup'; mockupId: string; showroomRoomId?: string | null }
 
-export async function approveMockup(id: string, body: { name?: string; category?: string; description?: string }) {
+export async function approveMockup(id: string, body: {
+  name?: string; category?: string; description?: string
+  /** Yes to TT Virtual Showroom, under this category — or left out for no. */
+  showroom?: { category: string; name?: string } | null
+}) {
   const res = await api<Approved>(`/api/renders/${id}/approve`, { method: 'POST', body })
   if (res.ok && res.data.destination === 'ttmockup') await refreshCatalogue()
   return res

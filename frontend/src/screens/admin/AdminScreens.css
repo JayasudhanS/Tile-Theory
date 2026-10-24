@@ -878,3 +878,26 @@
 .ureq__acts button:disabled { opacity: .5; cursor: default; }
 .ureq__acts .ureq__ok { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
 .ureq__acts .ureq__no { border-color: transparent; color: var(--negative); }
+
+/* A password an Admin types for someone — with a Show, so it can be read back
+   before it is handed over. */
+.adrw__pw { position: relative; display: flex; }
+.adrw__pw input { flex: 1; padding-right: 72px; }
+.adrw__pw button {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--accent-wash);
+  color: var(--accent);
+  font: inherit;
+  font-size: var(--t-nano);
+  font-weight: 700;
+  cursor: pointer;
+}
+.adrw__hint { font-size: var(--t-nano); line-height: 1.45; color: var(--ink-faint); }
+.adrw__pwform { padding: 14px; border-radius: var(--r-md); border: 1px solid var(--line-soft); background: var(--ground-sunken); }

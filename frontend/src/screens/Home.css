@@ -14,7 +14,10 @@
   --u: max(0.5px, min(0.1033dvh, 0.0615vw));
   --table: max(20.5dvh, 12.21vw);
   --base: calc(var(--table) * .64);
-  --pw: calc(346 * var(--u));
+  /* How much larger the studio stands are drawn than the sheet's 346 units:
+     a little on a desktop, more on a tablet, where they read small. */
+  --ps: 1.08;
+  --pw: calc(346 * var(--u) * var(--ps));
   --gap: calc(12 * var(--u));
   --shade: calc(30 * var(--u));
   --edge: max(calc(40 * var(--u)), calc((100vw - 4 * var(--pw) - 3 * var(--gap)) / 2));
@@ -41,6 +44,13 @@
 
 @media (orientation: portrait) {
   .thome { --u: max(0.5px, min(0.1033dvh, 0.085vw)); }
+}
+/* Tablet-sized screens; a phone keeps the sheet's size. */
+@media (min-width: 600px) and (max-width: 1280px) {
+  .thome { --ps: 1.16; }
+}
+@media (max-width: 599px) {
+  .thome { --ps: 1; }
 }
 
 /* ------------------------------------------------------------------ header */
@@ -183,7 +193,7 @@
   left: 0;
   right: 0;
   top: calc(80 * var(--u));
-  bottom: calc(var(--base) + 262 * var(--u));
+  bottom: calc(var(--base) + 262 * var(--u) * var(--ps));
   display: flex;
   flex-direction: column;
   align-items: center;

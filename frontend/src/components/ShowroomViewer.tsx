@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
-import { arrivalFacing, hotspotLabel, viewpoint, type Viewpoint } from '../data/showroom'
+import { arrivalFacing, hotspotLabel, viewpoint, type Hotspot, type Viewpoint } from '../data/showroom'
 import './ShowroomViewer.css'
 
 /*
@@ -95,10 +95,27 @@ function direction(u: number, lat: number, out = new THREE.Vector3()) {
   return out.set(Math.cos(phi) * Math.cos(lat), Math.sin(lat), Math.sin(phi) * Math.cos(lat))
 }
 
-export function ShowroomViewer({ viewId, look, warm, onGo, onReady, onStatus, onArrive }: {
+/*
+  A FLOOR ARROW TO ANOTHER ROOM OF THE SAME CATEGORY — the room queue's
+  previous and next (screens/VirtualShowroom.tsx). Drawn, stepped through and
+  preloaded exactly like the place's own arrows, but only while standing at
+  `from`, so it never shows over the wrong panorama mid-dissolve.
+*/
+export interface QueueSpot {
+  from: string
+  to: string
+  u: number
+  v: number
+  kind: 'prev' | 'next'
+  /** "Next bathroom". */
+  title: string
+  /** The room it leads to. */
+  name: string
+}
+
+export function ShowroomViewer({ viewId, look, queue, onGo, onReady, onStatus, onArrive }: {
   viewId: string
-  /** Places likely next that no arrow leads to — the room queue's neighbours — kept warm. */
-  warm?: string[]
+  queue?: QueueSpot[]
   /** Face this way on arriving at `look.id`, instead of the usual onward direction. */
   look?: ViewerLook | null
   /** An arrow was tapped. The page decides — the address is the source of truth. */
@@ -120,8 +137,11 @@ export function ShowroomViewer({ viewId, look, warm, onGo, onReady, onStatus, on
     redraw: () => void
     rewarm: () => void
   } | null>(null)
-  const cb = useRef({ onGo, onReady, onStatus, onArrive, look, warm })
-  cb.current = { onGo, onReady, onStatus, onArrive, look, warm }
+  const cb = useRef({ onGo, onReady, onStatus, onArrive, look, queue })
+  cb.current = { onGo, onReady, onStatus, onArrive, look, queue }
+  /* Every arrow at a place: its own, then the room queue's. */
+  const spots = (at: Viewpoint): (Hotspot | QueueSpot)[] =>
+    [...at.hotspots, ...(cb.current.queue ?? []).filter((q) => q.from === at.id)]
 
   /* ------------------------------------------------------------- engine */
 
@@ -271,11 +291,10 @@ export function ShowroomViewer({ viewId, look, warm, onGo, onReady, onStatus, on
       }
     }
 
-    /* Keep here and its neighbours — an arrow away, or the room before and
-       after in its queue — and let the rest go. Warm the neighbours' files. */
+    /* Keep here and its neighbours — an arrow away, the room queue's
+       included — and let the rest go. Warm the neighbours' files. */
     const settle = (at: Viewpoint) => {
-      const near = [...at.hotspots.map((h) => h.to), ...(cb.current.warm ?? [])]
-        .map((id) => viewpoint(id)).filter((v): v is Viewpoint => Boolean(v) && v!.id !== at.id)
+      const near = spots(at).map((h) => viewpoint(h.to)).filter((v): v is Viewpoint => Boolean(v) && v!.id !== at.id)
       const keep = new Set([at.src, ...near.map((v) => v.src)])
       for (const [src, job] of textures) {
         if (keep.has(src)) continue
@@ -324,7 +343,7 @@ export function ShowroomViewer({ viewId, look, warm, onGo, onReady, onStatus, on
       if (!here) return
       const W = el.clientWidth
       const H = el.clientHeight
-      here.hotspots.forEach((h, i) => {
+      spots(here).forEach((h, i) => {
         const node = hotRefs.current.get(i)
         if (!node) return
         const lat = (0.5 - h.v) * Math.PI
@@ -375,7 +394,7 @@ export function ShowroomViewer({ viewId, look, warm, onGo, onReady, onStatus, on
       const textureJob = loadTexture(target.src, (p) => { if (shownProgress) report({ progress: p }) })
 
       /* The lunge: turn to the arrow you tapped and lean in, while loading. */
-      const arrow = from?.hotspots.find((h) => h.to === id)
+      const arrow = from ? spots(from).find((h) => h.to === id) : undefined
       if (from && arrow) {
         const u0 = view.u
         const du = wrapDelta(u0, arrow.u)
@@ -601,33 +620,38 @@ export function ShowroomViewer({ viewId, look, warm, onGo, onReady, onStatus, on
 
   /* The address changed: walk there. */
   useEffect(() => { engine.current?.goTo(viewId) }, [viewId])
-  /* The queue's neighbours can be known only after the room list loads. */
-  const warmKey = warm?.join('|') ?? ''
-  useEffect(() => { engine.current?.rewarm() }, [warmKey])
+  /* The queue's arrows can be known only after the room list loads. */
+  const queueKey = (queue ?? []).map((q) => `${q.from}>${q.to}`).join('|')
+  useEffect(() => { engine.current?.rewarm(); engine.current?.redraw() }, [queueKey])
 
   const at = viewpoint(shown)
+  const here = at ? spots(at) : []
 
   /* New arrows on screen need placing before the next frame shows them. */
-  useEffect(() => { engine.current?.redraw() }, [shown, at?.hotspots.length])
+  useEffect(() => { engine.current?.redraw() }, [shown, here.length])
 
   return (
     <div className="svw" ref={host} role="application"
       aria-label="360 degree room. Drag to look around; use the arrows on the floor to move.">
-      {at?.hotspots.map((h, i) => {
+      {at && here.map((h, i) => {
         const to = viewpoint(h.to)
         if (!to) return null
-        const label = hotspotLabel(at, to)
+        const q = 'kind' in h ? h : null
+        const label = q ? q.name : hotspotLabel(at, to)
         const door = to.room !== at.room
         return (
           <button
             key={`${at.id}-${h.to}`}
             ref={(node) => { if (node) hotRefs.current.set(i, node); else hotRefs.current.delete(i) }}
-            className={`svw__hot ${door ? 'is-door' : ''}`}
+            className={`svw__hot ${door ? 'is-door' : ''} ${q ? `is-queue is-${q.kind}` : ''}`}
             onClick={(e) => { if (e.detail === 0 || !dragged.current) cb.current.onGo(h.to) }}
-            aria-label={door ? `Go through to the ${label}` : `Walk to ${label}`}
+            aria-label={q ? `${q.title}: ${q.name}` : door ? `Go through to the ${label}` : `Walk to ${label}`}
           >
             <span className="svw__ring" aria-hidden><ArrowGlyph /></span>
-            <span className="svw__label">{label}</span>
+            <span className="svw__label">
+              {q && <em>{q.title}</em>}
+              {label}
+            </span>
           </button>
         )
       })}

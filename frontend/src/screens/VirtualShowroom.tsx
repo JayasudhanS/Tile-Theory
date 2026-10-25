@@ -12,7 +12,7 @@ import { useAuthStore } from '../store/useAuthStore'
 import { useToastStore } from '../store/useToastStore'
 import { askReason } from '../components/ReasonPrompt'
 import { assetUrl } from '../components/TileImage'
-import type { ViewerApi, ViewerLook, ViewerStatus } from '../components/ShowroomViewer'
+import type { QueueSpot, ViewerApi, ViewerLook, ViewerStatus } from '../components/ShowroomViewer'
 import { RoomDetails, RoomFinder } from '../components/ShowroomPanels'
 import { roomQueue, useShowroomRooms, type RoomRecord } from '../data/showroomSearch'
 import {
@@ -61,6 +61,15 @@ const TOUR = [
   'showroom-kitchen-wing', 'kitchen', 'bathroom', 'showroom-bedroom-wing', 'bedroom',
 ]
 const TOUR_HOLD = 7000
+
+/*
+  WHERE THE ROOM QUEUE'S FLOOR ARROWS STAND: either side of the way you face
+  on arriving (~25° each way, so both are in view at once even on a narrow
+  screen), on the floor a step or two ahead — the band the house's own
+  arrows use.
+*/
+const QUEUE_SPREAD = 0.07
+const QUEUE_V = 0.65
 
 /* A view as it travels in the address: "0.4231,-0.040". */
 const fmtLook = (v: { u: number; lat: number }) => `${v.u.toFixed(4)},${v.lat.toFixed(3)}`
@@ -375,16 +384,24 @@ function ShowroomRoomView({ roomId }: { roomId: string }) {
   /*
     THE ROOM QUEUE: the rooms of this room's own category, in showroom order
     (data/showroomSearch.ts) — Kitchen → the next kitchen → the one after,
-    never into a bathroom. It is worked out for the room ON SCREEN, and the
-    arrows rest while a move is still dissolving in, so a quick double tap
-    cannot skip a room or leave the two out of step. Leaving the category is
-    what Back, the room bar and the Rooms list are for.
+    never into a bathroom. It is worked out for the room ON SCREEN and drawn
+    as two arrows on its floor, a little either side of the way you face on
+    arriving: the previous room to the left, the next to the right. Leaving
+    the category is what Back, the room bar and the Rooms list are for.
   */
   const queue = shownRoom.id === 'showroom' ? null : roomQueue(records, shownRoom.id)
-  const moving = arrived !== viewId && !status.error
-  const queueWarm = [queue?.prev, queue?.next]
-    .map((r) => (r ? showroomRoom(r.spaceId)?.entry : undefined)).filter((id): id is string => Boolean(id))
-  const showQueue = Boolean(queue && queue.rooms.length > 1 && !drawer && !touring && !first)
+  const queueSpots: QueueSpot[] = []
+  if (queue && here && !touring) {
+    for (const [kind, to, du] of [['prev', queue.prev, -QUEUE_SPREAD], ['next', queue.next, QUEUE_SPREAD]] as const) {
+      const entry = to ? showroomRoom(to.spaceId)?.entry : undefined
+      if (!to || !entry) continue
+      queueSpots.push({
+        from: here.id, to: entry, kind, name: to.name,
+        title: `${kind === 'prev' ? 'Previous' : 'Next'} ${queue.category.toLowerCase()}`,
+        u: (here.facing + du + 1) % 1, v: QUEUE_V,
+      })
+    }
+  }
 
   return (
     <div className={`vsr vsr--room ${presentMode ? 'is-present' : ''}`}>
@@ -394,8 +411,8 @@ function ShowroomRoomView({ roomId }: { roomId: string }) {
             key={build}
             viewId={viewId}
             look={lookParam ? ({ id: viewId, ...lookParam } satisfies ViewerLook) : null}
-            warm={queueWarm}
-            onGo={(to) => { setHint(false); go(to) }}
+            queue={queueSpots}
+            onGo={(to) => { setHint(false); setPhoto(false); go(to) }}
             onReady={(a) => { api.current = a }}
             onStatus={setStatus}
             onArrive={setArrived}
@@ -469,26 +486,6 @@ function ShowroomRoomView({ roomId }: { roomId: string }) {
           </div>
         )}
 
-        {/* The room before and after this one in its category — at the side
-            edges, clear of the middle of the room. */}
-        {showQueue && queue && (['prev', 'next'] as const).map((side) => {
-          const to = queue[side]
-          if (!to) return null
-          return (
-            <button key={side} className={`vsr__qnav is-${side}`} disabled={moving}
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={() => { setHint(false); setPhoto(false); enter(to) }}
-              aria-label={`${side === 'prev' ? 'Previous' : 'Next'} ${queue.category.toLowerCase()}: ${to.name}`}>
-              {side === 'prev' && <ArrowLeft />}
-              <span className="vsr__qtext">
-                <em>{side === 'prev' ? 'Previous' : 'Next'} {queue.category.toLowerCase()}</em>
-                <strong>{to.name}</strong>
-              </span>
-              {side === 'next' && <ArrowRight />}
-            </button>
-          )
-        })}
-
         {/* ---- the chrome: small, at the edges, never over the middle ---- */}
 
         <div className="vsr__top">
@@ -557,7 +554,7 @@ function ShowroomRoomView({ roomId }: { roomId: string }) {
 
         {hint && !touring && !first && !status.error && (
           <button className="vsr__hint" onClick={() => setHint(false)}>
-            <DragGlyph /> {studio ? 'Drag to look around the room' : 'Drag to look around · tap an arrow on the floor to move'}
+            <DragGlyph /> {studio && queueSpots.length === 0 ? 'Drag to look around the room' : 'Drag to look around · tap an arrow on the floor to move'}
           </button>
         )}
 

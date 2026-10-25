@@ -615,57 +615,6 @@
 }
 .vsr__walking .vsr__bar { width: 90px; }
 
-/*
-  THE ROOM QUEUE: the previous and next room of the same category, one at each
-  side edge, vertically centred — a room-to-room step, so it is drawn like the
-  rest of the chrome and not like the floor arrows that move within a room.
-*/
-.vsr__qnav {
-  position: absolute;
-  top: 50%;
-  z-index: 3;
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  max-width: min(280px, 38vw);
-  min-height: 56px;
-  padding: 8px 14px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, .14);
-  background: rgba(10, 13, 12, .58);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, .22);
-  color: #F4EFE6;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transform: translateY(-50%);
-  transition: border-color var(--dur-fast, .15s) var(--ease, ease), opacity .2s, transform .2s var(--ease, ease);
-}
-.vsr__qnav.is-prev { left: 14px; }
-.vsr__qnav.is-next { right: 14px; text-align: right; }
-.vsr__qnav:hover:not(:disabled) { border-color: var(--accent); }
-.vsr__qnav.is-prev:hover:not(:disabled) { transform: translate(-2px, -50%); }
-.vsr__qnav.is-next:hover:not(:disabled) { transform: translate(2px, -50%); }
-.vsr__qnav:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent); }
-.vsr__qnav:disabled { opacity: .45; cursor: progress; }
-.vsr__qnav svg { flex: none; }
-.vsr__qtext { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
-.vsr__qtext em {
-  font-style: normal; font-size: 10.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
-  color: var(--accent-soft, #E7C95A);
-}
-.vsr__qtext strong {
-  font-family: var(--font-display); font-size: 16px; font-weight: 500;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-/* On a phone only the arrow and the room's name, small, so the room stays the picture. */
-@media (max-width: 720px) {
-  .vsr__qnav { min-height: 46px; padding: 6px 10px; max-width: 44vw; }
-  .vsr__qtext em { display: none; }
-  .vsr__qtext strong { font-size: 13.5px; }
-}
 
 .vsr__error {
   position: absolute;

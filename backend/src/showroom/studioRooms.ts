@@ -248,12 +248,36 @@ function panoramaPrompt(row: ShowroomRoomRow, placed: { surface: string; product
 }
 
 /*
-  Redraws the strip around the wrap seam (see ai/panorama.ts). Best effort: if
+  WHAT A 360° COSTS. By default a panorama is drawn exactly like a mockup —
+  the same IMAGE_AI_MEGAPIXELS and IMAGE_AI_QUALITY, in ONE request — so it
+  costs what a mockup costs. The enhancement pipeline then upscales it 2x
+  (wrap-aware), which is where the extra sharpness inside the sphere comes from.
+
+    IMAGE_AI_MEGAPIXELS_SHOWROOM   a bigger panorama (7.37 is the largest 2:1)
+    IMAGE_AI_QUALITY_SHOWROOM      e.g. high
+    SHOWROOM_SEAM_REPAIR=1         a second request that redraws the wrap seam;
+                                   without it the free local blending does it
+  Each of these raises the price of every 360°.
+*/
+export function panoramaCost() {
+  const mp = Number(process.env.IMAGE_AI_MEGAPIXELS_SHOWROOM)
+  const quality = process.env.IMAGE_AI_QUALITY_SHOWROOM?.trim().toLowerCase()
+  return {
+    megapixels: Number.isFinite(mp) && mp > 0 ? mp : undefined,
+    quality: quality || undefined,
+    seamRepair: /^(1|true|yes|on)$/i.test(process.env.SHOWROOM_SEAM_REPAIR?.trim() ?? ''),
+  }
+}
+
+/*
+  Redraws the strip around the wrap seam (see ai/panorama.ts). Off unless
+  SHOWROOM_SEAM_REPAIR is set — it is a second paid request. Best effort: if
   the model refuses the edit, the panorama is kept as it was and the log says
   so — a seam left to the colour finishing is still a room.
 */
 async function repairSeam(picture: Buffer, provider: string): Promise<Buffer> {
-  if (provider !== 'openai') return picture
+  const cost = panoramaCost()
+  if (provider !== 'openai' || !cost.seamRepair) return picture
   try {
     const meta = await sharp(picture).metadata()
     const W = meta.width!, H = meta.height!
@@ -263,8 +287,8 @@ async function repairSeam(picture: Buffer, provider: string): Promise<Buffer> {
       images: [{ data: rolled, mime: 'image/png', label: 'panorama, seam in the middle' }],
       mask: await seamMask(W, H),
       aspect: '2:1',
-      megapixels: 7.37,
-      quality: 'high',
+      megapixels: cost.megapixels,
+      quality: cost.quality,
       timeoutMs: Number(process.env.IMAGE_AI_TIMEOUT_MS_SHOWROOM ?? 300_000),
     })
     const fixed = await sharp(out.data).resize(W, H, { fit: 'fill' }).png().toBuffer()
@@ -312,10 +336,9 @@ async function makePanorama(id: string) {
       prompt: panoramaPrompt(row, placed),
       images,
       aspect: '2:1',
-      /* 3824x1904, the largest 2:1 the model allows — inside a sphere the view
-         is a fraction of this, so every pixel is spent. */
-      megapixels: 7.37,
-      quality: 'high',
+      /* The mockup's size and quality unless .env asks for more (see panoramaCost). */
+      megapixels: panoramaCost().megapixels,
+      quality: panoramaCost().quality,
       timeoutMs: Number(process.env.IMAGE_AI_TIMEOUT_MS_SHOWROOM ?? 300_000),
     })
 

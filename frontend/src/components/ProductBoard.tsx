@@ -36,6 +36,9 @@ export function ProductBoard({ product, index, onOpen }: {
       className="pboard"
       style={{ animationDelay: `${Math.min(index, 8) * 45}ms` }}
     >
+      {/* The two brass hooks it hangs from, wrapped round the rail. */}
+      <span className="pboard__hook pboard__hook--l" aria-hidden />
+      <span className="pboard__hook pboard__hook--r" aria-hidden />
       {/* The bolts that fix it to the rail, top and bottom. */}
       <span className="pboard__bolt pboard__bolt--tl" aria-hidden />
       <span className="pboard__bolt pboard__bolt--tr" aria-hidden />

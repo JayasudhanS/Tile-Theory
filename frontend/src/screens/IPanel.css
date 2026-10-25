@@ -1244,8 +1244,10 @@
    (Images/product portfolio pannel hanging frame.png), cut into three
    pieces in assets/scene/:
 
-     rail-hooks  the bar, its hooks and the light under it — one hook per
-                 tile, mirrored, so it repeats across any width with no seam
+     rail-bar    the bar and the light under it, mirrored so it repeats across
+                 any width with no seam
+     rail-hook   one of its brass hooks — two hang on every board
+                 (both cut from rail-hooks, the sheet's bar with its hooks)
      rail-foot   the plinth, the same way
      rail-post   the plain middle of each post, stretched down the frame;
                  the rail and the plinth cover where they join
@@ -1273,7 +1275,9 @@
   top: 0;
   height: var(--stand-rail);
   border-radius: 0;
-  background: url('../assets/scene/rail-hooks.webp') repeat-x left top;
+  /* The bar alone: the hooks hang with the boards (ProductBoard), so there is
+     never one over an empty stretch of rail or between two boards. */
+  background: url('../assets/scene/rail-bar.webp') repeat-x left top;
   background-size: auto 100%;
   box-shadow: none;
   pointer-events: none;

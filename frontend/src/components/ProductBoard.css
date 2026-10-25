@@ -12,7 +12,9 @@
   width: clamp(206px, 17vw, 264px);
   height: 100%;
   max-height: 100%;
-  animation: pboardIn .45s both cubic-bezier(.2, .8, .3, 1);
+  /* `backwards`, not `both`: a finished animation that stays in effect keeps
+     the board a layer of its own, which would draw its hooks UNDER the rail. */
+  animation: pboardIn .45s backwards cubic-bezier(.2, .8, .3, 1);
 }
 
 @keyframes pboardIn {
@@ -127,6 +129,26 @@
 .pboard__bolt--tr { top: 6px; right: 6px; }
 .pboard__bolt--bl { bottom: 6px; left: 6px; }
 .pboard__bolt--br { bottom: 6px; right: 6px; }
+
+/*
+  THE HOOKS: two per board, a quarter in from each edge, so every hook on the
+  stand holds a board and none hangs over a gap. Each is the rail's own hook
+  (assets/scene/rail-hook.webp) drawn at the rail's height from the rail's
+  top — the board hangs 18px short of the rail's foot (IPanel.css), so the
+  ball rests on its top edge — and above the rail, so the ring wraps it.
+*/
+.pboard__hook {
+  position: absolute;
+  z-index: 5;
+  top: calc(18px - var(--stand-rail, 72px));
+  width: calc(var(--stand-rail, 72px) * 40 / 152);
+  height: var(--stand-rail, 72px);
+  background: url('../assets/scene/rail-hook.webp') no-repeat center / 100% 100%;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.pboard__hook--l { left: 25%; }
+.pboard__hook--r { left: 75%; }
 
 
 /* Availability, pinned to the face so it never pushes the spec lines. */

@@ -117,25 +117,20 @@ function ShowroomOverview() {
   const push = useToastStore((s) => s.push)
 
   return (
-    <div className="vsr vsr--overview">
+    <div className={`vsr vsr--overview ${presentMode ? 'is-present' : ''}`}>
+      {/* The header every studio wears, centred like the TT Moodboards deck:
+          the name in capitals, the line under it in the studio's own hue. */}
+      <ModuleHeader title="TT VIRTUAL SHOWROOM"
+        kicker={`The showroom and ${records.filter((r) => r.status === 'ready').length || SHOWROOM_ROOMS.length} rooms in 360°`} plain />
       <div className="vsr__scroll scroll">
+        {/*
+          THE FRONT DOOR: the reception, framed and standing on the wall like
+          every other picture in the app, with its words on an opaque cream
+          panel beside it — never laid over the photograph.
+        */}
         <section className="vsr__hero">
-          <img className="vsr__heroimg" src={heroImg} alt="" aria-hidden />
-
-          {!presentMode && (
-            <header className="vsr__head">
-              <button className="vsr__home" onClick={() => navigate('/')}>
-                <ArrowLeft /> Home
-              </button>
-              <div className="vsr__headtitles">
-                <h1>TT Virtual <span>Showroom</span></h1>
-                <p>A showroom and {SHOWROOM_ROOMS.length} rooms · 360° · look around and walk through</p>
-              </div>
-            </header>
-          )}
-
           <div className="vsr__herotext">
-            <span className="vsr__kicker">TT Virtual Showroom</span>
+            <span className="vsr__kicker">Welcome to the showroom</span>
             <h2>Step inside<br /> <em>inspiring</em> interiors.</h2>
             <p className="vsr__lead">Explore beautiful rooms and discover how tiles transform a space.</p>
             <p className="vsr__heroline">Walk in at reception, browse the Tiles Collection, and stroll the Living, Kitchen &amp; Bath and Bedroom wings — then step into any room.</p>
@@ -148,6 +143,10 @@ function ShowroomOverview() {
               </button>
             </div>
           </div>
+          <button className="vsr__heropic" onClick={() => enter(hero)} aria-label="Enter the showroom at reception">
+            <img src={heroImg} alt="" aria-hidden />
+            <span className="vsr__herobadge"><span aria-hidden>360°</span> Reception · walk in</span>
+          </button>
         </section>
 
         {/* Every part of the showroom floor, one tap away. */}

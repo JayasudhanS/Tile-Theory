@@ -131,6 +131,9 @@ describe('a deleted tile takes everything built on it', () => {
     expect(ready.panoKey).toBeTruthy()
     expect(ready.category).toBe('Bathroom')
     expect(ready.createdBy).toBe(ownerId)
+    /* Made without a saved board: the room says so rather than guessing one. */
+    expect(ready.boardId ?? null).toBeNull()
+    expect(ready.board).toBeNull()
 
     /* The admin is told what goes. */
     const refs = await request(app).get(`/api/admin/products/${tile}/references`).set(asAdmin())
@@ -158,6 +161,29 @@ describe('a deleted tile takes everything built on it', () => {
 })
 
 describe('TT Virtual Showroom rooms', () => {
+  it('carries the board it was made from, found by id', async () => {
+    const tile = (await request(app).get('/api/catalogue').set(asAdmin())).body.products[0].id
+    const board = await request(app).post('/api/designs').set(asAdmin())
+      .send({ kind: 'moodboard', name: 'Board for a room', items: [material(tile)] })
+    designIds.push(board.body.id)
+    const draft = await request(app).post('/api/renders/generate').set(asAdmin())
+      .send({ source: 'moodboard', productIds: [tile], description: 'A hall', boardId: board.body.id })
+    const kept = await request(app).post(`/api/renders/${draft.body.id}/approve`).set(asAdmin())
+      .send({ name: 'Board room', category: 'Hall', showroom: { category: 'Other' } })
+    expect(kept.status).toBe(200)
+    /* A second approval of the same preview adds nothing. */
+    expect((await request(app).post(`/api/renders/${draft.body.id}/approve`).set(asAdmin())
+      .send({ name: 'Board room', category: 'Hall', showroom: { category: 'Other' } })).status).not.toBe(200)
+    const room = (await request(app).get('/api/showroom/rooms').set(asAdmin())).body
+      .find((r: { id: string }) => r.id === kept.body.showroomRoomId)
+    expect(room.boardId).toBe(board.body.id)
+    expect(room.board).toMatchObject({ id: board.body.id, kind: 'moodboard', name: 'Board for a room', number: board.body.number, productIds: [tile] })
+    const rooms = (await request(app).get('/api/showroom/rooms').set(asAdmin())).body
+    expect(rooms.filter((r: { name: string }) => r.name === room.name).length).toBe(1)
+    await request(app).delete(`/api/showroom/rooms/${room.id}`).set(asAdmin())
+    await request(app).delete(`/api/admin/rooms/${kept.body.mockupId}`).set(asAdmin())
+  }, 60_000)
+
   it('is never added unless asked, and a client photo is never added', async () => {
     const tile = (await request(app).get('/api/catalogue').set(asAdmin())).body.products[0].id
     const before = (await request(app).get('/api/showroom/rooms').set(asOwner())).body.length

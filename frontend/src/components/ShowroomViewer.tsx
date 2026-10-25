@@ -72,7 +72,12 @@ export interface ViewerApi {
   zoom(by: number): void
   /** Try the last place asked for again, after a failed load. */
   retry(): void
+  /** Which way the camera is looking now (0–1 round, latitude in radians). */
+  getView(): { u: number; lat: number }
 }
+
+/** Arrive at this place looking this way — how a return restores the view. */
+export interface ViewerLook { id: string; u: number; lat: number }
 
 export interface ViewerStatus {
   /** Fetching a panorama: 0–1, or null when nothing is being fetched. */
@@ -90,8 +95,10 @@ function direction(u: number, lat: number, out = new THREE.Vector3()) {
   return out.set(Math.cos(phi) * Math.cos(lat), Math.sin(lat), Math.sin(phi) * Math.cos(lat))
 }
 
-export function ShowroomViewer({ viewId, onGo, onReady, onStatus, onArrive }: {
+export function ShowroomViewer({ viewId, look, onGo, onReady, onStatus, onArrive }: {
   viewId: string
+  /** Face this way on arriving at `look.id`, instead of the usual onward direction. */
+  look?: ViewerLook | null
   /** An arrow was tapped. The page decides — the address is the source of truth. */
   onGo: (to: string) => void
   onReady?: (api: ViewerApi) => void
@@ -110,8 +117,8 @@ export function ShowroomViewer({ viewId, onGo, onReady, onStatus, onArrive }: {
     goTo: (id: string) => void
     redraw: () => void
   } | null>(null)
-  const cb = useRef({ onGo, onReady, onStatus, onArrive })
-  cb.current = { onGo, onReady, onStatus, onArrive }
+  const cb = useRef({ onGo, onReady, onStatus, onArrive, look })
+  cb.current = { onGo, onReady, onStatus, onArrive, look }
 
   /* ------------------------------------------------------------- engine */
 
@@ -395,8 +402,11 @@ export function ShowroomViewer({ viewId, onGo, onReady, onStatus, onArrive }: {
       if (mine !== token || disposed) return
       report({ progress: null })
 
-      /* Turned so the arrival direction is exactly where the camera looks. */
-      const facing = arrivalFacing(from, target, view.u)
+      /* Turned so the arrival direction is exactly where the camera looks —
+         or, coming BACK to a place, the way you were looking when you left. */
+      const asked = cb.current.look?.id === target.id ? cb.current.look : null
+      const facing = asked ? asked.u : arrivalFacing(from, target, view.u)
+      const latEnd = asked ? asked.lat : -0.04
       incoming.mat.map = tex
       incoming.mat.needsUpdate = true
       incoming.mat.opacity = 0
@@ -413,7 +423,7 @@ export function ShowroomViewer({ viewId, onGo, onReady, onStatus, onArrive }: {
       await animate(current.mesh.visible ? FADE_MS : 380, (k) => {
         incoming.mat.opacity = k
         view.fov = fov0 + (base - fov0) * k
-        view.lat = lat0 + (-0.04 - lat0) * k
+        view.lat = lat0 + (latEnd - lat0) * k
       })
       if (mine !== token || disposed) return
 
@@ -443,6 +453,7 @@ export function ShowroomViewer({ viewId, onGo, onReady, onStatus, onArrive }: {
         void animate(220, (k) => { view.fov = f0 + (f1 - f0) * k })
       },
       retry: () => { if (wanted) void goTo(wanted) },
+      getView: () => ({ u: view.u, lat: view.lat }),
     })
 
     /* ---- looking ---- */
@@ -588,25 +599,28 @@ export function ShowroomViewer({ viewId, onGo, onReady, onStatus, onArrive }: {
   /* The address changed: walk there. */
   useEffect(() => { engine.current?.goTo(viewId) }, [viewId])
 
-  /* New arrows on screen need placing before the next frame shows them. */
-  useEffect(() => { engine.current?.redraw() }, [shown])
-
   const at = viewpoint(shown)
+
+  /* New arrows on screen need placing before the next frame shows them —
+     including a wing's aisle arrow appearing when its rooms load. */
+  useEffect(() => { engine.current?.redraw() }, [shown, at?.hotspots.length])
 
   return (
     <div className="svw" ref={host} role="application"
       aria-label="360 degree room. Drag to look around; use the arrows on the floor to move.">
       {at?.hotspots.map((h, i) => {
         const to = viewpoint(h.to)
-        if (!to) return null
-        const label = hotspotLabel(at, to)
+        /* An arrow into a wing's collection leads to a choice, not one place. */
+        if (!to && !h.label) return null
+        const label = h.label ?? hotspotLabel(at, to!)
+        const door = !to || to.room !== at.room
         return (
           <button
             key={`${at.id}-${h.to}`}
             ref={(node) => { if (node) hotRefs.current.set(i, node); else hotRefs.current.delete(i) }}
-            className={`svw__hot ${to.room !== at.room ? 'is-door' : ''}`}
+            className={`svw__hot ${door ? 'is-door' : ''} ${to ? '' : 'is-collection'}`}
             onClick={(e) => { if (e.detail === 0 || !dragged.current) cb.current.onGo(h.to) }}
-            aria-label={to.room !== at.room ? `Go through to the ${label}` : `Walk to ${label}`}
+            aria-label={!to ? label : door ? `Go through to the ${label}` : `Walk to ${label}`}
           >
             <span className="svw__ring" aria-hidden><ArrowGlyph /></span>
             <span className="svw__label">{label}</span>

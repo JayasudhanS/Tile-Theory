@@ -12,11 +12,14 @@ import { useAuthStore } from '../store/useAuthStore'
 import { useToastStore } from '../store/useToastStore'
 import { askReason } from '../components/ReasonPrompt'
 import { assetUrl } from '../components/TileImage'
-import type { ViewerApi, ViewerStatus } from '../components/ShowroomViewer'
+import type { ViewerApi, ViewerLook, ViewerStatus } from '../components/ShowroomViewer'
+import { RoomDetails, RoomFinder } from '../components/ShowroomPanels'
+import { useShowroomRooms, type RoomRecord } from '../data/showroomSearch'
 import {
-  ALL_SPACES, SHOWROOM_HALL, SHOWROOM_ROOMS, STUDIO_PREFIX, showroomRoom, viewpoint, viewpointsIn, type ShowroomRoom,
+  ALL_SPACES, COLLECTION_PREFIX, SHOWROOM_HALL, SHOWROOM_ROOMS, STUDIO_PREFIX, showroomRoom, viewpoint, viewpointsIn,
+  wingById, wingFor, type ShowroomRoom, type Wing,
 } from '../data/showroom'
-import { useStudioRooms, studioSpaceId, type StudioRoom } from '../data/studioRooms'
+import { useStudioRooms, studioSpaceId } from '../data/studioRooms'
 import './VirtualShowroom.css'
 
 /*
@@ -25,6 +28,10 @@ import './VirtualShowroom.css'
     /virtual-showroom                the overview: four rooms, and the way in
     /virtual-showroom/:room?v=<id>   standing in a room, at a place in it
                                      (&tour=1 while on the quick tour)
+                                     (&from=<place>&fromLook=u,lat — where you
+                                      came in from the showroom floor, to go
+                                      back to; &look=u,lat — face this way on
+                                      arriving)
 
   It is a place to LOOK. The rooms are finished interiors and stay exactly as
   they were designed: nothing in them can be picked, swapped, compared or
@@ -55,6 +62,15 @@ const TOUR = [
 ]
 const TOUR_HOLD = 7000
 
+/* A view as it travels in the address: "0.4231,-0.040". */
+const fmtLook = (v: { u: number; lat: number }) => `${v.u.toFixed(4)},${v.lat.toFixed(3)}`
+function parseLook(raw: string | null): { u: number; lat: number } | null {
+  const m = /^(-?[\d.]+),(-?[\d.]+)$/.exec(raw ?? '')
+  if (!m) return null
+  const u = Number(m[1]), lat = Number(m[2])
+  return Number.isFinite(u) && Number.isFinite(lat) ? { u: ((u % 1) + 1) % 1, lat: Math.max(-1.3, Math.min(1.3, lat)) } : null
+}
+
 export function VirtualShowroom() {
   const { room } = useParams()
   return room ? <ShowroomRoomView roomId={room} /> : <ShowroomOverview />
@@ -81,13 +97,15 @@ function ShowroomOverview() {
   /* The way in is the showroom's own front door; the rooms are inside it. */
   const hero = SHOWROOM_HALL
 
-  /* Rooms made in the studio, by category. */
-  const studio = useStudioRooms((s) => s.rooms)
+  /* Every room in the showroom — built in, and made in the studio — read
+     fresh each time the overview opens, so a room approved a moment ago is
+     already here. */
   const loadStudio = useStudioRooms((s) => s.load)
+  const retryStudio = useStudioRooms((s) => s.retry)
   useEffect(() => { void loadStudio() }, [loadStudio])
-  const categories = [...new Set(studio.map((r) => r.category))].sort((a, b) => a.localeCompare(b))
-  const [tab, setTab] = useState<string>('All')
-  const shownStudio = tab === 'All' ? studio : studio.filter((r) => r.category === tab)
+  const { records, loaded, error } = useShowroomRooms()
+  const me = useAuthStore((s) => s.user)
+  const push = useToastStore((s) => s.push)
 
   return (
     <div className="vsr vsr--overview">
@@ -147,44 +165,18 @@ function ShowroomOverview() {
             })}
           </div>
 
-          {studio.length > 0 && (
-            <section className="vsr__studio" aria-label="Rooms from the studio">
-              <div className="vsr__insidehead vsr__insidehead--studio">
-                <h2 className="vsr__title vsr__title--rooms">Rooms from the studio</h2>
-                <span className="vsr__choose">Made from moodboards · walk round in 360°</span>
-              </div>
-              {categories.length > 1 && (
-                <div className="vsr__tabs" role="tablist" aria-label="Room categories">
-                  {['All', ...categories].map((c) => (
-                    <button key={c} role="tab" aria-selected={tab === c} className={tab === c ? 'is-on' : ''}
-                      onClick={() => setTab(c)}>
-                      {c} <em>{c === 'All' ? studio.length : studio.filter((r) => r.category === c).length}</em>
-                    </button>
-                  ))}
-                </div>
-              )}
-              <div className="vsr__studiogrid">
-                {shownStudio.map((r) => <StudioCard key={r.id} room={r} onOpen={() => navigate(`${BASE}/${studioSpaceId(r.id)}`)} />)}
-              </div>
-            </section>
-          )}
-
-          <h2 className="vsr__title vsr__title--rooms">Or go straight to a room</h2>
-          <div className="vsr__rooms">
-            {SHOWROOM_ROOMS.map((r) => {
-              const n = viewpointsIn(r.id).length
-              return (
-                <button key={r.id} className="vsr__room" onClick={() => enter(r)} aria-label={`Enter the ${r.name}`}>
-                  <span className="vsr__roomimg"><img src={r.card} alt="" loading="lazy" /></span>
-                  <span className="vsr__roombody">
-                    <strong>{r.name}</strong>
-                    <span>{r.line}</span>
-                    <em>360° · {n} viewpoint{n === 1 ? '' : 's'} <ArrowRight /></em>
-                  </span>
-                </button>
-              )
-            })}
-          </div>
+          {/* Every room, searchable — opening one walks straight into its 360°. */}
+          <section className="vsr__finder" aria-label="Rooms in the showroom">
+            <div className="vsr__insidehead vsr__insidehead--studio">
+              <h2 className="vsr__title vsr__title--rooms">Rooms in the showroom</h2>
+              <span className="vsr__choose">Search by room, moodboard or tile</span>
+            </div>
+            <RoomFinder records={records} loaded={loaded} error={error}
+              onOpen={(r) => navigate(`${BASE}/${r.spaceId}`)}
+              onRetry={() => void loadStudio()}
+              canRetryRoom={(r) => Boolean(r.studio && r.status === 'failed' && (me?.role === 'admin' || r.studio.createdBy === me?.id))}
+              onRetryRoom={async (r) => { const err = await retryStudio(r.studio!.id); push(err ?? 'Making the 360° view again') }} />
+          </section>
 
           <p className="vsr__note">
             Every room is a 360° photographic visualisation made for this showroom with Tile Theory's image AI.
@@ -193,44 +185,6 @@ function ShowroomOverview() {
         </section>
       </div>
     </div>
-  )
-}
-
-/*
-  A ROOM FROM THE STUDIO, on the overview: its picture, its category, and
-  where its 360° has got to. Only a ready one opens; a failed one can be tried
-  again by whoever added it, or an Admin.
-*/
-function StudioCard({ room, onOpen }: { room: StudioRoom; onOpen: () => void }) {
-  const me = useAuthStore((s) => s.user)
-  const retry = useStudioRooms((s) => s.retry)
-  const push = useToastStore((s) => s.push)
-  const mine = me?.role === 'admin' || room.createdBy === me?.id
-  const ready = room.status === 'ready'
-  return (
-    <article className={`vsr__scard is-${room.status}`}>
-      <button className="vsr__scardopen" onClick={onOpen} disabled={!ready}
-        aria-label={ready ? `Walk round ${room.name} in 360°` : `${room.name} — its 360° view is not ready`}>
-        <span className="vsr__zoneimg"><img src={assetUrl(room.imageKey, 'card')} alt="" loading="lazy" /></span>
-        <span className="vsr__scardstate">
-          {ready ? <>360°</> : room.status === 'generating' ? <><i className="vsr__spin" aria-hidden /> Making the 360° view…</> : <>360° not made</>}
-        </span>
-        <span className="vsr__scardbody">
-          <em>{room.category}</em>
-          <strong>{room.name}</strong>
-        </span>
-      </button>
-      {room.status === 'failed' && (
-        <div className="vsr__scardfail">
-          <p>{room.error ?? 'The 360° view could not be made.'}</p>
-          {mine && (
-            <button onClick={async () => { const err = await retry(room.id); push(err ?? 'Making the 360° view again') }}>
-              Try again
-            </button>
-          )}
-        </div>
-      )}
-    </article>
   )
 }
 
@@ -247,7 +201,14 @@ function ShowroomRoomView({ roomId }: { roomId: string }) {
   const loadStudio = useStudioRooms((s) => s.load)
   const removeStudio = useStudioRooms((s) => s.remove)
   const retryStudio = useStudioRooms((s) => s.retry)
-  useEffect(() => { if (isStudio && !studioLoaded) void loadStudio() }, [isStudio, studioLoaded, loadStudio])
+  /* Read everywhere, not only in studio rooms: the wings' aisle arrows into
+     their rooms come from this list too. */
+  useEffect(() => { if (!studioLoaded) void loadStudio() }, [studioLoaded, loadStudio])
+  const { records, loaded: recordsLoaded, error: recordsError } = useShowroomRooms()
+  /* Which drawer is open over the room: the finder (from a wing's aisle arrow
+     or the Rooms button), or this room's details. The viewer stays mounted
+     underneath, so closing it leaves you exactly where you were looking. */
+  const [drawer, setDrawer] = useState<null | { kind: 'find'; wing: Wing | null } | { kind: 'details' }>(null)
   const studio = isStudio ? studioRooms.find((r) => studioSpaceId(r.id) === roomId) ?? null : null
   const me = useAuthStore((s) => s.user)
   const push = useToastStore((s) => s.push)
@@ -267,11 +228,58 @@ function ShowroomRoomView({ roomId }: { roomId: string }) {
   /* Bumped to rebuild the viewer from nothing after the GPU lets go of it. */
   const [build, setBuild] = useState(0)
 
+  /*
+    WHERE YOU CAME IN FROM. Stepping off the showroom floor into a room — by
+    an arrow, the room bar, the finder or search — remembers the place and the
+    way you were facing, and carries them while you move round the room (or
+    on through its doorways). "Back" returns you there, looking the same way,
+    instead of to the first panorama.
+  */
+  const from = viewpoint(params.get('from'))
+  const fromLook = params.get('fromLook')
+  const lookParam = parseLook(params.get('look'))
+
+  const originFor = useCallback((target: string): string => {
+    const here = viewpoint(arrived ?? viewId)
+    if (viewpoint(target)?.room === 'showroom') return ''
+    if (here?.room === 'showroom') {
+      const look = api.current?.getView()
+      return `&from=${here.id}${look ? `&fromLook=${fmtLook(look)}` : ''}`
+    }
+    return from ? `&from=${from.id}${fromLook ? `&fromLook=${fromLook}` : ''}` : ''
+  }, [arrived, viewId, from, fromLook])
+
   const go = useCallback((to: string) => {
+    /* A wing's aisle arrow opens its rooms, already narrowed to that wing. */
+    if (to.startsWith(COLLECTION_PREFIX)) {
+      setDrawer({ kind: 'find', wing: wingById(to.slice(COLLECTION_PREFIX.length)) ?? null })
+      return
+    }
     const v = viewpoint(to)
     if (!v) return
-    navigate(`${BASE}/${v.room}?v=${v.id}`, { replace: true })
-  }, [navigate])
+    navigate(`${BASE}/${v.room}?v=${v.id}${originFor(v.id)}`, { replace: true })
+  }, [navigate, originFor])
+
+  /* Into a room picked in the finder. */
+  const enter = useCallback((r: RoomRecord) => {
+    const target = showroomRoom(r.spaceId)
+    if (!target) return
+    setDrawer(null)
+    navigate(`${BASE}/${target.id}?v=${target.entry}${originFor(target.entry)}`, { replace: true })
+  }, [navigate, originFor])
+
+  /*
+    BACK: to where you came in, facing the way you were — or, for a room
+    opened straight from the overview or search, to the wing it belongs in,
+    looking down its aisle; or else to the overview.
+  */
+  const thisRecord = records.find((r) => r.spaceId === room?.id)
+  const backTo = from ?? (thisRecord ? viewpoint(wingFor(thisRecord.category)?.id) : undefined)
+  const goBack = () => {
+    if (!backTo) { navigate(BASE); return }
+    const look = from ? fromLook : '0.5000,-0.040'
+    navigate(`${BASE}/${backTo.room}?v=${backTo.id}${look ? `&look=${look}` : ''}`, { replace: true })
+  }
 
   /* The quick tour: move on once the place is up and has been seen a while. */
   const touring = params.get('tour') === '1'
@@ -300,6 +308,13 @@ function ShowroomRoomView({ roomId }: { roomId: string }) {
       setParams(next, { replace: true })
     }
   }, [room, viewId])  // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!drawer) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setDrawer(null) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [drawer])
 
   /* The instruction goes once somebody has moved, or after a while. */
   useEffect(() => {
@@ -369,6 +384,7 @@ function ShowroomRoomView({ roomId }: { roomId: string }) {
           <ShowroomViewer
             key={build}
             viewId={viewId}
+            look={lookParam ? ({ id: viewId, ...lookParam } satisfies ViewerLook) : null}
             onGo={(to) => { setHint(false); go(to) }}
             onReady={(a) => { api.current = a }}
             onStatus={setStatus}
@@ -417,6 +433,26 @@ function ShowroomRoomView({ roomId }: { roomId: string }) {
           </div>
         )}
 
+        {drawer && (
+          <aside className="vsr__drawer" role="dialog"
+            aria-label={drawer.kind === 'details' ? 'About this room' : 'Find a room'}
+            onPointerDown={(e) => e.stopPropagation()}>
+            <header className="vsr__drawerhead">
+              <h2>{drawer.kind === 'details' ? 'About this room'
+                : drawer.wing ? `Rooms in ${drawer.wing.name}` : 'Rooms in the showroom'}</h2>
+              <button onClick={() => setDrawer(null)} aria-label="Close">×</button>
+            </header>
+            <div className="vsr__drawerbody">
+              {drawer.kind === 'details' ? (
+                <RoomDetails record={records.find((r) => r.spaceId === shownRoom.id) ?? null} />
+              ) : (
+                <RoomFinder records={records} loaded={recordsLoaded} error={recordsError}
+                  wing={drawer.wing} onOpen={enter} onRetry={() => void loadStudio()} />
+              )}
+            </div>
+          </aside>
+        )}
+
         {studio && photo && (
           <div className="vsr__photo">
             <img src={assetUrl(studio.imageKey, 'full')} alt={studio.name} />
@@ -426,8 +462,9 @@ function ShowroomRoomView({ roomId }: { roomId: string }) {
         {/* ---- the chrome: small, at the edges, never over the middle ---- */}
 
         <div className="vsr__top">
-          <button className="vsr__chip vsr__back" onClick={() => navigate(BASE)} aria-label="Back to the showroom overview">
-            <ArrowLeft /> <span>Showroom</span>
+          <button className="vsr__chip vsr__back" onClick={goBack}
+            aria-label={backTo ? `Back to ${backTo.name}` : 'Back to the showroom overview'}>
+            <ArrowLeft /> <span>{backTo ? backTo.name : 'Showroom'}</span>
           </button>
           <div className="vsr__where">
             <strong>{shownRoom.name}</strong>
@@ -448,6 +485,15 @@ function ShowroomRoomView({ roomId }: { roomId: string }) {
             </button>
           )}
           <span className="vsr__grow" />
+          <button className="vsr__chip" onClick={() => setDrawer({ kind: 'find', wing: wingById(here?.id) ?? null })}
+            aria-label="Find a room">
+            <SearchGlyph /> <span>Rooms</span>
+          </button>
+          {shownRoom.id !== 'showroom' && (
+            <button className="vsr__chip" onClick={() => setDrawer({ kind: 'details' })} aria-label="About this room">
+              <InfoGlyph /> <span>Details</span>
+            </button>
+          )}
           {studio && (me?.role === 'admin' || studio.createdBy === me?.id) && (
             <button className="vsr__chip" onClick={async () => {
               const err = await retryStudio(studio.id)
@@ -532,6 +578,8 @@ function ArrowRight() { return <svg viewBox="0 0 24 24" width="17" height="17" {
 function ArrowLeft() { return <svg viewBox="0 0 24 24" width="17" height="17" {...G}><path d="M15 5l-7 7 7 7" /></svg> }
 function ExpandGlyph() { return <svg viewBox="0 0 24 24" width="18" height="18" {...G}><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg> }
 function ShrinkGlyph() { return <svg viewBox="0 0 24 24" width="18" height="18" {...G}><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /></svg> }
+function SearchGlyph() { return <svg viewBox="0 0 24 24" width="17" height="17" {...G}><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg> }
+function InfoGlyph() { return <svg viewBox="0 0 24 24" width="17" height="17" {...G}><circle cx="12" cy="12" r="8.5" /><path d="M12 11v5M12 8h.01" /></svg> }
 function PlayGlyph() { return <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden><path d="M8 5.5v13l11-6.5z" fill="currentColor" /></svg> }
 function PersonGlyph() { return <svg viewBox="0 0 24 24" width="24" height="24" {...G}><circle cx="12" cy="8" r="3.6" /><path d="M5 20c.8-3.8 3.6-5.6 7-5.6s6.2 1.8 7 5.6" /></svg> }
 function TilesGlyph() { return <svg viewBox="0 0 24 24" width="24" height="24" {...G}><rect x="4" y="4" width="16" height="16" rx="1.5" /><path d="M12 4v16M4 12h16" /></svg> }

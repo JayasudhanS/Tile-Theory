@@ -1,17 +1,30 @@
 import { create } from 'zustand'
 import { api } from './apiClient'
 import { assetUrl, corsSafeAssetUrl } from '../components/TileImage'
-import { registerStudioRoom, forgetStudioRoom, STUDIO_PREFIX } from './showroom'
+import {
+  registerStudioRoom, forgetStudioRoom, setWingCollections, wingFor, STUDIO_PREFIX,
+} from './showroom'
 
 /*
   ROOMS FROM THE STUDIO, in TT Virtual Showroom.
 
   When someone approves a mockup made from a Moodboard or Free Style and says
   yes to the showroom, the server keeps the picture and makes a 360° panorama
-  of the same room in the background (backend showroom/studioRooms.ts). This
-  store lists them, registers each ready one with the viewer, and checks back
-  every few seconds while any is still being made.
+  of the same room in the background (backend showroom/studioRooms.ts). The
+  database is the one list of them: this store reads it, registers each ready
+  room with the viewer, puts an aisle arrow into each wing that has rooms of
+  its own, and checks back every few seconds while any is still being made.
+  Nothing here is a second catalogue — a new room appears the next time the
+  list is read.
 */
+
+export interface RoomBoard {
+  id: string
+  kind: 'moodboard' | 'freestyle'
+  name: string
+  number: number | null
+  productIds: string[]
+}
 
 export interface StudioRoom {
   id: string
@@ -26,6 +39,10 @@ export interface StudioRoom {
   placements: { surface: string; productId: string; size?: string }[]
   enhanced: boolean
   source: string
+  /** The board it was made from, by id — null when none was recorded. */
+  boardId: string | null
+  /** That board, resolved by the server; null if missing or since deleted. */
+  board: RoomBoard | null
   createdBy: string | null
   createdAt: string
 }
@@ -35,6 +52,7 @@ export const studioSpaceId = (id: string) => `${STUDIO_PREFIX}${id}`
 
 function register(rooms: StudioRoom[], before: StudioRoom[]) {
   for (const r of before) forgetStudioRoom(studioSpaceId(r.id))
+  const perWing = new Map<string, number>()
   for (const r of rooms) {
     if (r.status !== 'ready' || !r.panoKey) continue
     const id = studioSpaceId(r.id)
@@ -47,12 +65,17 @@ function register(rooms: StudioRoom[], before: StudioRoom[]) {
         facing: 0.5, hotspots: [],
       },
     )
+    const wing = wingFor(r.category)
+    if (wing) perWing.set(wing.id, (perWing.get(wing.id) ?? 0) + 1)
   }
+  setWingCollections(perWing)
 }
 
 interface StudioState {
   rooms: StudioRoom[]
   loaded: boolean
+  /** Why the list could not be read, if it could not. */
+  error: string | null
   load: () => Promise<void>
   retry: (id: string) => Promise<string | null>
   remove: (id: string, reason: string) => Promise<string | null>
@@ -63,12 +86,16 @@ let timer: number | null = null
 export const useStudioRooms = create<StudioState>((set, get) => ({
   rooms: [],
   loaded: false,
+  error: null,
 
   load: async () => {
     const res = await api<StudioRoom[]>('/api/showroom/rooms')
-    if (!res.ok) { set({ loaded: true }); return }
+    if (!res.ok) {
+      set({ loaded: true, error: res.offline ? 'Cannot reach the Tile Theory server.' : res.error })
+      return
+    }
     register(res.data, get().rooms)
-    set({ rooms: res.data, loaded: true })
+    set({ rooms: res.data, loaded: true, error: null })
     /* While a 360° is being made, look again shortly. */
     if (timer) window.clearTimeout(timer)
     timer = res.data.some((r) => r.status === 'generating')

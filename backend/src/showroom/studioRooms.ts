@@ -1,8 +1,8 @@
 import { randomBytes } from 'node:crypto'
-import { desc, eq } from 'drizzle-orm'
+import { desc, eq, inArray } from 'drizzle-orm'
 import sharp from 'sharp'
 import { db } from '../db/client.js'
-import { showroomRooms } from '../db/schema.js'
+import { designs, showroomRooms } from '../db/schema.js'
 import { storage } from '../storage/index.js'
 import { processImage } from '../assets/images.js'
 import * as assetsRepo from '../repo/assets.js'
@@ -53,20 +53,53 @@ export interface ApiShowroomRoom {
   placements: { surface: string; productId: string; size?: string }[]
   enhanced: boolean
   source: string
+  /** The board it was made from, by its stable id — null if none was recorded. */
+  boardId: string | null
+  /*
+    That board, as it is now: resolved by id, never by name. Null when the room
+    has no board recorded, or the board has since been deleted — the app says
+    which, rather than guessing.
+  */
+  board: ApiRoomBoard | null
   createdBy: string | null
   createdAt: string
 }
 
-export const toApi = (r: ShowroomRoomRow): ApiShowroomRoom => ({
+export interface ApiRoomBoard {
+  id: string
+  kind: 'moodboard' | 'freestyle'
+  name: string
+  /** A moodboard's number (MB-007); Free Style boards have none. */
+  number: number | null
+  /** The board's tiles, in board order. */
+  productIds: string[]
+}
+
+type DesignRow = typeof designs.$inferSelect
+const boardOf = (d: DesignRow): ApiRoomBoard => ({
+  id: d.id, kind: d.kind, name: d.name, number: d.number ?? null,
+  productIds: [...new Set((d.items ?? [])
+    .map((i) => i as { kind?: string; productId?: string; z?: number })
+    .filter((i) => i.kind === 'material' && i.productId)
+    .sort((a, b) => (a.z ?? 0) - (b.z ?? 0))
+    .map((i) => i.productId!))],
+})
+
+export const toApi = (r: ShowroomRoomRow, board: DesignRow | undefined = undefined): ApiShowroomRoom => ({
   id: r.id, name: r.name, category: r.category, description: r.description,
   imageKey: r.imageKey, panoKey: r.panoKey, status: r.status, error: r.error,
   productIds: r.productIds, placements: r.placements, enhanced: r.enhanced,
-  source: r.source, createdBy: r.createdBy, createdAt: r.createdAt,
+  source: r.source, boardId: r.boardId, board: board ? boardOf(board) : null,
+  createdBy: r.createdBy, createdAt: r.createdAt,
 })
 
 export async function listRooms(): Promise<ApiShowroomRoom[]> {
   const rows = await db.select().from(showroomRooms).orderBy(desc(showroomRooms.createdAt))
-  return rows.map(toApi)
+  /* Each room's board in one query, by id. */
+  const ids = [...new Set(rows.map((r) => r.boardId).filter((x): x is string => Boolean(x)))]
+  const boards = ids.length ? await db.select().from(designs).where(inArray(designs.id, ids)) : []
+  const byId = new Map(boards.map((b) => [b.id, b]))
+  return rows.map((r) => toApi(r, r.boardId ? byId.get(r.boardId) : undefined))
 }
 
 export async function getRoom(id: string): Promise<ShowroomRoomRow | undefined> {

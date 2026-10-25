@@ -285,9 +285,28 @@ async function addToShowroom(
   return room.id
 }
 
+/*
+  ONE APPROVAL PER PREVIEW. A double tap — or a retried request on a flaky
+  connection — must not make two mockups and two showroom rooms from one
+  picture. The status check below catches a second approval that arrives
+  after the first finished; this catches one that arrives while it runs.
+*/
+const approving = new Set<string>()
+
 rendersRouter.post('/renders/:id/approve', requireAuth, route(async (req, res) => {
+  const renderId = param(req, 'id')
+  if (approving.has(renderId)) throw new ApiError(409, 'That preview is already being approved.')
+  approving.add(renderId)
+  try {
+    await approveRender(req, res, renderId)
+  } finally {
+    approving.delete(renderId)
+  }
+}))
+
+async function approveRender(req: Request, res: import('express').Response, renderId: string) {
   const input = parseBody(approveSchema, req.body)
-  const render = await rendersRepo.getRender(param(req, 'id'))
+  const render = await rendersRepo.getRender(renderId)
   if (!render) throw notFound('That preview is gone — generate it again.')
   if (render.createdBy !== req.user!.id && !isAdmin(req)) throw new ApiError(403, 'That preview belongs to someone else.')
   if (render.status !== 'draft') throw new ApiError(409, 'That mockup is already saved.')
@@ -334,7 +353,7 @@ rendersRouter.post('/renders/:id/approve', requireAuth, route(async (req, res) =
     ? await addToShowroom(req, render, input.showroom, saved?.name ?? fallback)
     : null
   res.json({ destination: 'rendered', render: saved, showroomRoomId })
-}))
+}
 
 /* ------------------------------------------------------------ read, delete */
 

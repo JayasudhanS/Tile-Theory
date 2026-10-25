@@ -67,10 +67,12 @@ import showroomCard from '../assets/showroom/showroom-lobby-card.webp'
 export type ShowroomRoomId = string
 
 export interface Hotspot {
-  /** The viewpoint it leads to. */
+  /** The viewpoint it leads to — or `collection:<wing>`, a wing's rooms (below). */
   to: string
   u: number
   v: number
+  /** What the arrow says, when it does not lead to a single viewpoint. */
+  label?: string
 }
 
 export interface Viewpoint {
@@ -273,4 +275,62 @@ export function arrivalFacing(from: Viewpoint | undefined, to: Viewpoint, curren
   const back = to.hotspots.find((h) => h.to === from.id)
     ?? to.hotspots.find((h) => viewpoint(h.to)?.room === from.room)
   return back ? (back.u + 0.5) % 1 : to.facing
+}
+
+/* ------------------------------------------------------- wings and their rooms */
+
+/*
+  EACH WING LEADS ON TO ITS ROOMS FROM THE STUDIO.
+
+  Every wing was drawn as an aisle that runs on, straight ahead, to more lit
+  displays in the distance — so that is where its collection is entered: an
+  arrow on the aisle floor, "More living rooms · 3", that opens the rooms
+  made in the studio under the wing's categories. Only rooms that really exist
+  are listed, and the arrow is not drawn when there are none.
+
+  Which categories belong where follows the signage the wings were drawn with.
+  A category no wing claims (Parking, Commercial, Other…) is still found by the
+  showroom's search and its Rooms list; it simply has no aisle of its own.
+*/
+export const COLLECTION_PREFIX = 'collection:'
+
+export interface Wing {
+  /** The wing's viewpoint. */
+  id: string
+  name: string
+  /** Lower-case category words it holds. */
+  categories: string[]
+  /** Where its aisle arrow stands. */
+  u: number
+  v: number
+  /** "living rooms" — how the arrow and the panel name what is in it. */
+  noun: string
+}
+
+export const WINGS: Wing[] = [
+  { id: 'showroom-living-wing', name: 'Living & Dining', noun: 'living & dining rooms', u: 0.5, v: 0.6,
+    categories: ['living room', 'living', 'lounge', 'family room', 'dining', 'dining room', 'study', 'pooja room', 'pooja'] },
+  { id: 'showroom-kitchen-wing', name: 'Kitchen & Bath', noun: 'kitchens & bathrooms', u: 0.5, v: 0.6,
+    categories: ['kitchen', 'bathroom', 'bath', 'powder room', 'washroom', 'utility', 'laundry'] },
+  { id: 'showroom-bedroom-wing', name: 'Bedroom Suites', noun: 'bedrooms', u: 0.5, v: 0.6,
+    categories: ['bedroom', 'master bedroom', 'kids room', 'guest room', 'wardrobe', 'balcony'] },
+]
+
+export const categoryKey = (c: string) => c.trim().toLowerCase().replace(/\s+/g, ' ')
+export const wingFor = (category: string) => WINGS.find((w) => w.categories.includes(categoryKey(category)))
+export const wingById = (id: string | null | undefined) => WINGS.find((w) => w.id === id)
+
+/*
+  The aisle arrows, kept in step with the rooms that exist: called whenever the
+  studio's rooms load. `ready` is how many rooms each wing can be entered into.
+*/
+export function setWingCollections(ready: Map<string, number>) {
+  for (const wing of WINGS) {
+    const at = byId.get(wing.id)
+    if (!at) continue
+    const to = `${COLLECTION_PREFIX}${wing.id}`
+    at.hotspots = at.hotspots.filter((h) => h.to !== to)
+    const n = ready.get(wing.id) ?? 0
+    if (n > 0) at.hotspots.push({ to, u: wing.u, v: wing.v, label: `More ${wing.noun} · ${n}` })
+  }
 }

@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { repository } from '../data/repository'
 import { assetUrl, TileImage } from './TileImage'
 import { categoryKey, type Wing } from '../data/showroom'
 import { categoriesOf, matches, type RoomRecord } from '../data/showroomSearch'
-import { moodboardCode } from '../data/ttMoodboards'
+import { boardPath, moodboardCode } from '../data/ttMoodboards'
 import './ShowroomPanels.css'
 
 /*
@@ -158,7 +159,8 @@ export function RoomDetails({ record }: { record: RoomRecord | null }) {
         {record.builtIn ? (
           <p className="rdet__note">One of the rooms the showroom was built with — not made from a moodboard.</p>
         ) : record.board ? (
-          <div className="rdet__board">
+          <Link className="rdet__board" to={boardPath(record.board)}
+            aria-label={`Open ${record.board.kind === 'moodboard' ? `moodboard ${moodboardCode(record.board.number)}` : 'the Free Style board'} ${record.board.name} in TT Moodboards`}>
             <span className="rdet__kind">
               {record.board.kind === 'moodboard' ? `Moodboard ${moodboardCode(record.board.number)}` : 'Free Style board'}
             </span>
@@ -173,7 +175,8 @@ export function RoomDetails({ record }: { record: RoomRecord | null }) {
                 ))}
               </ul>
             )}
-          </div>
+            <span className="rdet__open">Open in TT Moodboards <ArrowGlyph /></span>
+          </Link>
         ) : record.boardId ? (
           <p className="rdet__note">The board this room was made from has since been deleted.</p>
         ) : (
@@ -213,6 +216,14 @@ export function RoomDetails({ record }: { record: RoomRecord | null }) {
         </p>
       )}
     </div>
+  )
+}
+
+function ArrowGlyph() {
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M5 12h14M13 6l6 6-6 6" />
+    </svg>
   )
 }
 

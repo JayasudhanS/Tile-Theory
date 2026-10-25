@@ -22,7 +22,11 @@ export const moodboardCode = (n: number | null | undefined) =>
 export const numberedName = (b: { name: string; number?: number | null }) =>
   [moodboardCode(b.number), b.name].filter(Boolean).join(' · ')
 
-export const SURFACES = ['Floor', 'Walls', 'Feature wall', 'Accents'] as const
+/** Where a board opens in TT Moodboards: its Moodboard page, or Free Style with it loaded. */
+export const boardPath = (b: { id: string; kind: string }) =>
+  b.kind === 'moodboard' ? `/deco/moodboards/${b.id}` : `/deco/freestyle?board=${b.id}`
+
+export const SURFACES =['Floor', 'Walls', 'Feature wall', 'Accents'] as const
 export const surfaceFor = (i: number) => SURFACES[Math.min(i, SURFACES.length - 1)] ?? 'Accents'
 
 /** The tiles on a design, in board order, once each. */

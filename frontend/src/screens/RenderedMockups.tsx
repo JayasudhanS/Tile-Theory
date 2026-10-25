@@ -6,7 +6,7 @@ import { useUiStore } from '../store/useUiStore'
 import { useShareStore } from '../store/useShareStore'
 import { useToastStore } from '../store/useToastStore'
 import { assetUrl, TileImage } from '../components/TileImage'
-import { boardSection, boardTiles, discardMockup, getDesign, listRendered } from '../data/ttMoodboards'
+import { boardPath, boardSection, boardTiles, discardMockup, getDesign, listRendered } from '../data/ttMoodboards'
 import { MiniTray } from '../components/tt/MiniTray'
 import { askReason } from '../components/ReasonPrompt'
 import type { Design, Product, Render } from '../data/types'
@@ -272,7 +272,7 @@ export function RenderedMockups() {
             {board && (
               <div className="mkdet__tilesect">
                 <h3>Made from this board</h3>
-                <button className="mkdet__board" onClick={() => navigate(`/deco/freestyle?board=${board.id}`)}>
+                <button className="mkdet__board" onClick={() => navigate(boardPath(board))}>
                   <span className="mkdet__boardtray"><MiniTray design={board} /></span>
                   <span className="mkdet__boardtext">
                     <strong>{board.name}</strong>

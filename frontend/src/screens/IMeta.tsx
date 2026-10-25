@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { repository, getCatalogueVersion } from '../data/repository'
-import { listRendered } from '../data/ttMoodboards'
+import { boardPath, listRendered } from '../data/ttMoodboards'
 import { useUiStore } from '../store/useUiStore'
 import { useAuthStore } from '../store/useAuthStore'
 import { useToastStore } from '../store/useToastStore'
@@ -309,7 +309,7 @@ export function IMeta() {
             <div className="metacard__acts">
               <button className="pillbtn" onClick={() => api.current?.exitFocus()}>Back to the room</button>
               {focused.kind === 'ai' && focused.render?.boardId && (
-                <button className="pillbtn" onClick={() => navigate(`/deco/freestyle?board=${focused.render!.boardId}`)}>
+                <button className="pillbtn" onClick={() => navigate(boardPath({ id: focused.render!.boardId!, kind: focused.render!.source }))}>
                   Edit the board
                 </button>
               )}

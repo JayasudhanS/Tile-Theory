@@ -56,7 +56,7 @@ async function seed() {
     process.exit(1)
   }
 
-  console.log('Seeding HYBRID catalogue…')
+  console.log('Seeding the Tile Theory sample catalogue…')
 
   /* Clear in dependency order. */
   await db.delete(videoProducts)

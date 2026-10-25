@@ -1,4 +1,4 @@
-import { Router } from 'express'
+import { Router, type RequestHandler } from 'express'
 import { z } from 'zod'
 import { route, param, parseBody, ApiError, notFound } from '../http.js'
 import { verifyPassword } from '../auth/passwords.js'
@@ -321,7 +321,22 @@ authRouter.delete('/users/:id', requireAdmin, route(async (req, res) => {
   256-bit secret — so saying "expired" rather than "invalid" costs nothing and
   saves them guessing why a link they were legitimately sent will not work.
 */
-authRouter.get('/reset/:token', route(async (req, res) => {
+/*
+  Both are public by nature — the person holding a link has no session yet — so
+  they are limited per visitor like every other public route. The token itself
+  is 256 random bits and cannot be guessed; this stops the endpoints being used
+  as a free way to make the server do database lookups.
+*/
+const redeemLimit: RequestHandler = (req, _res, next) => {
+  const quota = rateLimit(`redeem:${req.ip ?? 'unknown'}`, 30, 15 * 60_000)
+  if (!quota.allowed) {
+    next(new ApiError(429, 'Too many attempts. Try again in a few minutes.'))
+    return
+  }
+  next()
+}
+
+authRouter.get('/reset/:token', redeemLimit, route(async (req, res) => {
   const state = await inspectToken(param(req, 'token'))
   if (!state.ok) {
     res.json({ valid: false, reason: state.reason })
@@ -343,7 +358,7 @@ const resetSchema = z.object({
   name: z.string().max(120).optional(),
 })
 
-authRouter.post('/reset-password', route(async (req, res) => {
+authRouter.post('/reset-password', redeemLimit, route(async (req, res) => {
   const { token, password, name } = parseBody(resetSchema, req.body)
 
   const state = await inspectToken(token)
@@ -384,7 +399,7 @@ authRouter.post('/reset-password', route(async (req, res) => {
     reset: true,
     email: state.user.email,
     message: state.row.kind === 'setup'
-      ? 'Your HYBRID account is ready.'
+      ? 'Your Tile Theory account is ready.'
       : 'Your password has been changed.',
   })
 }))

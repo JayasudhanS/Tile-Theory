@@ -30,7 +30,7 @@ export function renderLandingPage(bundle, { pdfUrl, shareUrl }) {
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>${esc(bundle.title)} — HYBRID</title>
+<title>${esc(bundle.title)} — Tile Theory</title>
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -105,7 +105,7 @@ export function renderLandingPage(bundle, { pdfUrl, shareUrl }) {
 ${groups.map((g) => renderGroup(g, shareUrl)).join('')}
 
 <footer>
-  Specifications are drawn live from the HYBRID catalogue.<br>
+  Specifications are drawn live from the Tile Theory catalogue.<br>
   Colour reproduction on screen is indicative.<br><br>
   <span style="font-size:11px">${esc(shareUrl)}</span>
 </footer>

@@ -1,4 +1,4 @@
-import sharp from 'sharp'
+import sharp, { type OverlayOptions } from 'sharp'
 import { face as loadFace, type Face } from './fonts.js'
 
 /*
@@ -430,7 +430,7 @@ export async function composeBoard(tiles: BoardTile[], opts: { width?: number } 
   const bold = loadFace('bold')
   const layout = layoutBoard(tiles, fontMeasure(regular, bold))
 
-  const layers: sharp.OverlayOptions[] = []
+  const layers: OverlayOptions[] = []
   for (const p of layout.panels) {
     const tile = tiles[p.tile]
     if (!tile) continue

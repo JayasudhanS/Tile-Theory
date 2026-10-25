@@ -54,7 +54,7 @@ const CONTENT_W = W - 108
 
 export async function renderSharePdf(bundle, shareUrl) {
   const doc = new PDFDocument({ ...PAGE, autoFirstPage: false, info: {
-    Title: bundle.title, Author: 'HYBRID', Creator: 'HYBRID Showroom',
+    Title: bundle.title, Author: 'Tile Theory', Creator: 'Tile Theory',
   } })
 
   const chunks = []
@@ -316,7 +316,7 @@ function boardPage(doc, title, label) {
   doc.font(F.bold).fontSize(7.5).fillColor('#000000')
      .text(title.toUpperCase(), PM, PM, { width: W - PM * 2 - 120, characterSpacing: 0.8, lineBreak: false, ellipsis: true })
   doc.font(F.regular).fontSize(6.5).fillColor('#8a8a8a')
-     .text(`${label.toUpperCase()}  ·  HYBRID`, PM, PM + 1, { width: W - PM * 2, align: 'right', characterSpacing: 0.8, lineBreak: false })
+     .text(`${label.toUpperCase()}  ·  TILE THEORY`, PM, PM + 1, { width: W - PM * 2, align: 'right', characterSpacing: 0.8, lineBreak: false })
   const y = PM + 16
   doc.moveTo(PM, y).lineTo(W - PM, y).lineWidth(0.5).stroke(RULE)
   return y + 12
@@ -493,7 +493,7 @@ function backPage(doc, bundle, qrBuf, shareUrl) {
      .text(`Prepared ${formatDate(bundle.createdAt)}${bundle.clientName ? ` for ${bundle.clientName}` : ''}`,
            54, H - 80, { width: CONTENT_W, align: 'center' })
   doc.fontSize(7.5).fillColor(FAINT)
-     .text('Specifications are drawn live from the HYBRID catalogue. Colour reproduction in print is indicative.',
+     .text('Specifications are drawn live from the Tile Theory catalogue. Colour reproduction in print is indicative.',
            54, H - 66, { width: CONTENT_W, align: 'center' })
 }
 

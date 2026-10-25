@@ -39,7 +39,22 @@ npm install
 npm run dev
 ```
 
-Backend details, API reference and deployment: [`backend/README.md`](backend/README.md).
+Backend details and API reference: [`backend/README.md`](backend/README.md).
+Putting it on a server: [`DEPLOYMENT.md`](DEPLOYMENT.md).
+
+### Tests
+
+```bash
+cd backend  && npm test        # API, auth, uploads, PDFs, migrations — on a throwaway database
+cd frontend && npm test        # room queues, navigation data, components, accessibility behaviour
+cd backend  && npm run typecheck
+cd frontend && npm run typecheck
+```
+
+The backend suite builds its own database and upload folder and never touches
+the development ones. Nothing in either suite calls a paid service (image
+generation and email are stubbed), so a green run says nothing about those live
+connections — see `DEPLOYMENT.md` → *After deploying: what to test*.
 
 ### Logins
 
@@ -66,6 +81,17 @@ real deployment set the public origin explicitly:
 ```bash
 PUBLIC_URL=https://share.yourcompany.com npm start
 ```
+
+A **production** server (`NODE_ENV=production`) refuses to start without a valid
+public `https://` `PUBLIC_URL`, rather than print a QR code nobody's phone can
+open.
+
+## Dependencies and development servers
+
+`npm run dev` (Vite) listens on every network interface so an iPad can reach it;
+the dev servers carry known advisories that never reach a production build (see
+`DEPLOYMENT.md`). Run them on a network you trust, never on the public internet.
+Production dependencies of both packages audit clean.
 
 ## The catalogue is written down once
 

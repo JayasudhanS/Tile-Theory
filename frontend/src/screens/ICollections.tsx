@@ -65,6 +65,7 @@ export function ICollections() {
           type="text"
           className="cols__input"
           placeholder="Search collections…"
+          aria-label="Search collections"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />

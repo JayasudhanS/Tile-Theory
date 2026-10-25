@@ -40,7 +40,7 @@ export const studioRouter = Router()
 
 /* ---------------------------------------------------------------- designs */
 
-const itemsSchema = z.array(z.record(z.unknown())).max(200)
+const itemsSchema = z.array(z.record(z.string(), z.unknown())).max(200)
 
 const designSchema = z.object({
   id: z.string().min(1).max(64).optional(),
@@ -167,7 +167,7 @@ studioRouter.delete('/designs/:id', requireAuth, route(async (req, res) => {
   const outcome = await studio.deleteDesign(param(req, 'id'))
   if (outcome === 'missing') throw notFound('Design not found')
   if (outcome === 'protected') {
-    throw new ApiError(409, 'This board ships with HYBRID and cannot be deleted. Duplicate it instead.')
+    throw new ApiError(409, 'This board ships with Tile Theory and cannot be deleted. Duplicate it instead.')
   }
   if (existing) await refreshIfPublished(existing.kind)
   if (existing?.kind === 'moodboard') {

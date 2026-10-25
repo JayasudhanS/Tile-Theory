@@ -87,7 +87,7 @@ export async function processImage(
 ): Promise<ProcessedAsset> {
   let image = sharp(buffer, { limitInputPixels: MAX_PIXELS })
   const meta = await image.metadata().catch(() => {
-    throw new Error('That file is not an image HYBRID can read.')
+    throw new Error('That file is not an image Tile Theory can read.')
   })
 
   if (!meta.format || !ACCEPTED.has(meta.format)) {

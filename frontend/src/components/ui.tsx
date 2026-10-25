@@ -26,6 +26,7 @@ export function SearchField({ value, onChange, placeholder, wide, onMic, onScan 
       <input
         type="search"
         name="search"
+        aria-label={placeholder ?? 'Search'}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder ?? 'Search…'}

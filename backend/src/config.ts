@@ -1,6 +1,7 @@
 import { networkInterfaces } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { corsAllowList, parseTrustProxy } from './security.js'
 
 /*
   One place for everything environment-dependent, so deploying means setting
@@ -73,6 +74,19 @@ export const DATABASE_AUTH_TOKEN = process.env.DATABASE_AUTH_TOKEN
 export const ASSETS_DIR = process.env.ASSETS_DIR ?? join(ROOT, 'assets')
 
 export const IS_PROD = process.env.NODE_ENV === 'production'
+
+/*
+  Which browser origins may call this API (see security.ts) and how many
+  reverse proxies stand in front of it. Both are read here, once, so the
+  server and the tests agree on what the environment said.
+*/
+export const CORS_ALLOW = corsAllowList({
+  corsOrigins: process.env.CORS_ORIGINS,
+  isProd: IS_PROD,
+  appUrl: APP_URL,
+  publicUrl: PUBLIC_URL,
+})
+export const TRUST_PROXY = parseTrustProxy(process.env.TRUST_PROXY)
 
 function lanAddress(): string {
   for (const list of Object.values(networkInterfaces())) {

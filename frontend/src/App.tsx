@@ -85,15 +85,13 @@ export function App() {
   }, [])
 
   /*
-    Opted into both v7 behaviours now rather than on the upgrade.
-
-    `v7_startTransition` wraps router state updates in React.startTransition,
-    and `v7_relativeSplatPath` fixes relative resolution inside splat routes —
-    which this app has several of (`/admin/*`, `/mockup/*`). Taking them early
-    means the migration is already done and the console is quiet.
+    React Router 7. The two behaviours this app opted into early under v6
+    (router updates wrapped in startTransition, and relative paths resolved
+    correctly inside splat routes such as `/admin/*` and `/mockup/*`) are the
+    defaults now, so there is nothing left to switch on.
   */
   return (
-    <HashRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <HashRouter>
       {/* Above everything, and only if the wait is long enough to notice. */}
       <Preload step={bootStep} />
       {/*

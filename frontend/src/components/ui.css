@@ -221,3 +221,7 @@
 
 /* The mic and scan buttons inside the search pill. */
 .searchfield__icon { min-width: 44px; min-height: 44px; }
+
+/* The sort menu is a native <select> inside a pill; the select itself was 15px tall,
+   under the 24px minimum for a touch or pointer target (WCAG 2.2, 2.5.8). */
+.sortsel select { min-height: 28px; }

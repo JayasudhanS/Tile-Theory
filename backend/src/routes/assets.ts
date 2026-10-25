@@ -195,11 +195,20 @@ attach('/attach/rooms/:id/render', { kind: 'room', column: 'renderKey', entityTy
 */
 export const assetFileRouter = Router()
 
+/* Letters, digits, "-" and "_": the shape of "2026-10" and of a generated id. */
+const SAFE_SEGMENT = /^[A-Za-z0-9_-]+$/
+
 assetFileRouter.get('/:kind/:year/:id/:variant', route(async (req, res) => {
   const kind = param(req, 'kind') as AssetKind
   if (!KINDS.includes(kind)) throw notFound('Asset not found')
 
-  const storageKey = `${kind}/${param(req, 'year')}/${param(req, 'id')}`
+  /* Two path segments come straight from the URL. The storage driver refuses a
+     key that escapes its root, but a key that is not a plausible asset key at
+     all should never get as far as the driver. */
+  const year = param(req, 'year')
+  const id = param(req, 'id')
+  if (!SAFE_SEGMENT.test(year) || !SAFE_SEGMENT.test(id)) throw notFound('Asset not found')
+  const storageKey = `${kind}/${year}/${id}`
   const variant = param(req, 'variant').replace(/\.(webp|png)$/, '')
   if (!variantsFor(kind).includes(variant)) {
     throw new ApiError(400, `Unknown variant "${variant}". Available: ${variantsFor(kind).join(', ')}.`)

@@ -1,4 +1,4 @@
-import sharp from 'sharp'
+import sharp, { type OverlayOptions } from 'sharp'
 
 /*
   IMAGE GENERATION — the one place HYBRID talks to an image model.
@@ -525,7 +525,7 @@ async function mockImage(req: GenerateRequest): Promise<Generated> {
       .composite([{ input: swatch, tile: true, gravity: 'northwest' }]).png().toBuffer()
   }
   const floorH = Math.round(H * 0.34)
-  const layers: sharp.OverlayOptions[] = []
+  const layers: OverlayOptions[] = []
   const floor = await band(tiles[0], W, floorH)
   if (floor) layers.push({ input: floor, top: H - floorH, left: 0 })
   const wall = await band(tiles[1], Math.round(W * 0.28), H - floorH)

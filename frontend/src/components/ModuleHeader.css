@@ -206,3 +206,22 @@
   box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 12%, transparent);
 }
 .mhead__right .pillbtn--dark:hover { background: var(--accent-bright); color: var(--accent-ink); }
+
+/*
+  A PHONE. The header is one row on an iPad: back button and title on the left,
+  the module's search or toolbar in the middle, actions on the right. At phone
+  width that row has no room, and the parts used to be drawn on top of each
+  other — the title under the toggles, the search field squeezed to nothing.
+  Here the row wraps: back + title + actions first, the search or toolbar on a
+  line of its own beneath them, full width.
+*/
+@media (max-width: 640px) {
+  .mhead { flex-wrap: wrap; gap: 10px 12px; }
+  .mhead__left { flex: 1 1 0; min-width: 0; }
+  .mhead__titles { min-width: 0; }
+  .mhead__title { font-size: 20px; white-space: normal; overflow-wrap: anywhere; }
+  .mhead__kicker { white-space: normal; }
+  .mhead__centre { order: 3; flex: 1 1 100%; justify-content: stretch; }
+  .mhead__centre > * { width: 100%; }
+  .mhead__right { margin-left: auto; }
+}

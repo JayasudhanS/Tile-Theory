@@ -254,7 +254,7 @@ disk, never for correctness.
 
 Writes are **upserts on a client-supplied id**, which is what makes offline work
 safe: the iPad saves locally, keeps going, and pushes the same design later
-without creating duplicates. Boards that ship with HYBRID (`origin: 'seed'`) are
+without creating duplicates. Boards that ship with Tile Theory (`origin: 'seed'`) are
 copied on edit and refuse deletion, so a showroom cannot destroy the samples.
 
 ### Share
@@ -267,25 +267,45 @@ copied on edit and refuse deletion, so a showroom cannot destroy the samples.
 
 ## Environment
 
+Everything is an environment variable (or a line in the gitignored `backend/.env`;
+a real variable wins over the file). The commented, complete list is
+[`.env.example`](.env.example). The essentials:
+
 | Variable | Default | Notes |
 |---|---|---|
+| `NODE_ENV` | — | `production` for a deployment (`npm run start:prod` sets it). A production server refuses to start on an unsafe `PUBLIC_URL`. |
 | `PORT` | `4000` | |
-| `PUBLIC_URL` | detected LAN address | **Must** be reachable from the client's phone — the QR points here |
-| `REALESRGAN_BIN` | `.data/tools/realesrgan/realesrgan-ncnn-vulkan[.exe]` | Real-ESRGAN, which enhances every AI picture |
-| `IMAGE_AI_TIMEOUT_MS_SHOWROOM` | `300000` | Budget for one 360° showroom room |
+| `PUBLIC_URL` | detected LAN address (development only) | **Must** be the public `https://` origin in production — the QR points here |
+| `TRUST_PROXY` | none | Reverse proxies in front (`1`). Needed for correct per-visitor rate limits. |
+| `CORS_ORIGINS` | production: `APP_URL` + `PUBLIC_URL`; development: any | Only for an app on a different origin |
 | `DATABASE_URL` | `file:.data/hybrid.db` | `libsql://…` for Turso |
 | `DATABASE_AUTH_TOKEN` | — | Turso only |
-| `ASSETS_DIR` | `./assets` | Videos and uploads on local disk |
-| `STORAGE_DRIVER` | `local` | Only `local` is implemented; see `src/storage/` |
+| `STORAGE_DRIVER` | `local` | `local` (`ASSETS_DIR`) or `r2` (Cloudflare R2, `R2_*`) |
+| `OPENAI_API_KEY` / `GEMINI_API_KEY` | — | Image generation; server-side only |
+| `REALESRGAN_BIN` | `.data/tools/realesrgan/realesrgan-ncnn-vulkan[.exe]` | Real-ESRGAN, which enhances every AI picture when present (needs a Vulkan GPU) |
+| `IMAGE_AI_TIMEOUT_MS_SHOWROOM` | `300000` | Budget for one 360° showroom room |
 
-## Deployment shape
+## Scripts
 
-One small VPS running Docker Compose: this service, a persistent volume for the
-SQLite file, and Caddy for TLS. Assets go to Cloudflare R2 — chosen for **zero
-egress fees**, which matters because client phones streaming video is pure
-egress and S3 would bill every view. Cloudflare's free CDN sits in front.
+| Command | |
+|---|---|
+| `npm run dev` | Development server with reload |
+| `npm run build` · `npm run start:prod` | Compile to `dist/` · run it as production |
+| `npm run typecheck` · `npm test` | |
+| `npm run db:migrate` | Create / update a **new** database from `drizzle/*.sql` |
+| `npm run db:generate` | After editing `src/db/schema.ts`: write the next migration |
+| `npm run db:push` | Development databases: sync the schema directly |
+| `npm run db:backup` | Consistent, verified copy of the database file |
+| `npm run db:seed` | Load the **sample** catalogue |
+| `npm run auth:create-admin -- <name>` | The first Admin |
+| `npm run sync:catalogue` | Regenerate the frontend's offline snapshot |
 
-Roughly $5–10/month, dominated by the VPS.
+## Deployment
+
+See [`../DEPLOYMENT.md`](../DEPLOYMENT.md): what runs where, configuration,
+database setup, backups and restore, the reverse-proxy routing (`/api`,
+`/assets`, `/s` to this server), fonts, and what can only be tested after a real
+deployment. No hosting platform is assumed.
 
 ## Roadmap
 

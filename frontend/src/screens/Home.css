@@ -565,7 +565,8 @@
   .thome__words { display: none; }
 }
 @media (max-width: 760px) {
-  .thome__search { width: var(--btn); padding: 0; justify-content: center; margin-right: 0; }
+  /* flex: none — on a phone the crowded top bar was squeezing this round button to 20px wide. */
+  .thome__search { flex: none; width: var(--btn); padding: 0; justify-content: center; margin-right: 0; }
   .thome__search span { display: none; }
   .thome__status > :not(.thome__live) { display: none; }
   .thome__ver { display: none; }

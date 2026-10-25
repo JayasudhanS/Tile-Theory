@@ -3,12 +3,16 @@
   "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "HYBRID backend — catalogue API, share bundles, QR and PDF delivery",
+  "description": "Tile Theory backend — catalogue API, share bundles, QR and PDF delivery",
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "start": "tsx src/server.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "start:prod": "node scripts/start-prod.mjs",
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
+    "db:migrate": "tsx scripts/migrate.ts",
+    "db:backup": "tsx scripts/backup-db.ts",
     "db:push": "drizzle-kit push",
     "db:seed": "tsx src/db/seed.ts",
     "db:studio": "drizzle-kit studio",
@@ -22,13 +26,13 @@
     "@aws-sdk/lib-storage": "^3.1115.0",
     "@libsql/client": "^0.14.0",
     "cors": "^2.8.5",
-    "drizzle-orm": "^0.36.4",
+    "drizzle-orm": "^0.45.4",
     "express": "^4.19.2",
     "multer": "^1.4.5-lts.1",
     "pdfkit": "^0.15.0",
     "qrcode": "^1.5.4",
-    "sharp": "^0.33.5",
-    "zod": "^3.23.8"
+    "sharp": "^0.35.5",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/cors": "^2.8.17",
@@ -38,10 +42,13 @@
     "@types/pdfkit": "^0.13.4",
     "@types/qrcode": "^1.5.5",
     "@types/supertest": "^7.2.1",
-    "drizzle-kit": "^0.28.1",
+    "drizzle-kit": "^0.31.11",
     "supertest": "^7.2.2",
     "tsx": "^4.19.2",
     "typescript": "^5.6.3",
     "vitest": "^4.1.11"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

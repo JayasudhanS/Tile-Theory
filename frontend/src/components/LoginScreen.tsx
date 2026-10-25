@@ -53,7 +53,7 @@ export function LoginScreen() {
         <label className="login__field">
           <span>Password</span>
           <div className="login__pw">
-            <input name="password" type={show ? 'text' : 'password'} autoComplete="current-password"
+            <input name="password" aria-label="Password" type={show ? 'text' : 'password'} autoComplete="current-password"
               value={password} onChange={(e) => { setPassword(e.target.value); if (error) clearError() }} required />
             <button type="button" className="login__peek" onClick={() => setShow((v) => !v)}
               aria-label={show ? 'Hide password' : 'Show password'}>

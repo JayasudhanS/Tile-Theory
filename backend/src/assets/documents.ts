@@ -74,7 +74,7 @@ export async function processDocument(
 
   const match = SIGNATURES[kind].find((s) => s.test(buffer))
   if (!match) {
-    throw new Error(`That file is not the kind HYBRID expected. ${FRIENDLY[kind]}`)
+    throw new Error(`That file is not the kind Tile Theory expected. ${FRIENDLY[kind]}`)
   }
 
   const base = `${kind}/${new Date().toISOString().slice(0, 7)}/${randomBytes(8).toString('hex')}`

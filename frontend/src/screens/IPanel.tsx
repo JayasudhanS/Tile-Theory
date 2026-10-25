@@ -180,7 +180,7 @@ export function IPanel() {
                 onScan={() => setAiOpen(true)}
               />
               <Toggle label="AI search" on={aiOn} onChange={(v) => { setAiOn(v); if (v) setAiOpen(true) }} />
-              <button className="ip__ai" onClick={() => setAiOpen(true)}>
+              <button className="ip__ai" onClick={() => setAiOpen(true)} aria-label="AI Search">
                 <SparkIcon /> <span>AI Search</span>
               </button>
             </div>
@@ -650,6 +650,7 @@ function Toggle({ label, on, onChange }: { label: string; on: boolean; onChange:
       className={`iptog ${on ? 'is-on' : ''}`}
       role="switch"
       aria-checked={on}
+      aria-label={label}
       onClick={() => onChange(!on)}
     >
       <span className="iptog__track"><span className="iptog__knob" /></span>

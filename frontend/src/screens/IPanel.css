@@ -1334,3 +1334,12 @@
   scroll-padding-left: 20px;
   scroll-padding-right: 20px;
 }
+
+/* A phone: the toggles and the AI button wrap under a full-width search field. */
+@media (max-width: 640px) {
+  .ip__searchrow { flex-wrap: wrap; justify-content: flex-start; }
+  .ip__searchrow .searchfield { order: -1; flex: 1 1 100%; max-width: none; }
+}
+
+/* "Clear all" is a text button: give it a target of at least 24px without changing how it looks. */
+.frail__clear { min-height: 24px; padding: 4px 6px; margin-right: -6px; }

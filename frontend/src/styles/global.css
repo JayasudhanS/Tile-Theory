@@ -101,3 +101,17 @@ select option { background: var(--ground-raised); color: var(--ink); }
 
 /* Light mode is a flat Alabaster canvas: the green pools belong to the dark. */
 :root[data-theme="light"] body::before { background: none; }
+
+/* Text for screen readers only — a heading a sighted visitor gets from the picture. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

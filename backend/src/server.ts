@@ -1,11 +1,11 @@
-import express from 'express'
+import express, { type RequestHandler } from 'express'
 import { mailer } from './auth/mailer.js'
 import cors from 'cors'
 import QRCode from 'qrcode'
 import { existsSync, statSync, createReadStream } from 'node:fs'
 import { join, extname } from 'node:path'
 
-import { PORT, PUBLIC_URL, ASSETS_DIR, META_TOUR_URL } from './config.js'
+import { PORT, PUBLIC_URL, ASSETS_DIR, META_TOUR_URL, IS_PROD, CORS_ALLOW, TRUST_PROXY } from './config.js'
 import { route, param, parseBody, errorHandler, requestLog, notFound, ApiError } from './http.js'
 import * as cache from './repo/cache.js'
 import { createBundle, getBundle, recordOpen, listBundles, revokeBundle } from './repo/shares.js'
@@ -31,9 +31,32 @@ import { attachRenders, renderSectionProblem } from './share/renders.js'
 import { foldBoards, isBoard, boardImageFor } from './share/boards.js'
 import { documentKey } from './assets/documents.js'
 import { storage, verifyStorage } from './storage/index.js'
+import { securityHeaders, noStore, corsOptions } from './security.js'
+import { checkProductionConfig } from './prodCheck.js'
+import { assertSchemaReady } from './db/ready.js'
+import { face } from './render/fonts.js'
+
+/*
+  A production server refuses to start on a configuration that would quietly
+  misbehave — above all a missing PUBLIC_URL, which would print a QR code no
+  client's phone can open (prodCheck.ts). Development is not held to this.
+*/
+if (IS_PROD) {
+  const report = checkProductionConfig(process.env)
+  for (const w of report.warnings) console.warn(`  config   : ${w}`)
+  if (report.fatal.length > 0) {
+    console.error('Tile Theory cannot start in production with this configuration:')
+    for (const f of report.fatal) console.error(`  ✗ ${f}`)
+    process.exit(1)
+  }
+}
 
 const app = express()
-app.use(cors())
+app.disable('x-powered-by')
+/* Behind a reverse proxy, req.ip is the real visitor only if the proxy is trusted. */
+if (TRUST_PROXY !== false) app.set('trust proxy', TRUST_PROXY)
+app.use(securityHeaders({ hsts: IS_PROD && PUBLIC_URL.startsWith('https:') }))
+app.use(cors(corsOptions(CORS_ALLOW)))
 app.use(express.json({ limit: '2mb' }))
 app.use(requestLog)
 
@@ -55,7 +78,7 @@ const readGuard = [requireAuth]
 
 /* ------------------------------------------------ accounts */
 
-app.use('/api/auth', authRouter)
+app.use('/api/auth', noStore, authRouter)
 
 /* ------------------------------------------------ catalogue: one source of truth */
 
@@ -314,6 +337,22 @@ app.post('/api/share', requireAuth, route(async (req, res) => {
   random id, plus optional expiry and revocation.
 */
 
+/*
+  Anyone holding a link can open it, and a PDF is real work to draw, so the
+  public routes are limited per visitor — enough for a client re-opening their
+  link many times, not enough to walk the id space or to hammer the renderer.
+*/
+const publicShareLimit: RequestHandler = (req, res, next) => {
+  const quota = rateLimit(`public:${req.ip ?? 'unknown'}`, 240, 60_000)
+  if (!quota.allowed) {
+    res.set('Retry-After', String(quota.retryAfterSeconds))
+    next(new ApiError(429, 'Too many requests. Try again in a moment.'))
+    return
+  }
+  next()
+}
+app.use('/s', publicShareLimit)
+
 /* Step 6: the page that opens on the client's phone. */
 app.get('/s/:id', route(async (req, res) => {
   const bundle = await getBundle(param(req, 'id'))
@@ -412,9 +451,23 @@ app.post('/api/shares/:id/revoke', requireAuth, route(async (req, res) => {
 
 /* ------------------------------------------------ health */
 
-app.get('/api/health', route(async (_req, res) => {
+app.get('/api/health', route(async (req, res) => {
+  /* "Is it up, and can it reach its database?" — what a monitor or a proxy asks. */
+  let accounts: number
+  try {
+    accounts = await countUsers()
+  } catch (err) {
+    console.error('[health] the database is not reachable:', err)
+    res.status(503).json({ ok: false, error: 'The database is not reachable.' })
+    return
+  }
+  /* Anyone may ask whether the server is up. What is in it — how many
+     accounts, the public address — is for an Admin only. */
+  if (req.user?.role !== 'admin') {
+    res.json({ ok: true })
+    return
+  }
   const snap = cache.catalogueSnapshot()
-  const accounts = await countUsers()
   res.json({
     ok: true,
     publicUrl: PUBLIC_URL,
@@ -437,6 +490,9 @@ app.use(() => { throw notFound('No such endpoint') })
 app.use(errorHandler)
 
 /* ------------------------------------------------ boot */
+
+/* A new database has no tables until `npm run db:migrate`: say so, in words. */
+await assertSchemaReady()
 
 /* Tidying that is safe to repeat (db/upkeep.ts) — BEFORE the cache is warmed,
    so the first catalogue served already carries every moodboard's number. */
@@ -496,9 +552,9 @@ if (process.env.NODE_ENV === 'test') {
   console.log('[test] listener suppressed')
 } else {
 
-app.listen(PORT, '0.0.0.0', async () => {
+const server = app.listen(PORT, '0.0.0.0', async () => {
   const snap = cache.catalogueSnapshot()
-  console.log(`HYBRID backend on ${PUBLIC_URL}`)
+  console.log(`Tile Theory backend on ${PUBLIC_URL}`)
   console.log(`  catalogue : ${snap.products.length} products · ${snap.collections.length} collections`)
   console.log(`  shelf     : ${snap.catalogues.length} catalogues · ${snap.videos.length} videos`)
   console.log(`  studio    : ${snap.rooms.length} rooms · ${snap.moodboards.length} boards`)
@@ -526,8 +582,73 @@ app.listen(PORT, '0.0.0.0', async () => {
       : `  email     : ${mailer.name} · from ${process.env.MAIL_FROM}`,
   )
 
+  /*
+    The typeface share boards and PDFs are drawn in. Montserrat is not bundled
+    (a font is a licensed file), so a bare server may have only a system face —
+    or none, in which case a board picture has no lettering at all. Said on
+    every boot, because nothing else would say it until a client saw the result.
+  */
+  const regular = face('regular')
+  console.log(
+    !regular ? '  typeface  : NONE FOUND — board pictures would have no lettering. See DEPLOYMENT.md → Fonts'
+      : regular.brand ? `  typeface  : ${regular.family} (brand face)`
+        : `  typeface  : ${regular.family} (a system font) — add Montserrat to backend/assets/fonts for the brand face`,
+  )
+
   /* How someone new gets in, stated on every boot. */
   console.log('  logins    : made by an Admin only (Admin → Users) — no sign-up')
+})
+
+/* A port already in use is the commonest way to fail to start; say so plainly. */
+server.on('error', (err: NodeJS.ErrnoException) => {
+  console.error(err.code === 'EADDRINUSE'
+    ? `Port ${PORT} is already in use. Stop the other process, or set PORT to a free one.`
+    : `The server could not start: ${err.message}`)
+  process.exit(1)
+})
+
+/*
+  SHUTTING DOWN WITHOUT DROPPING WORK.
+
+  A process manager stops this with SIGTERM (a deploy, a restart, a reboot).
+  Stop taking new connections, let requests already running finish — a PDF half
+  way out to a client's phone, an upload half stored — and only then exit; if
+  something will not finish, leave anyway after a grace period so a restart can
+  never hang. A 360° room still being drawn is simply marked to try again on the
+  next start (recoverInterrupted above).
+*/
+const GRACE_MS = 15_000
+let stopping = false
+const shutdown = (signal: string) => {
+  if (stopping) return
+  stopping = true
+  console.log(`${signal} received — finishing open requests, then stopping`)
+  server.close((err) => {
+    if (err) console.error('[shutdown] error while closing:', err)
+    process.exit(err ? 1 : 0)
+  })
+  server.closeIdleConnections?.()
+  setTimeout(() => {
+    console.error(`[shutdown] still busy after ${GRACE_MS / 1000}s — leaving anyway`)
+    process.exit(1)
+  }, GRACE_MS).unref()
+}
+process.once('SIGTERM', () => shutdown('SIGTERM'))
+process.once('SIGINT', () => shutdown('SIGINT'))
+
+/*
+  What happens to a failure nobody caught. A rejected promise in a background
+  job (a 360° room, a cache sweep) must not take the whole showroom down, but it
+  must not vanish either: it is logged with its stack. An uncaught exception
+  means the process state can no longer be trusted, so it is logged and the
+  process leaves — the process manager's restart policy brings it back clean.
+*/
+process.on('unhandledRejection', (reason) => {
+  console.error('[unhandledRejection]', reason)
+})
+process.on('uncaughtException', (err) => {
+  console.error('[uncaughtException] exiting so the process manager can restart a clean server:', err)
+  process.exit(1)
 })
 
 }
@@ -535,7 +656,7 @@ app.listen(PORT, '0.0.0.0', async () => {
 /* ------------------------------------------------ helpers */
 
 const slug = (s: string) =>
-  String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'hybrid'
+  String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'tile-theory'
 
 /*
   Parses a single byte range (RFC 7233). Returns null when unsatisfiable, so the

@@ -27,9 +27,9 @@ export interface ShareBundle {
   revokedAt?: string | null
 }
 
-/** Short and unambiguous — the client may end up reading this URL aloud. */
+/** 12 hex characters = 48 random bits. A share page carries a client's name and project, so the id must not be guessable by trying; links already issued keep their shorter ids and keep working. */
 function newId() {
-  return randomBytes(4).toString('hex')
+  return randomBytes(6).toString('hex')
 }
 
 export async function createBundle(input: {
@@ -38,7 +38,7 @@ export async function createBundle(input: {
 }): Promise<ShareBundle> {
   const row = {
     id: newId(),
-    title: input.title?.trim() || 'HYBRID selection',
+    title: input.title?.trim() || 'Tile Theory selection',
     subtitle: input.subtitle ?? '',
     sections: input.sections,
     clientName: input.clientName ?? '',

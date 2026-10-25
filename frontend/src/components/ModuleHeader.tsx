@@ -80,7 +80,8 @@ export function ModuleHeader({
 
         {!inAdmin && !plain && (
           <>
-            <button className="pillbtn" onClick={() => openShare()}>
+            <button className="pillbtn" onClick={() => openShare()}
+              aria-label={shareCount > 0 ? `Share — ${shareCount} selected` : 'Share'}>
               <ShareIcon /> <span>Share</span>
               {shareCount > 0 && <em className="pillbtn__n pillbtn__n--accent">{shareCount}</em>}
             </button>

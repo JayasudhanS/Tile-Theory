@@ -19,8 +19,19 @@ import { getToken } from './apiClient'
   authored once, in backend/src/data/catalogue.js.
 */
 
+/*
+  Where the backend is. Set VITE_API_BASE when the API is on another origin.
+
+  Left unset, a DEVELOPMENT server talks to the backend on this machine, but a
+  PRODUCTION build talks to the origin it was loaded from ("" — relative URLs),
+  which is how it is deployed behind one reverse proxy. The old default, for
+  both, was http://localhost:4000: a production build that forgot the variable
+  would work on the developer's laptop and fail on every other device, where
+  "localhost" is the device itself. An empty VITE_API_BASE means the same thing.
+*/
 export const API_BASE: string =
-  (import.meta.env.VITE_API_BASE as string | undefined) ?? 'http://localhost:4000'
+  (import.meta.env.VITE_API_BASE as string | undefined)?.replace(/\/$/, '')
+  ?? (import.meta.env.PROD ? '' : 'http://localhost:4000')
 
 interface CatalogueData {
   products: Product[]

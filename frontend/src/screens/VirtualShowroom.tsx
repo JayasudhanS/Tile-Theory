@@ -404,6 +404,7 @@ function ShowroomRoomView({ roomId }: { roomId: string }) {
 
   return (
     <div className={`vsr vsr--room ${presentMode ? 'is-present' : ''}`}>
+      <h1 className="sr-only">{shownRoom.name}{here && places.length > 1 ? ` — ${here.name}` : ''} · TT Virtual Showroom</h1>
       <div className="vsr__stage" ref={stage} onPointerDown={touring ? endTour : undefined}>
         <Suspense fallback={null}>
           <ShowroomViewer

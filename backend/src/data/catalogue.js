@@ -160,7 +160,7 @@ export const catalogues = [
   })),
   {
     id: 'cat-full',
-    title: 'HYBRID — Full Range',
+    title: 'Tile Theory — Full Range',
     kind: 'full',
     collectionId: null,
     productIds: products.map((p) => p.id),

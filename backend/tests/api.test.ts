@@ -183,7 +183,7 @@ describe('share round trip', () => {
        this must be reachable anonymously or the whole closing ritual fails. */
     const page = await request(app).get(`/s/${shareId}`)
     expect(page.status).toBe(200)
-    expect(page.text).toContain('HYBRID')
+    expect(page.text).toContain('Tile Theory')
   })
 
   it('404s a share id that was never issued', async () => {

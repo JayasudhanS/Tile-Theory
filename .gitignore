@@ -21,3 +21,6 @@ dist/
 
 # original design sources (64 MB); the app ships processed copies in frontend/src/assets
 Images/
+
+# uploaded photos, panoramas and documents when STORAGE_DRIVER=local — user content, not source
+backend/assets/uploads/

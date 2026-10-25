@@ -77,7 +77,7 @@ function shell(parts: { heading: string; body: string; cta: string; link: string
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;">
             <tr>
               <td style="padding-bottom:18px;font-family:Helvetica,Arial,sans-serif;font-size:13px;letter-spacing:.34em;color:#8a7d5a;">
-                HYBRID
+                TILE THEORY
               </td>
             </tr>
             <tr>
@@ -113,11 +113,11 @@ export function invitationMessage(name: string, invitedBy: string, link: string)
   const first = name.trim().split(/\s+/)[0] || 'there'
 
   return {
-    subject: 'Your HYBRID account is ready',
+    subject: 'Your Tile Theory account is ready',
     html: shell({
-      heading: `${esc(first)}, your HYBRID account is ready`,
+      heading: `${esc(first)}, your Tile Theory account is ready`,
       body:
-        `<p style="${TEXT_STYLE}">${esc(invitedBy)} has created an account for you on HYBRID, ` +
+        `<p style="${TEXT_STYLE}">${esc(invitedBy)} has created an account for you on Tile Theory, ` +
         `the showroom presentation app. Choose a password and it is yours.</p>`,
       cta: 'Choose a password',
       link,
@@ -126,9 +126,9 @@ export function invitationMessage(name: string, invitedBy: string, link: string)
         `If you were not expecting this, you can ignore it — the account cannot be used until a password is set.`,
     }),
     text: [
-      `${first}, your HYBRID account is ready.`,
+      `${first}, your Tile Theory account is ready.`,
       ``,
-      `${invitedBy} has created an account for you on HYBRID, the showroom presentation app.`,
+      `${invitedBy} has created an account for you on Tile Theory, the showroom presentation app.`,
       `Choose a password here:`,
       ``,
       link,
@@ -144,12 +144,12 @@ export function passwordResetMessage(name: string, link: string): Message {
   const first = name.trim().split(/\s+/)[0] || 'there'
 
   return {
-    subject: 'Reset your HYBRID password',
+    subject: 'Reset your Tile Theory password',
     html: shell({
       heading: 'Reset your password',
       body:
         `<p style="${TEXT_STYLE}">${esc(first)}, someone asked to reset the password on your ` +
-        `HYBRID account. If that was you, set a new one now.</p>`,
+        `Tile Theory account. If that was you, set a new one now.</p>`,
       cta: 'Set a new password',
       link,
       footer:
@@ -157,7 +157,7 @@ export function passwordResetMessage(name: string, link: string): Message {
         `nothing has changed — your current password still works and you can ignore this message.`,
     }),
     text: [
-      `${first}, someone asked to reset the password on your HYBRID account.`,
+      `${first}, someone asked to reset the password on your Tile Theory account.`,
       ``,
       `If that was you, set a new one here:`,
       ``,

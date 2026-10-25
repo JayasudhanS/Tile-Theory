@@ -11,7 +11,7 @@ import { AdminActivity } from './AdminActivity'
 import './AdminPortal.css'
 
 /*
-  The administrator's side of HYBRID.
+  The administrator's side of Tile Theory.
 
   Deliberately a separate shell rather than more items in the showroom sidebar:
   the showroom is the thing a client sees over the owner's shoulder, and it
@@ -50,7 +50,7 @@ export function AdminPortal() {
     return (
       <Gate
         title="Cannot reach the Tile Theory server"
-        body="You are still signed in on this iPad. The admin portal needs the server to load the catalogue and accounts, so it cannot open until the connection is back. The showroom keeps working from its local catalogue."
+        body="You are still signed in on this device. The admin portal needs the server to load the catalogue and accounts, so it cannot open until the connection is back. The showroom keeps working from its local catalogue."
         action={<button className="ap__gatebtn" onClick={() => navigate('/')}>Back to the showroom</button>}
       />
     )
@@ -175,11 +175,9 @@ export function AdminPortal() {
   )
 }
 
-function Item({ to, end, feeds, count, children }: {
+function Item({ to, end, feeds, children }: {
   to: string
   end?: boolean
-  /** Something waiting here — requests to join. */
-  count?: number
   /** The showroom module this section feeds, shown under the label. */
   feeds?: string
   children: React.ReactNode
@@ -191,10 +189,7 @@ function Item({ to, end, feeds, count, children }: {
       className={({ isActive }) =>
         `ap__item ${feeds ? 'ap__item--feeds' : ''} ${isActive ? 'is-on' : ''}`}
     >
-      <span className="ap__itemlabel">
-        {children}
-        {count ? <span className="ap__count" aria-label={`${count} waiting`}>{count}</span> : null}
-      </span>
+      <span className="ap__itemlabel">{children}</span>
       {feeds && <span className="ap__feeds">{feeds}</span>}
     </NavLink>
   )
@@ -205,7 +200,7 @@ function Gate({ title, body, action }: { title: string; body: string; action: Re
   return (
     <div className="ap ap--gate">
       <div className="ap__gatecard">
-        <span className="ap__gatebrand">H Y B R I D</span>
+        <span className="ap__gatebrand">Tile Theory · Admin</span>
         <h1>{title}</h1>
         <p>{body}</p>
         {action}

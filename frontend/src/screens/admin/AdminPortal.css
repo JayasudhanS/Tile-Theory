@@ -28,7 +28,8 @@
   display: block;
   font-size: var(--t-nano);
   font-weight: 700;
-  letter-spacing: .42em;
+  letter-spacing: .28em;
+  text-transform: uppercase;
   color: var(--accent);
   margin-bottom: 20px;
 }
@@ -100,6 +101,32 @@
   padding-bottom: 8px;
 }
 .ap__nav::-webkit-scrollbar { display: none; }
+
+/*
+  The scrollbar is hidden, so a soft shadow says there is more: at the top once
+  scrolled down, at the bottom while more remains. (The `local` layers are the
+  rail's own colour and cover each shadow when its edge is reached.)
+*/
+.ap__nav {
+  background:
+    linear-gradient(var(--ground-raised) 30%, transparent) 0 0 / 100% 22px no-repeat local,
+    linear-gradient(transparent, var(--ground-raised) 70%) 0 100% / 100% 22px no-repeat local,
+    radial-gradient(farthest-side at 50% 0, rgba(62, 46, 28, .22), transparent) 0 0 / 100% 9px no-repeat scroll,
+    radial-gradient(farthest-side at 50% 100%, rgba(62, 46, 28, .22), transparent) 0 100% / 100% 9px no-repeat scroll;
+}
+
+/*
+  A laptop with a mouse and a short window: tighter rows, so the whole list —
+  Users and Sessions included — fits without scrolling. A touch screen keeps its
+  full-size targets.
+*/
+@media (max-height: 860px) and (hover: hover) {
+  .ap__rail { gap: 14px; padding-top: 16px; padding-bottom: 14px; }
+  .ap .ap__group { margin-top: 10px; }
+  .ap .ap__item { min-height: 38px; }
+  .ap .ap__item--feeds { min-height: 46px; padding-top: 5px; padding-bottom: 5px; }
+  .ap .ap__foot { gap: 8px; padding-top: 10px; }
+}
 
 /* The footer must not be squeezed by a long nav either. */
 .ap__foot { flex: 0 0 auto; padding-top: 12px; border-top: 1px solid var(--line-divider); }
@@ -242,16 +269,6 @@
   min-height: 52px;
 }
 .ap__itemlabel { line-height: 1.2; display: inline-flex; align-items: center; gap: 8px; }
-.ap__count {
-  min-width: 20px;
-  padding: 1px 6px;
-  border-radius: var(--r-pill);
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-size: 11px;
-  font-weight: 800;
-  text-align: center;
-}
 .ap__feeds {
   font-size: 9.5px;
   font-weight: 600;

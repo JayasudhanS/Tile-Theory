@@ -11,17 +11,17 @@ import './AdminScreens.css'
   What an administrator wants on arrival is not a scoreboard. It is: WHAT IS
   UNFINISHED, AND WHERE DO I GO TO FINISH IT.
 
-  The old version answered the first half and none of the second — five small
-  cards of counts in the top-left corner, using 297px of an 820px screen and
-  leading nowhere in particular. Rewritten around three questions:
+    1. What is standing in the way?          → Needs attention, each row a link
+                                                to the screen that fixes it,
+                                                ordered by how much it costs to
+                                                leave undone
+    2. What have the other admins just done? → Latest activity
+    3. What else is here?                    → the tiles, at the foot
 
-    1. How ready is this showroom to be shown?  → the readiness bar
-    2. What is standing in the way?             → Needs attention, each row a
-                                                   link to the screen that fixes
-                                                   it, ordered by how much it
-                                                   costs to leave undone
-    3. What have the other admins just done?     → Latest activity
-    4. What else is here?                       → the tiles, at the foot
+  There is deliberately no overall "readiness" percentage. It folded 243 tiles
+  and 15 mockups into one score, so a catalogue still waiting for photography
+  read as "8% ready" while the showroom worked perfectly — a number nobody could
+  act on, sitting above the rows that say exactly what to do.
 
   Every figure is read from the server or derived from the catalogue the app
   already holds. Nothing is hardcoded and nothing is invented: a dashboard that
@@ -34,7 +34,7 @@ type Coverage = {
   rooms: { total: number; panoramas: number; renders: number }
 }
 type AccountStats = {
-  users: { total: number; admins: number; owners: number; disabled: number; active: number; pending?: number }
+  users: { total: number; admins: number; owners: number; disabled: number; active: number }
   sessions: { active: number }
 }
 
@@ -116,16 +116,6 @@ export function AdminOverview() {
       })
     }
   }
-  const waiting = acct?.users.pending ?? 0
-  if (waiting > 0) {
-    tasks.push({
-      weight: 120,
-      what: waiting === 1 ? 'Someone is waiting to join' : `${waiting} people are waiting to join`,
-      why: 'They asked for an account and cannot sign in until an admin approves them.',
-      done: 0, total: waiting,
-      to: '/admin/users', cta: 'Review requests',
-    })
-  }
   if (cat && cat.drafts > 0) {
     tasks.push({
       weight: 90,
@@ -137,27 +127,11 @@ export function AdminOverview() {
   }
   tasks.sort((a, b) => b.weight - a.weight)
 
-  /*
-    READINESS: how much of the work that has a denominator is actually done.
-    One number, and it is honest — it counts every asset slot the app can use.
-  */
-  const slots = cov
-    ? [
-      /* Only what the app REQUIRES. Textures and 360° panoramas are optional
-         extras, and counting them made a finished showroom read as unfinished. */
-      [cov.products.images, cov.products.total],
-      [cov.rooms.renders, cov.rooms.total],
-    ] as const
-    : null
-  const filled = slots ? slots.reduce((n, [d]) => n + d, 0) : 0
-  const capacity = slots ? slots.reduce((n, [, t]) => n + t, 0) : 0
-  const readiness = capacity > 0 ? Math.round((filled / capacity) * 100) : null
-
   return (
     <AdminPage
       kicker="Admin"
       title="Overview"
-      lede="What this showroom is holding, and what is still standing between it and a finished one."
+      lede="What still needs doing in this showroom, and what has just changed."
     >
       {failed && (
         <p className="ascr__warn">
@@ -165,26 +139,6 @@ export function AdminOverview() {
           The showroom keeps working from its local catalogue.
         </p>
       )}
-
-      {/* ------------------------------------------------------- readiness */}
-      <section className="ovr">
-        <div className="ovr__num">
-          <strong>{readiness === null ? '—' : readiness}</strong>
-          <span>%</span>
-        </div>
-        <div className="ovr__body">
-          <h2>Showroom readiness</h2>
-          <p>
-            {readiness === null
-              ? 'Waiting for the server.'
-              : `${filled} of ${capacity} product photos, room photographs and masks are in place.`}
-          </p>
-          <div className="ovr__bar" role="img"
-            aria-label={readiness === null ? 'Unknown' : `${readiness} per cent complete`}>
-            <i style={{ width: `${readiness ?? 0}%` }} />
-          </div>
-        </div>
-      </section>
 
       {/* --------------------------------------------- what is unfinished */}
       <section className="ovt">
@@ -203,12 +157,12 @@ export function AdminOverview() {
               const pct = t.total > 0 ? Math.round((t.done / t.total) * 100) : 0
               return (
                 <li key={t.what} className="ovt__row">
-                  <div className="ovt__gauge" aria-hidden>
-                    <i style={{ width: `${pct}%` }} />
-                  </div>
                   <div className="ovt__text">
                     <strong>{t.what}</strong>
                     <span>{t.why}</span>
+                    <div className="ovt__meter" role="img" aria-label={`${t.done} of ${t.total} done`}>
+                      <i style={{ width: `${pct}%` }} />
+                    </div>
                   </div>
                   <div className="ovt__count">
                     <b>{t.total - t.done}</b>

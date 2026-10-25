@@ -98,6 +98,21 @@ export function AdminHead({ kicker, title, lede, feeds, tally }: HeadProps) {
   )
 }
 
+/*
+  A LIST THAT COULD NOT BE READ. Said as that, with a way to try again — never
+  as an empty list, which would tell an administrator there are no accounts or
+  no devices when the truth is only that the server did not answer.
+*/
+export function LoadFailed({ what, error, onRetry }: { what: string; error: string; onRetry: () => void }) {
+  return (
+    <div className="ascr__failed" role="alert">
+      <strong>Could not load {what}</strong>
+      <p>{error}</p>
+      <button className="ascr__primary" onClick={onRetry}>Try again</button>
+    </div>
+  )
+}
+
 function Arrow() {
   return (
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"

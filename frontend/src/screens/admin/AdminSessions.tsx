@@ -3,12 +3,13 @@ import { api } from '../../data/apiClient'
 import { useAuthStore } from '../../store/useAuthStore'
 import { useToastStore } from '../../store/useToastStore'
 import { ago, fmtDate } from './AdminUsers'
+import { LoadFailed } from './AdminPage'
 import './AdminScreens.css'
 
 /*
   Every device currently signed in.
 
-  The operational reason this exists: an iPad left in a showroom, or lent to
+  The operational reason this exists: a tablet left in a showroom, or lent to
   someone who has since moved on, is a live key to the catalogue. Server-side
   sessions mean it can be cut off now rather than at token expiry — this screen
   is where that happens.
@@ -33,13 +34,15 @@ export function AdminSessions() {
   const me = useAuthStore((s) => s.user)
   const push = useToastStore((s) => s.push)
   const [rows, setRows] = useState<Session[] | null>(null)
+  /* Why the list could not be read — shown as that, never as "no sessions". */
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     const res = await api<Session[]>('/api/auth/all-sessions')
-    if (res.ok) setRows(res.data)
-    else { setRows([]); push(res.error) }
-  }, [push])
+    if (res.ok) { setRows(res.data); setLoadError(null) }
+    else setLoadError(res.error)
+  }, [])
 
   useEffect(() => { void load() }, [load])
 
@@ -65,7 +68,12 @@ export function AdminSessions() {
         </div>
       </header>
 
-      {rows === null ? (
+      {rows !== null && loadError && (
+        <p className="ascr__warn">Could not refresh the list — {loadError} What you see may be out of date.</p>
+      )}
+      {rows === null && loadError ? (
+        <LoadFailed what="the sessions" error={loadError} onRetry={() => void load()} />
+      ) : rows === null ? (
         <div className="ascr__skeleton">{[0, 1, 2].map((i) => <span key={i} />)}</div>
       ) : rows.length === 0 ? (
         <p className="ascr__empty">No active sessions.</p>

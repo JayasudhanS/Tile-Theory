@@ -4,6 +4,7 @@ import { askReason } from '../../components/ReasonPrompt'
 import { repository, refreshCatalogue } from '../../data/repository'
 import { useToastStore } from '../../store/useToastStore'
 import { TileImage, assetUrl } from '../../components/TileImage'
+import { useDialogFocus } from './useDialogFocus'
 import { AdminHead } from './AdminPage'
 import { AVAILABILITY_LABEL, type Availability, type Collection, type Product } from '../../data/types'
 import './AdminTiles.css'
@@ -718,18 +719,17 @@ function TileEditor({ tile, facets, collections, onClose, onDone, onCollectionAd
     await onDone(isNew ? `${form.name} added` : `${form.name} saved`)
   }
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !busy) onClose() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [busy, onClose])
+  /* Focus in, Tab kept inside, Escape to close (not while a save is running). */
+  const card = useRef<HTMLElement>(null)
+  useDialogFocus(card, () => { if (!busy) onClose() })
 
   const extrasSet = Boolean(imageFor('texture') || imageFor('application'))
 
   return (
     <>
       <div className="ted__scrim" onClick={() => { if (!busy) onClose() }} />
-      <aside className="ted" role="dialog" aria-label={isNew ? 'Add a tile' : `Edit ${tile?.name}`}>
+      <aside className="ted" ref={card} role="dialog" aria-modal="true" tabIndex={-1}
+        aria-label={isNew ? 'Add a tile' : `Edit ${tile?.name}`}>
         <form onSubmit={save}>
           <header className="ted__head">
             <div>

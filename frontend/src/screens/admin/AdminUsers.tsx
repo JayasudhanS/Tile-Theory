@@ -1,9 +1,11 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useRef, useState, useCallback } from 'react'
 import { api } from '../../data/apiClient'
 import { askReason } from '../../components/ReasonPrompt'
 import { useAuthStore } from '../../store/useAuthStore'
 import { useToastStore } from '../../store/useToastStore'
 import { roleLabel, ROLE_LINES, type Role } from '../../data/roles'
+import { LoadFailed } from './AdminPage'
+import { useDialogFocus } from './useDialogFocus'
 import './AdminScreens.css'
 
 /*
@@ -33,9 +35,10 @@ type Filter = 'all' | 'admin' | 'owner' | 'disabled'
 
 export function AdminUsers() {
   const me = useAuthStore((s) => s.user)
-  const push = useToastStore((s) => s.push)
 
   const [users, setUsers] = useState<User[] | null>(null)
+  /* Why the list could not be read — shown as that, never as "no logins". */
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
   const [creating, setCreating] = useState(false)
@@ -43,13 +46,13 @@ export function AdminUsers() {
 
   const load = useCallback(async () => {
     const res = await api<User[]>('/api/auth/users')
-    if (res.ok) setUsers(res.data)
-    else { setUsers([]); push(res.error) }
-  }, [push])
+    if (res.ok) { setUsers(res.data); setLoadError(null) }
+    else setLoadError(res.error)
+  }, [])
 
   useEffect(() => { void load() }, [load])
 
-  /* Keep the open drawer in step with the list it came from. */
+  /* Keep the open dialog in step with the list it came from. */
   useEffect(() => {
     if (!selected || !users) return
     const fresh = users.find((u) => u.id === selected.id)
@@ -98,7 +101,12 @@ export function AdminUsers() {
         </div>
       </div>
 
-      {users === null ? (
+      {users !== null && loadError && (
+        <p className="ascr__warn">Could not refresh the list — {loadError} What you see may be out of date.</p>
+      )}
+      {users === null && loadError ? (
+        <LoadFailed what="the users" error={loadError} onRetry={() => void load()} />
+      ) : users === null ? (
         <div className="ascr__skeleton">{[0, 1, 2, 3].map((i) => <span key={i} />)}</div>
       ) : shown.length === 0 ? (
         <p className="ascr__empty">
@@ -140,10 +148,10 @@ export function AdminUsers() {
       )}
 
       {creating && (
-        <NewLoginDrawer onClose={() => setCreating(false)} onDone={() => { setCreating(false); void load() }} />
+        <NewLoginDialog onClose={() => setCreating(false)} onDone={() => { setCreating(false); void load() }} />
       )}
       {selected && (
-        <UserDrawer
+        <UserDialog
           user={selected}
           isMe={selected.id === me?.id}
           lastAdmin={selected.role === 'admin' && !selected.disabledAt && activeAdmins <= 1}
@@ -193,7 +201,7 @@ function PasswordField({ value, onChange, label = 'Password', name }: {
   )
 }
 
-function NewLoginDrawer({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
+function NewLoginDialog({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
   const push = useToastStore((s) => s.push)
   const [name, setName] = useState('')
   const [username, setUsername] = useState('')
@@ -218,7 +226,7 @@ function NewLoginDrawer({ onClose, onDone }: { onClose: () => void; onDone: () =
   }
 
   return (
-    <Drawer title="New login" onClose={onClose}>
+    <Dialog title="New login" onClose={onClose}>
       <form onSubmit={submit} className="adrw__form">
         <label className="adrw__field">
           <span>Full name</span>
@@ -244,13 +252,13 @@ function NewLoginDrawer({ onClose, onDone }: { onClose: () => void; onDone: () =
           {busy ? 'Creating…' : 'Create login'}
         </button>
       </form>
-    </Drawer>
+    </Dialog>
   )
 }
 
-/* ------------------------------------------------------------- user drawer */
+/* ------------------------------------------------------------- user dialog */
 
-function UserDrawer({ user, isMe, lastAdmin, onClose, onChanged }: {
+function UserDialog({ user, isMe, lastAdmin, onClose, onChanged }: {
   user: User
   isMe: boolean
   lastAdmin: boolean
@@ -331,7 +339,7 @@ function UserDrawer({ user, isMe, lastAdmin, onClose, onChanged }: {
   }
 
   return (
-    <Drawer title="User" onClose={onClose}>
+    <Dialog title="User" onClose={onClose}>
       <div className="adrw__id">
         <span className="adrw__avatar">{user.name.slice(0, 1).toUpperCase()}</span>
         <div>
@@ -449,25 +457,30 @@ function UserDrawer({ user, isMe, lastAdmin, onClose, onChanged }: {
         </>
       )}
 
-    </Drawer>
+    </Dialog>
   )
 }
 
 /* ---------------------------------------------------------------- pieces */
 
-export function Drawer({ title, onClose, children }: {
+/*
+  THE ADMIN DIALOG: a card in the middle of the screen over a dimmed page. The
+  Users and Catalogue forms all open in it, so every admin task reads the same.
+
+  It behaves like a dialog, not just a box (useDialogFocus): focus moves in,
+  Tab stays inside, Escape closes it, and focus goes back to whatever opened
+  it. (The CSS class names keep their old `adrw` prefix.)
+*/
+export function Dialog({ title, onClose, children }: {
   title: string; onClose: () => void; children: React.ReactNode
 }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  const card = useRef<HTMLElement>(null)
+  useDialogFocus(card, onClose)
 
   return (
     <>
-      <div className="adrw__scrim" onClick={onClose} />
-      <aside className="adrw" role="dialog" aria-label={title}>
+      <div className="adrw__scrim" onClick={onClose} aria-hidden />
+      <aside className="adrw" ref={card} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}>
         <header className="adrw__head">
           <h2>{title}</h2>
           <button className="adrw__close" onClick={onClose} aria-label="Close">

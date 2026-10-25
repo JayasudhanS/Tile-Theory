@@ -4,7 +4,7 @@ import { askReason } from '../../components/ReasonPrompt'
 import { repository, refreshCatalogue } from '../../data/repository'
 import { useToastStore } from '../../store/useToastStore'
 import { ProductPicker } from './ProductPicker'
-import { Drawer } from './AdminUsers'
+import { Dialog } from './AdminUsers'
 import { AdminHead } from './AdminPage'
 import './AdminScreens.css'
 import './AdminCatalogue.css'
@@ -19,7 +19,7 @@ import './AdminCatalogue.css'
   extended without a developer.
 
   One component serves all three because the shape is identical: a list, a
-  drawer to create or edit, a product assignment, and for brochures and videos a
+  dialog to create or edit, a product assignment, and for brochures and videos a
   file. Three near-identical screens would have drifted apart within a month.
 */
 
@@ -133,7 +133,7 @@ export function AdminCatalogue({ kind }: { kind: Kind }) {
   }, [kind])
 
   useEffect(() => { void load() }, [load])
-  /* Switching section must not carry the previous one's drawer with it. */
+  /* Switching section must not carry the previous one's dialog with it. */
   useEffect(() => { setEditing(null); setQuery('') }, [kind])
 
   const q = query.trim().toLowerCase()
@@ -204,7 +204,7 @@ export function AdminCatalogue({ kind }: { kind: Kind }) {
       )}
 
       {editing && (
-        <EditDrawer
+        <EditDialog
           kind={kind}
           row={editing === 'new' ? null : editing}
           onClose={() => setEditing(null)}
@@ -231,9 +231,9 @@ function describe(kind: Kind, r: Row): string {
   return bits.join(' · ')
 }
 
-/* ---------------------------------------------------------------- drawer */
+/* ---------------------------------------------------------------- dialog */
 
-function EditDrawer({ kind, row, onClose, onSaved }: {
+function EditDialog({ kind, row, onClose, onSaved }: {
   kind: Kind
   row: Row | null
   onClose: () => void
@@ -301,7 +301,7 @@ function EditDrawer({ kind, row, onClose, onSaved }: {
   const heading = isNew ? `New ${copy.singular}` : `Edit ${copy.singular}`
 
   return (
-    <Drawer title={heading} onClose={onClose}>
+    <Dialog title={heading} onClose={onClose}>
       <form className="adrw__form" onSubmit={save}>
         {kind === 'collections' ? (
           <>
@@ -386,7 +386,7 @@ function EditDrawer({ kind, row, onClose, onSaved }: {
           />
         )
       )}
-    </Drawer>
+    </Dialog>
   )
 }
 

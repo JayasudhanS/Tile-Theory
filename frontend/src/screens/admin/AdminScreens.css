@@ -242,11 +242,23 @@
 
 /* ---------------------------------------------------------------- drawer */
 
-.adrw__scrim { position: fixed; inset: 0; background: rgba(4,8,6,.55); z-index: 50; }
+/*
+  The admin dialog (Dialog in AdminUsers.tsx): a card centred over a dimmed page.
+  It was a panel on the right; every form is short enough for the middle, and a
+  dialog is where the eye already is. A tall one scrolls inside the card.
+*/
+.adrw__scrim {
+  position: fixed; inset: 0; z-index: 50;
+  background: rgba(4,8,6,.55);
+  animation: adrwFade var(--dur) ease-out;
+}
 .adrw {
   position: fixed;
-  top: 12px; right: 12px; bottom: 12px;
-  width: min(460px, 92vw);
+  inset: 0;
+  margin: auto;                       /* with inset 0 and a fitted height: centred both ways */
+  width: min(520px, calc(100vw - 32px));
+  height: fit-content;
+  max-height: min(86dvh, 780px);
   display: flex;
   flex-direction: column;
   border-radius: var(--r-lg);
@@ -256,8 +268,10 @@
   z-index: 51;
   animation: adrwIn var(--dur) var(--ease-out);
 }
-@keyframes adrwIn { from { transform: translateX(20px); opacity: 0 } to { transform: none; opacity: 1 } }
-@media (prefers-reduced-motion: reduce) { .adrw { animation: none } }
+.adrw:focus { outline: none; }
+@keyframes adrwFade { from { opacity: 0 } to { opacity: 1 } }
+@keyframes adrwIn { from { transform: translateY(10px) scale(.98); opacity: 0 } to { transform: none; opacity: 1 } }
+@media (prefers-reduced-motion: reduce) { .adrw, .adrw__scrim { animation: none } }
 
 .adrw__head {
   flex: 0 0 auto;
@@ -600,44 +614,6 @@
 .ascr__feeds em { font-style: normal; color: var(--ink-faint); }
 .ascr__feeds svg { align-self: center; }
 
-/* ---------------------------------------------------------- readiness band */
-
-.ovr {
-  display: flex;
-  align-items: center;
-  gap: 26px;
-  margin-bottom: 26px;
-  padding: 24px 28px;
-  border-radius: 18px;
-  border: 1px solid var(--line);
-  background:
-    radial-gradient(120% 180% at 0% 0%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 60%),
-    var(--ground-raised, rgba(255, 255, 255, .03));
-}
-.ovr__num { display: flex; align-items: baseline; gap: 3px; flex: none; }
-.ovr__num strong {
-  font-size: 68px;
-  font-weight: 300;
-  line-height: 1;
-  letter-spacing: -.03em;
-  color: var(--accent);
-  font-variant-numeric: tabular-nums;
-}
-.ovr__num span { font-size: 22px; color: var(--ink-faint); }
-
-.ovr__body { flex: 1 1 auto; min-width: 0; }
-.ovr__body h2 { margin: 0; font-size: 17px; font-weight: 600; color: var(--ink); }
-.ovr__body p { margin: 4px 0 12px; font-size: 12.5px; color: var(--ink-faint); }
-
-.ovr__bar { height: 8px; border-radius: 4px; background: var(--fill-hover); overflow: hidden; }
-.ovr__bar i {
-  display: block;
-  height: 100%;
-  border-radius: 4px;
-  background: linear-gradient(90deg, var(--accent), var(--accent-bright));
-  transition: width .5s var(--ease, ease);
-}
-
 /* -------------------------------------------------------- needs attention */
 
 .ovt { margin-bottom: 26px; }
@@ -687,13 +663,14 @@
 }
 .ovt__row--wait { color: var(--ink-faint); font-size: 13px; }
 
-/* Progress as a wash behind the row, not another widget beside it. */
-.ovt__gauge { position: absolute; inset: 0; pointer-events: none; }
-.ovt__gauge i {
+/* Progress as a slim bar under the description. */
+.ovt__meter { margin-top: 9px; max-width: 320px; height: 5px; border-radius: 3px; background: var(--fill-hover); overflow: hidden; }
+.ovt__meter i {
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 13%, transparent), color-mix(in srgb, var(--accent) 3%, transparent));
-  border-right: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  min-width: 3px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-bright));
 }
 
 .ovt__text { position: relative; flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
@@ -753,10 +730,20 @@
 .ovtile--link:hover strong { color: var(--accent); }
 
 @media (max-width: 1000px) {
-  .ovr { flex-direction: column; align-items: flex-start; gap: 14px; }
   .ovt__row { flex-wrap: wrap; }
   .ovt__go { width: 100%; }
 }
+
+/* A list the server did not answer for: said plainly, with a way to try again. */
+.ascr__failed {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
+  padding: 22px 24px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, #B4553C 45%, var(--line));
+  background: var(--ground-raised);
+}
+.ascr__failed strong { font-size: 15px; font-weight: 600; color: var(--ink); }
+.ascr__failed p { margin: 0 0 6px; font-size: 13px; line-height: 1.55; color: var(--ink-soft); }
 
 /* The primary action, now that AdminHead owns the header row. */
 .ascr__newrow { display: flex; justify-content: flex-end; margin: -6px 0 14px; }

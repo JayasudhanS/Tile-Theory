@@ -95,8 +95,10 @@ function direction(u: number, lat: number, out = new THREE.Vector3()) {
   return out.set(Math.cos(phi) * Math.cos(lat), Math.sin(lat), Math.sin(phi) * Math.cos(lat))
 }
 
-export function ShowroomViewer({ viewId, look, onGo, onReady, onStatus, onArrive }: {
+export function ShowroomViewer({ viewId, look, warm, onGo, onReady, onStatus, onArrive }: {
   viewId: string
+  /** Places likely next that no arrow leads to — the room queue's neighbours — kept warm. */
+  warm?: string[]
   /** Face this way on arriving at `look.id`, instead of the usual onward direction. */
   look?: ViewerLook | null
   /** An arrow was tapped. The page decides — the address is the source of truth. */
@@ -116,9 +118,10 @@ export function ShowroomViewer({ viewId, look, onGo, onReady, onStatus, onArrive
   const engine = useRef<{
     goTo: (id: string) => void
     redraw: () => void
+    rewarm: () => void
   } | null>(null)
-  const cb = useRef({ onGo, onReady, onStatus, onArrive, look })
-  cb.current = { onGo, onReady, onStatus, onArrive, look }
+  const cb = useRef({ onGo, onReady, onStatus, onArrive, look, warm })
+  cb.current = { onGo, onReady, onStatus, onArrive, look, warm }
 
   /* ------------------------------------------------------------- engine */
 
@@ -268,19 +271,19 @@ export function ShowroomViewer({ viewId, look, onGo, onReady, onStatus, onArrive
       }
     }
 
-    /* Keep here and its neighbours; let the rest go. Warm the neighbours' files. */
+    /* Keep here and its neighbours — an arrow away, or the room before and
+       after in its queue — and let the rest go. Warm the neighbours' files. */
     const settle = (at: Viewpoint) => {
-      const keep = new Set([at.src, ...at.hotspots.map((h) => viewpoint(h.to)?.src).filter(Boolean) as string[]])
+      const near = [...at.hotspots.map((h) => h.to), ...(cb.current.warm ?? [])]
+        .map((id) => viewpoint(id)).filter((v): v is Viewpoint => Boolean(v) && v!.id !== at.id)
+      const keep = new Set([at.src, ...near.map((v) => v.src)])
       for (const [src, job] of textures) {
         if (keep.has(src)) continue
         textures.delete(src)
         void job.then((t) => t.dispose(), () => {})
       }
-      for (const h of at.hotspots) {
-        const next = viewpoint(h.to)
-        if (next && !textures.has(next.src)) {
-          void fetch(next.src, { priority: 'low' } as RequestInit).catch(() => {})
-        }
+      for (const next of near) {
+        if (!textures.has(next.src)) void fetch(next.src, { priority: 'low' } as RequestInit).catch(() => {})
       }
     }
 
@@ -445,7 +448,7 @@ export function ShowroomViewer({ viewId, look, onGo, onReady, onStatus, onArrive
       invalidate()
     }
 
-    engine.current = { goTo: (id) => void goTo(id), redraw: invalidate }
+    engine.current = { goTo: (id) => void goTo(id), redraw: invalidate, rewarm: () => { if (here) settle(here) } }
     cb.current.onReady?.({
       zoom: (by) => {
         const f0 = view.fov
@@ -598,11 +601,13 @@ export function ShowroomViewer({ viewId, look, onGo, onReady, onStatus, onArrive
 
   /* The address changed: walk there. */
   useEffect(() => { engine.current?.goTo(viewId) }, [viewId])
+  /* The queue's neighbours can be known only after the room list loads. */
+  const warmKey = warm?.join('|') ?? ''
+  useEffect(() => { engine.current?.rewarm() }, [warmKey])
 
   const at = viewpoint(shown)
 
-  /* New arrows on screen need placing before the next frame shows them —
-     including a wing's aisle arrow appearing when its rooms load. */
+  /* New arrows on screen need placing before the next frame shows them. */
   useEffect(() => { engine.current?.redraw() }, [shown, at?.hotspots.length])
 
   return (
@@ -610,17 +615,16 @@ export function ShowroomViewer({ viewId, look, onGo, onReady, onStatus, onArrive
       aria-label="360 degree room. Drag to look around; use the arrows on the floor to move.">
       {at?.hotspots.map((h, i) => {
         const to = viewpoint(h.to)
-        /* An arrow into a wing's collection leads to a choice, not one place. */
-        if (!to && !h.label) return null
-        const label = h.label ?? hotspotLabel(at, to!)
-        const door = !to || to.room !== at.room
+        if (!to) return null
+        const label = hotspotLabel(at, to)
+        const door = to.room !== at.room
         return (
           <button
             key={`${at.id}-${h.to}`}
             ref={(node) => { if (node) hotRefs.current.set(i, node); else hotRefs.current.delete(i) }}
-            className={`svw__hot ${door ? 'is-door' : ''} ${to ? '' : 'is-collection'}`}
+            className={`svw__hot ${door ? 'is-door' : ''}`}
             onClick={(e) => { if (e.detail === 0 || !dragged.current) cb.current.onGo(h.to) }}
-            aria-label={!to ? label : door ? `Go through to the ${label}` : `Walk to ${label}`}
+            aria-label={door ? `Go through to the ${label}` : `Walk to ${label}`}
           >
             <span className="svw__ring" aria-hidden><ArrowGlyph /></span>
             <span className="svw__label">{label}</span>

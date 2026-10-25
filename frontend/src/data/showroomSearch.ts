@@ -30,6 +30,8 @@ export interface RoomRecord {
   studio: StudioRoom | null
   board: RoomBoard | null
   boardId: string | null
+  /** When it joined the showroom (studio rooms); null for the built-in ones. */
+  createdAt: string | null
   /** Everything search looks in, lower-case. */
   haystack: string
 }
@@ -60,7 +62,7 @@ export function useShowroomRooms() {
       const category = BUILT_IN_CATEGORY[r.id] ?? r.name
       return {
         spaceId: r.id, name: r.name, category, line: r.line, image: r.card,
-        status: 'ready', error: null, builtIn: true, studio: null, board: null, boardId: null,
+        status: 'ready', error: null, builtIn: true, studio: null, board: null, boardId: null, createdAt: null,
         haystack: [r.name, category, r.line, r.id].join(' ').toLowerCase(),
       }
     })
@@ -76,6 +78,7 @@ export function useShowroomRooms() {
       studio: r,
       board: r.board,
       boardId: r.boardId,
+      createdAt: r.createdAt,
       haystack: [
         r.name, r.category, r.description, r.id,
         r.board?.name ?? '', r.board ? moodboardCode(r.board.number) : '',
@@ -83,10 +86,60 @@ export function useShowroomRooms() {
         tileWords([...new Set([...r.productIds, ...(r.board?.productIds ?? [])])]),
       ].join(' ').toLowerCase(),
     }))
-    return [...made, ...built]
+    return [...made, ...built].sort(byShowroomOrder)
   }, [studio, version])
 
   return { records, loaded, error }
+}
+
+/*
+  THE ONE ORDER ROOMS ARE IN — the finder's list and every category's queue
+  both come from it, so "next" never disagrees with what a list shows.
+
+  By category; within one, the built-in room first (it is the one a wing's
+  doorway leads into), then rooms from the studio in the order they were added
+  to the showroom (the record's createdAt), oldest first — so a newly
+  approved room goes on the END of its queue, and a room whose 360° is being
+  remade comes back in its old place. The room's id breaks a tie.
+*/
+export function byShowroomOrder(a: RoomRecord, b: RoomRecord): number {
+  const c = categoryKey(a.category).localeCompare(categoryKey(b.category))
+  if (c) return c
+  if (a.builtIn !== b.builtIn) return a.builtIn ? -1 : 1
+  const t = (a.createdAt ?? '').localeCompare(b.createdAt ?? '')
+  return t || a.spaceId.localeCompare(b.spaceId)
+}
+
+export interface RoomQueue {
+  /** The category as shown, e.g. "Kitchen". */
+  category: string
+  /** Every room in it you can walk into, in showroom order. */
+  rooms: RoomRecord[]
+  /** Where this room is in it (0-based). */
+  index: number
+  prev: RoomRecord | null
+  next: RoomRecord | null
+}
+
+/*
+  A ROOM'S QUEUE: the rooms of its OWN category — matched on the stored
+  category, never on words in a name — that are ready to walk into. A room
+  whose 360° is still being made or failed is not in it yet; it joins the
+  moment it is ready, at the end. No wrapping round: the first room has no
+  previous, the last no next.
+*/
+export function roomQueue(records: RoomRecord[], spaceId: string | null | undefined): RoomQueue | null {
+  const me = records.find((r) => r.spaceId === spaceId)
+  if (!me) return null
+  const key = categoryKey(me.category)
+  const rooms = records.filter((r) => r.status === 'ready' && categoryKey(r.category) === key)
+  const index = rooms.findIndex((r) => r.spaceId === me.spaceId)
+  if (index < 0) return null
+  return {
+    category: me.category, rooms, index,
+    prev: rooms[index - 1] ?? null,
+    next: rooms[index + 1] ?? null,
+  }
 }
 
 /** The categories present, in a stable order, each with how many rooms. */

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type CSSProperties, type SyntheticEvent } from 'react'
 import type { Product } from '../data/types'
 import { API_BASE } from '../data/repository'
 
@@ -135,21 +135,49 @@ export function TileImage({ product, detail = false, className }: {
     empty box in front of a client.
   */
   const [photoFailed, setPhotoFailed] = useState(false)
+  const [fit, setFit] = useState<'cover' | 'contain'>('cover')
   const photo = photoFailed ? null : productImageUrl(product, detail)
 
   const label = `${product.name}, ${product.finish} ${product.type.toLowerCase()}`
 
   if (photo) {
+    /*
+      THE PHOTO NEVER SIZES ITS FRAME. Faces sit in boxes shaped by CSS
+      aspect-ratio (the shelf's square, a card's 4:3…), and such a box grows to
+      fit content with a height of its own — so a bare portrait <img> stretched
+      its square into a 2:3 tower while generated faces, which have no height,
+      stayed square. Inside this wrapper the picture is absolutely placed, so
+      every frame keeps the shape its CSS gives it, photo or not.
+
+      COVER when the photo is close to the frame's shape (a trim at most), else
+      the WHOLE photo, contained over a soft copy of itself — a tall shot of a
+      tiled wall must not lose a third of its pattern to a square frame.
+    */
+    const onLoad = (e: SyntheticEvent<HTMLImageElement>) => {
+      const img = e.currentTarget
+      const box = img.parentElement
+      if (!box || !img.naturalWidth || !img.naturalHeight || !box.clientWidth || !box.clientHeight) return
+      const r = (img.naturalWidth / img.naturalHeight) / (box.clientWidth / box.clientHeight)
+      setFit(r > 0.8 && r < 1.25 ? 'cover' : 'contain')
+    }
+    const fill: CSSProperties ={ position: 'absolute', inset: 0, width: '100%', height: '100%', display: 'block' }
     return (
-      <img
-        className={className}
-        src={photo}
-        alt={label}
-        loading="lazy"
-        decoding="async"
-        onError={() => setPhotoFailed(true)}
-        style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-      />
+      <span className={className}
+        style={{ position: 'relative', display: 'block', width: '100%', height: '100%', overflow: 'hidden' }}>
+        {fit === 'contain' && (
+          <img src={photo} alt="" aria-hidden decoding="async"
+            style={{ ...fill, objectFit: 'cover', filter: 'blur(10px) saturate(.9)', transform: 'scale(1.15)', opacity: .7 }} />
+        )}
+        <img
+          src={photo}
+          alt={label}
+          loading="lazy"
+          decoding="async"
+          onLoad={onLoad}
+          onError={() => setPhotoFailed(true)}
+          style={{ ...fill, objectFit: fit }}
+        />
+      </span>
     )
   }
 

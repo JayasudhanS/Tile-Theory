@@ -1,9 +1,7 @@
 import { create } from 'zustand'
 import { api } from './apiClient'
 import { assetUrl, corsSafeAssetUrl } from '../components/TileImage'
-import {
-  registerStudioRoom, forgetStudioRoom, setWingCollections, wingFor, STUDIO_PREFIX,
-} from './showroom'
+import { registerStudioRoom, forgetStudioRoom, STUDIO_PREFIX } from './showroom'
 
 /*
   ROOMS FROM THE STUDIO, in TT Virtual Showroom.
@@ -12,8 +10,8 @@ import {
   yes to the showroom, the server keeps the picture and makes a 360° panorama
   of the same room in the background (backend showroom/studioRooms.ts). The
   database is the one list of them: this store reads it, registers each ready
-  room with the viewer, puts an aisle arrow into each wing that has rooms of
-  its own, and checks back every few seconds while any is still being made.
+  room with the viewer (which is what puts it in its category's room queue),
+  and checks back every few seconds while any is still being made.
   Nothing here is a second catalogue — a new room appears the next time the
   list is read.
 */
@@ -52,7 +50,6 @@ export const studioSpaceId = (id: string) => `${STUDIO_PREFIX}${id}`
 
 function register(rooms: StudioRoom[], before: StudioRoom[]) {
   for (const r of before) forgetStudioRoom(studioSpaceId(r.id))
-  const perWing = new Map<string, number>()
   for (const r of rooms) {
     if (r.status !== 'ready' || !r.panoKey) continue
     const id = studioSpaceId(r.id)
@@ -65,10 +62,7 @@ function register(rooms: StudioRoom[], before: StudioRoom[]) {
         facing: 0.5, hotspots: [],
       },
     )
-    const wing = wingFor(r.category)
-    if (wing) perWing.set(wing.id, (perWing.get(wing.id) ?? 0) + 1)
   }
-  setWingCollections(perWing)
 }
 
 interface StudioState {

@@ -14,9 +14,9 @@ import { askReason } from '../components/ReasonPrompt'
 import { assetUrl } from '../components/TileImage'
 import type { ViewerApi, ViewerLook, ViewerStatus } from '../components/ShowroomViewer'
 import { RoomDetails, RoomFinder } from '../components/ShowroomPanels'
-import { useShowroomRooms, type RoomRecord } from '../data/showroomSearch'
+import { roomQueue, useShowroomRooms, type RoomRecord } from '../data/showroomSearch'
 import {
-  ALL_SPACES, COLLECTION_PREFIX, SHOWROOM_HALL, SHOWROOM_ROOMS, STUDIO_PREFIX, showroomRoom, viewpoint, viewpointsIn,
+  ALL_SPACES, SHOWROOM_HALL, SHOWROOM_ROOMS, STUDIO_PREFIX, showroomRoom, viewpoint, viewpointsIn,
   wingById, wingFor, type ShowroomRoom, type Wing,
 } from '../data/showroom'
 import { useStudioRooms, studioSpaceId } from '../data/studioRooms'
@@ -201,13 +201,13 @@ function ShowroomRoomView({ roomId }: { roomId: string }) {
   const loadStudio = useStudioRooms((s) => s.load)
   const removeStudio = useStudioRooms((s) => s.remove)
   const retryStudio = useStudioRooms((s) => s.retry)
-  /* Read everywhere, not only in studio rooms: the wings' aisle arrows into
-     their rooms come from this list too. */
+  /* Read everywhere, not only in studio rooms: every room's queue — the
+     built-in Kitchen's included — runs on into the rooms from this list. */
   useEffect(() => { if (!studioLoaded) void loadStudio() }, [studioLoaded, loadStudio])
   const { records, loaded: recordsLoaded, error: recordsError } = useShowroomRooms()
-  /* Which drawer is open over the room: the finder (from a wing's aisle arrow
-     or the Rooms button), or this room's details. The viewer stays mounted
-     underneath, so closing it leaves you exactly where you were looking. */
+  /* Which drawer is open over the room: the finder (the Rooms button), or
+     this room's details. The viewer stays mounted underneath, so closing it
+     leaves you exactly where you were looking. */
   const [drawer, setDrawer] = useState<null | { kind: 'find'; wing: Wing | null } | { kind: 'details' }>(null)
   const studio = isStudio ? studioRooms.find((r) => studioSpaceId(r.id) === roomId) ?? null : null
   const me = useAuthStore((s) => s.user)
@@ -250,11 +250,6 @@ function ShowroomRoomView({ roomId }: { roomId: string }) {
   }, [arrived, viewId, from, fromLook])
 
   const go = useCallback((to: string) => {
-    /* A wing's aisle arrow opens its rooms, already narrowed to that wing. */
-    if (to.startsWith(COLLECTION_PREFIX)) {
-      setDrawer({ kind: 'find', wing: wingById(to.slice(COLLECTION_PREFIX.length)) ?? null })
-      return
-    }
     const v = viewpoint(to)
     if (!v) return
     navigate(`${BASE}/${v.room}?v=${v.id}${originFor(v.id)}`, { replace: true })
@@ -377,6 +372,20 @@ function ShowroomRoomView({ roomId }: { roomId: string }) {
   const places = viewpointsIn(shownRoom.id)
   const first = arrived === null
 
+  /*
+    THE ROOM QUEUE: the rooms of this room's own category, in showroom order
+    (data/showroomSearch.ts) — Kitchen → the next kitchen → the one after,
+    never into a bathroom. It is worked out for the room ON SCREEN, and the
+    arrows rest while a move is still dissolving in, so a quick double tap
+    cannot skip a room or leave the two out of step. Leaving the category is
+    what Back, the room bar and the Rooms list are for.
+  */
+  const queue = shownRoom.id === 'showroom' ? null : roomQueue(records, shownRoom.id)
+  const moving = arrived !== viewId && !status.error
+  const queueWarm = [queue?.prev, queue?.next]
+    .map((r) => (r ? showroomRoom(r.spaceId)?.entry : undefined)).filter((id): id is string => Boolean(id))
+  const showQueue = Boolean(queue && queue.rooms.length > 1 && !drawer && !touring && !first)
+
   return (
     <div className={`vsr vsr--room ${presentMode ? 'is-present' : ''}`}>
       <div className="vsr__stage" ref={stage} onPointerDown={touring ? endTour : undefined}>
@@ -385,6 +394,7 @@ function ShowroomRoomView({ roomId }: { roomId: string }) {
             key={build}
             viewId={viewId}
             look={lookParam ? ({ id: viewId, ...lookParam } satisfies ViewerLook) : null}
+            warm={queueWarm}
             onGo={(to) => { setHint(false); go(to) }}
             onReady={(a) => { api.current = a }}
             onStatus={setStatus}
@@ -459,6 +469,26 @@ function ShowroomRoomView({ roomId }: { roomId: string }) {
           </div>
         )}
 
+        {/* The room before and after this one in its category — at the side
+            edges, clear of the middle of the room. */}
+        {showQueue && queue && (['prev', 'next'] as const).map((side) => {
+          const to = queue[side]
+          if (!to) return null
+          return (
+            <button key={side} className={`vsr__qnav is-${side}`} disabled={moving}
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={() => { setHint(false); setPhoto(false); enter(to) }}
+              aria-label={`${side === 'prev' ? 'Previous' : 'Next'} ${queue.category.toLowerCase()}: ${to.name}`}>
+              {side === 'prev' && <ArrowLeft />}
+              <span className="vsr__qtext">
+                <em>{side === 'prev' ? 'Previous' : 'Next'} {queue.category.toLowerCase()}</em>
+                <strong>{to.name}</strong>
+              </span>
+              {side === 'next' && <ArrowRight />}
+            </button>
+          )
+        })}
+
         {/* ---- the chrome: small, at the edges, never over the middle ---- */}
 
         <div className="vsr__top">
@@ -469,7 +499,9 @@ function ShowroomRoomView({ roomId }: { roomId: string }) {
           <div className="vsr__where">
             <strong>{shownRoom.name}</strong>
             {places.length > 1 && here && <em>{here.name}</em>}
-            {studio && <em>{studio.category}</em>}
+            {queue && queue.rooms.length > 1
+              ? <em>{queue.category} · {queue.index + 1} of {queue.rooms.length}</em>
+              : studio && <em>{studio.category}</em>}
           </div>
           {/* A studio room: the picture it was made from, the same room flat. */}
           {studio && (

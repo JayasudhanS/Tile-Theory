@@ -279,7 +279,7 @@ describe('uploads', () => {
 /* ------------------------------------------------------------ share links */
 
 describe('share links', () => {
-  it('are unguessable: 12 random hex characters, never repeated', async () => {
+  it('are unguessable: 12 random letters, never repeated', async () => {
     const list = await request(app).get('/api/catalogue').set(as(adminToken))
     const productId = list.body.products[0].id
     const ids = new Set<string>()
@@ -287,7 +287,7 @@ describe('share links', () => {
       const res = await request(app).post('/api/share').set(as(adminToken))
         .send({ title: `Hardening ${i}`, sections: [{ kind: 'product', productId }] })
       expect(res.status).toBeLessThan(300)
-      expect(res.body.id).toMatch(/^[0-9a-f]{12}$/)
+      expect(res.body.id).toMatch(/^[a-z]{12}$/)
       expect(res.body.url).toContain(`/s/${res.body.id}`)
       ids.add(res.body.id)
     }

@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto'
+import { randomInt } from 'node:crypto'
 import { eq, sql, desc } from 'drizzle-orm'
 import { db } from '../db/client.js'
 import { shares } from '../db/schema.js'
@@ -27,9 +27,20 @@ export interface ShareBundle {
   revokedAt?: string | null
 }
 
-/** 12 hex characters = 48 random bits. A share page carries a client's name and project, so the id must not be guessable by trying; links already issued keep their shorter ids and keep working. */
+/*
+  12 LETTERS = 56 random bits. A share page carries a client's name and project,
+  so the id must not be guessable by trying.
+
+  Letters only, on purpose. The link is pasted into WhatsApp and the like, whose
+  link detection reads a run of digits followed by an "e" as a number in
+  scientific notation ("888403666e56") and stops the link there — so tapping it
+  opened a truncated address and a 404. With no digits at all that cannot
+  happen. Links already issued (hex ids) keep working; ids are never parsed.
+*/
 function newId() {
-  return randomBytes(6).toString('hex')
+  let id = ''
+  for (let i = 0; i < 12; i++) id += String.fromCharCode(97 + randomInt(26))
+  return id
 }
 
 export async function createBundle(input: {

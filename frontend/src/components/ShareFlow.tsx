@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { useShareStore } from '../store/useShareStore'
 import { useUiStore } from '../store/useUiStore'
 import { repository } from '../data/repository'
+import { useStudioRooms } from '../data/studioRooms'
 import { TileImage, assetUrl } from './TileImage'
 import type { ShareSection, Design } from '../data/types'
 import './ShareFlow.css'
@@ -384,6 +385,15 @@ function describe(section: ShareSection): Described | null {
   if (section.kind === 'render') {
     return { section, kicker: 'Mockup', title: 'Rendered mockup', sub: 'Picture and tiles', products: [] }
   }
+  if (section.kind === 'showroom') {
+    /* A room from TT Virtual Showroom: its picture, and the tiles it was made from. */
+    const room = useStudioRooms.getState().rooms.find((r) => r.id === section.roomId)
+    if (!room) return null
+    return {
+      section, kicker: `Showroom · ${room.category}`, title: room.name, sub: 'Picture and tiles',
+      products: repository.productsIn(room.productIds), image: assetUrl(room.imageKey, 'card'),
+    }
+  }
   // design — a moodboard or a free-style layout composed during the visit
   const d = section.design
   return {
@@ -412,6 +422,7 @@ function groupOf(s: ShareSection): Group {
   switch (s.kind) {
     case 'room': return 'Mockups'
     case 'render': return 'Mockups'
+    case 'showroom': return 'Mockups'
     case 'design': return 'Boards'
     case 'catalogue': return 'Catalogues'
     default: return 'Products' // products and collections both read as products
@@ -424,6 +435,7 @@ function keyOf(s: ShareSection) {
     : s.kind === 'catalogue' ? `k:${s.catalogueId}`
     : s.kind === 'room' ? `r:${s.roomId}`
     : s.kind === 'render' ? `n:${s.renderId}`
+    : s.kind === 'showroom' ? `s:${s.roomId}`
     : `d:${s.design.id}`
 }
 

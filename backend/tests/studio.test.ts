@@ -214,6 +214,62 @@ describe('TT Virtual Showroom rooms', () => {
   }, 60_000)
 })
 
+describe('sharing a room from TT Virtual Showroom', () => {
+  it('shares its picture and tiles as a mockup — tiles by code — and survives the room being removed', async () => {
+    const cat = await request(app).get('/api/catalogue').set(asAdmin())
+    const tile = cat.body.products[0] as { id: string; code: string; name: string }
+
+    const draft = await request(app).post('/api/renders/generate').set(asOwner())
+      .send({ source: 'freestyle', productIds: [tile.id], description: 'A calm hall' })
+    expect(draft.status).toBe(201)
+    const kept = await request(app).post(`/api/renders/${draft.body.id}/approve`).set(asOwner())
+      .send({ name: 'Shareable hall', showroom: { category: 'Hall', name: 'Shareable hall room' } })
+    expect(kept.status).toBe(200)
+    const roomId = kept.body.showroomRoomId as string
+    expect(roomId).toBeTruthy()
+    await waitFor(async () => {
+      const list = await request(app).get('/api/showroom/rooms').set(asOwner())
+      const r = list.body.find((x: { id: string }) => x.id === roomId)
+      return r && r.status !== 'generating' ? r : null
+    })
+
+    const shared = await request(app).post('/api/share').set(asOwner())
+      .send({ title: tile.code, sections: [{ kind: 'showroom', roomId }] })
+    expect(shared.status, JSON.stringify(shared.body)).toBeLessThan(300)
+    expect(shared.body.id).toMatch(/^[a-z]{12}$/)
+
+    const page = await request(app).get(`/s/${shared.body.id}`)
+    expect(page.status).toBe(200)
+    expect(page.text).toContain('Shareable hall room')
+    expect(page.text).toContain(tile.code)
+    const at = page.text.indexOf(tile.name)
+    expect(at, at < 0 ? '' : `name found: …${page.text.slice(Math.max(0, at - 160), at + 60)}…`).toBe(-1)
+
+    const pdf = await request(app).get(`/s/${shared.body.id}/pdf`).buffer(true).parse((res, cb) => {
+      const chunks: Buffer[] = []
+      res.on('data', (c: Buffer) => chunks.push(c))
+      res.on('end', () => cb(null, Buffer.concat(chunks)))
+    })
+    expect(pdf.status).toBe(200)
+    expect((pdf.body as Buffer).subarray(0, 5).toString()).toBe('%PDF-')
+
+    /* Remove the room: it cannot be shared again, and an existing link still opens. */
+    const gone = await request(app).delete(`/api/showroom/rooms/${roomId}`).set(asOwner()).send({})
+    expect(gone.status).toBeLessThan(300)
+    const again = await request(app).post('/api/share').set(asOwner())
+      .send({ sections: [{ kind: 'showroom', roomId }] })
+    expect(again.status).toBe(400)
+    expect(again.body.error).toMatch(/no longer in the showroom/)
+    expect((await request(app).get(`/s/${shared.body.id}`)).status).toBe(200)
+  })
+
+  it('refuses a made-up room id at creation', async () => {
+    const res = await request(app).post('/api/share').set(asOwner())
+      .send({ sections: [{ kind: 'showroom', roomId: 'sr-doesnotexist' }] })
+    expect(res.status).toBe(400)
+  })
+})
+
 describe('the shared PDF names tiles by code', () => {
   it('gives the PDF a tile by its code, and the web page by its name', async () => {
     const p = cache.catalogueSnapshot().products[0]!

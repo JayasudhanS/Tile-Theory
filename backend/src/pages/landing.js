@@ -20,7 +20,7 @@ export function renderLandingPage(bundle, { pdfUrl, shareUrl }) {
      document; everything else keeps its own section. */
   let boardNo = 0
   const groups = foldBoards(bundle.sections).map((s) => {
-    if (s.kind === 'board') return { ...s, board: true, no: boardNo++, facts: tileFacts(s.productIds) }
+    if (s.kind === 'board') return { ...s, board: true, no: boardNo++, facts: tileFacts(s.productIds, { codeOnly: true }) }
     return resolveSection(s)
   }).filter(Boolean)
   const productCount = groups.reduce(

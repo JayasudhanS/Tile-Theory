@@ -10,6 +10,7 @@ import zoneBedroom from '../assets/showroom/zone-bedroom-wing.webp'
 import { useUiStore } from '../store/useUiStore'
 import { useAuthStore } from '../store/useAuthStore'
 import { useToastStore } from '../store/useToastStore'
+import { useShareStore } from '../store/useShareStore'
 import { askReason } from '../components/ReasonPrompt'
 import { assetUrl } from '../components/TileImage'
 import type { QueueSpot, ViewerApi, ViewerLook, ViewerStatus } from '../components/ShowroomViewer'
@@ -220,6 +221,7 @@ function ShowroomRoomView({ roomId }: { roomId: string }) {
   const studio = isStudio ? studioRooms.find((r) => studioSpaceId(r.id) === roomId) ?? null : null
   const me = useAuthStore((s) => s.user)
   const push = useToastStore((s) => s.push)
+  const shareNow = useShareStore((s) => s.shareNow)
   const [photo, setPhoto] = useState(false)
   const room = showroomRoom(roomId)
 
@@ -507,6 +509,14 @@ function ShowroomRoomView({ roomId }: { roomId: string }) {
               {photo ? '360° view' : 'Photo'}
             </button>
           )}
+          {/* Send this generated room to a client: a link and QR to its picture
+              and tiles (by code), opened as a PDF on their phone. */}
+          {studio && studio.status === 'ready' && (
+            <button className="vsr__chip" onClick={() => void shareNow([{ kind: 'showroom', roomId: studio.id }], studio.name)}
+              aria-label={`Share ${studio.name}`}>
+              <ShareGlyph /> <span>Share</span>
+            </button>
+          )}
           {touring && stop >= 0 && (
             <button className="vsr__chip vsr__touring" onClick={endTour} aria-label="Stop the quick tour">
               <span className="vsr__tourdot" aria-hidden /> Quick tour · {stop + 1} of {TOUR.length}
@@ -608,6 +618,7 @@ function ArrowLeft() { return <svg viewBox="0 0 24 24" width="17" height="17" {.
 function ExpandGlyph() { return <svg viewBox="0 0 24 24" width="18" height="18" {...G}><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg> }
 function ShrinkGlyph() { return <svg viewBox="0 0 24 24" width="18" height="18" {...G}><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /></svg> }
 function SearchGlyph() { return <svg viewBox="0 0 24 24" width="17" height="17" {...G}><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg> }
+function ShareGlyph() { return <svg viewBox="0 0 24 24" width="17" height="17" {...G}><circle cx="17.5" cy="5.8" r="2.5" /><circle cx="6.5" cy="12" r="2.5" /><circle cx="17.5" cy="18.2" r="2.5" /><path d="M8.8 10.7l6.4-3.6M8.8 13.3l6.4 3.6" /></svg> }
 function InfoGlyph() { return <svg viewBox="0 0 24 24" width="17" height="17" {...G}><circle cx="12" cy="12" r="8.5" /><path d="M12 11v5M12 8h.01" /></svg> }
 function PlayGlyph() { return <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden><path d="M8 5.5v13l11-6.5z" fill="currentColor" /></svg> }
 function PersonGlyph() { return <svg viewBox="0 0 24 24" width="24" height="24" {...G}><circle cx="12" cy="8" r="3.6" /><path d="M5 20c.8-3.8 3.6-5.6 7-5.6s6.2 1.8 7 5.6" /></svg> }

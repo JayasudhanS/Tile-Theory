@@ -231,6 +231,8 @@ export type ShareSection =
   | { kind: 'design'; design: Design }
   /* A mockup kept in Rendered Mockups (TT Moodboards). */
   | { kind: 'render'; renderId: string }
+  /* A room in TT Virtual Showroom: its picture and its tiles, shared as a mockup. */
+  | { kind: 'showroom'; roomId: string }
 
 /* ---- TT Moodboards: mockups made from a board ---- */
 

@@ -51,6 +51,8 @@ export const shareSectionSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('room'), roomId: id }),
   /* A mockup kept in Rendered Mockups (TT Moodboards). */
   z.object({ kind: z.literal('render'), renderId: id }),
+  /* A room in TT Virtual Showroom: its picture and its tiles, shared as a mockup. */
+  z.object({ kind: z.literal('showroom'), roomId: id }),
   z.object({ kind: z.literal('design'), design: designSchema }),
 ])
 

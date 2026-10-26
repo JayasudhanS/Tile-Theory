@@ -61,6 +61,7 @@ const same = (a: ShareSection, b: ShareSection) => {
   if (a.kind === 'catalogue' && b.kind === 'catalogue') return a.catalogueId === b.catalogueId
   if (a.kind === 'room' && b.kind === 'room') return a.roomId === b.roomId
   if (a.kind === 'render' && b.kind === 'render') return a.renderId === b.renderId
+  if (a.kind === 'showroom' && b.kind === 'showroom') return a.roomId === b.roomId
   return false
 }
 

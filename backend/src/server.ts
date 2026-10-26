@@ -426,7 +426,7 @@ app.get('/s/:id/board/:n.jpg', route(async (req, res) => {
   const { body, key } = await pdfCache(
     { kind: 'board', id: bundle.id, n, title: board.title, productIds: board.productIds },
     async () => {
-      const picture = await boardImageFor(board, { width: 1080 })
+      const picture = await boardImageFor(board, { width: 1080, codeOnly: true })
       if (!picture) throw notFound('That board has no tiles to show')
       return picture
     },

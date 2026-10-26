@@ -123,7 +123,7 @@ export interface TileFacts {
 /*
   `codeOnly`: the shared PDF names a tile by its CODE alone — the owner's rule,
   so a client quotes the code back rather than a name another brand may share.
-  The client's web page keeps the name.
+  The client's web page and the board picture on it use the code too.
 */
 export function tileFacts(productIds: string[], opts: { codeOnly?: boolean } = {}): TileFacts[] {
   const out: TileFacts[] = []

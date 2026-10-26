@@ -355,7 +355,10 @@ function describe(section: ShareSection): Described | null {
     const p = repository.getProduct(section.productId)
     if (!p) return null
     const c = repository.getCollection(p.collectionId)
-    return { section, kicker: c?.name ?? 'Product', title: p.name, sub: p.code, products: [p] }
+    /* The CODE is the title, because the title becomes the PDF's cover and the
+       message that goes out with the link — and a client is shown a tile by its
+       code, never its name. The name stays as the caption in this preview only. */
+    return { section, kicker: c?.name ?? 'Product', title: p.code, sub: p.name, products: [p] }
   }
   if (section.kind === 'collection') {
     const c = repository.getCollection(section.collectionId)

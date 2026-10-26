@@ -118,7 +118,7 @@ function renderBoard(g, shareUrl) {
   const tiles = g.facts.map((f) => {
     const p = f.product
     const thumb = p.imageKey
-      ? `<img src="/assets/${esc(p.imageKey)}/card.webp" alt="${esc(p.name)}" loading="lazy">`
+      ? `<img src="/assets/${esc(p.imageKey)}/card.webp" alt="${esc(p.code)}" loading="lazy">`
       : tileFaceSvg(p, 300)
     return `<div class="bd-tile">
       <div class="bd-thumb">${thumb}</div>
@@ -136,7 +136,7 @@ function renderBoard(g, shareUrl) {
 
   const mockups = g.renders.map((r) => {
     const placed = (r.render.placements ?? [])
-      .map((pl) => { const p = getProduct(pl.productId); return p ? `${esc(pl.surface)} — ${esc(p.name)}${pl.size ? ` (${esc(pl.size.replace('x', ' × '))} mm)` : ''}` : null })
+      .map((pl) => { const p = getProduct(pl.productId); return p ? `${esc(pl.surface)} — ${esc(p.code)}${pl.size ? ` (${esc(pl.size.replace('x', ' × '))} mm)` : ''}` : null })
       .filter(Boolean)
       .join(' &nbsp;·&nbsp; ')
     const caption = [placed, r.render.description ? esc(r.render.description) : ''].filter(Boolean).join('<br>')
@@ -169,7 +169,7 @@ function renderGroup(g, shareUrl) {
     ${g.products.map((p) => `<div class="card">
       <div class="face">${tileFaceSvg(p, 300)}</div>
       <div class="body">
-        <div class="nm">${esc(p.name)}</div>
+        <div class="nm">${esc(p.code)}</div>
         <div class="cd">${esc(p.code)}</div>
         <div class="sp">${esc(p.type)} · ${esc(p.finish)}<br>${esc(p.size.replace('x', ' × '))} mm · ${esc(p.thickness)}</div>
       </div></div>`).join('')}
@@ -182,7 +182,7 @@ function resolveSection(s) {
     const p = getProduct(s.productId)
     if (!p) return null
     const c = getCollection(p.collectionId)
-    return { kicker: c?.name ?? 'Product', title: p.name, story: p.description, products: [p] }
+    return { kicker: c?.name ?? 'Product', title: p.code, story: p.description, products: [p] }
   }
   if (s.kind === 'collection') {
     const c = getCollection(s.collectionId)

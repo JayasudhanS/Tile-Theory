@@ -312,6 +312,17 @@ describe('share links', () => {
     expect((pdf.body as Buffer).subarray(0, 5).toString()).toBe('%PDF-')
   })
 
+  it('show a client a tile by its code — its name appears nowhere on the page', async () => {
+    const list = await request(app).get('/api/catalogue').set(as(adminToken))
+    const product = list.body.products[0]
+    const created = await request(app).post('/api/share').set(as(adminToken))
+      .send({ sections: [{ kind: 'product', productId: product.id }] })
+    const page = await request(app).get(`/s/${created.body.id}`)
+    expect(page.status).toBe(200)
+    expect(page.text).toContain(product.code)
+    expect(page.text).not.toContain(product.name)
+  })
+
   it('show a client\'s page with whatever was typed into it as plain text, never as markup', async () => {
     const list = await request(app).get('/api/catalogue').set(as(adminToken))
     const hostile = '<script>window.__pwned=1</script><img src=x onerror=alert(1)>"\'>'

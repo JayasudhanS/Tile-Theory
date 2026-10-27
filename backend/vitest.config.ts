@@ -40,6 +40,9 @@ export default defineConfig({
       ASSETS_DIR: TEST_ASSETS,
       STORAGE_DRIVER: 'local',
       NODE_ENV: 'test',
+      /* The GPU upscaler is slow and machine-specific; tests use the plain
+         enhancement path, the same whether or not Real-ESRGAN is installed. */
+      REALESRGAN_BIN: 'tests-use-the-plain-enhancement',
     },
     pool: 'forks',
     maxForks: 1,

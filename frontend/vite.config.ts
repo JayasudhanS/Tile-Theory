@@ -2,7 +2,7 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
 /*
-  HYBRID is iPad-first and cast to a large display; landscape is the target.
+  Tile Theory is iPad-first and cast to a large display; landscape is the target.
 
   `host: true` matters — the app is opened on the iPad over the LAN, not just on
   localhost.

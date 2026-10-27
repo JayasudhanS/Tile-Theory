@@ -5,7 +5,7 @@ import { users, type UserRow } from '../db/schema.js'
 import { hashPassword, checkPasswordStrength } from './passwords.js'
 
 /*
-  Staff accounts. No client logins exist anywhere in HYBRID (spec §23).
+  Staff accounts. No client logins exist anywhere in Tile Theory (spec §23).
 */
 
 const now = () => new Date().toISOString()

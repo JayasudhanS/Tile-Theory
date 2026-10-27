@@ -1,7 +1,7 @@
 import sharp from 'sharp'
 import { storage } from '../storage/index.js'
 import { tileFaceSvg } from '../render/tileFace.js'
-import { laidSwatch, loadFace, renderStage, sizeOf, type LaidTile } from './tileStage.js'
+import { findRepeat, laidSwatch, loadFace, renderStage, sizeOf, type LaidTile } from './tileStage.js'
 import type { ApiProduct } from '../repo/catalogue.js'
 import type { GenerateRequest, ReferenceImage } from './imageGen.js'
 
@@ -137,9 +137,12 @@ export function buildPrompt(opts: {
   stage?: boolean
   /** Which tiles had no photograph, so the brief does not oversell a drawing. */
   drawnTiles?: string[]
+  /** Which tiles were photographed already laid — their shapes and joints are in the picture. */
+  laidTiles?: string[]
 }): string {
   const offset = opts.hasRoom || opts.stage ? 2 : 1
   const drawn = new Set(opts.drawnTiles ?? [])
+  const laid = new Set(opts.laidTiles ?? [])
 
   const tiles = opts.placed.map(({ surface, product, size: chosen }, i) => {
     /* The size chosen for this room wins over the catalogue's own. */
@@ -154,6 +157,8 @@ export function buildPrompt(opts: {
     */
     const fidelity = drawn.has(product.id)
       ? 'This tile has no photograph yet: its reference is the face the app draws from its colour and finish. Match that colour, finish and surface exactly as drawn, and add no veining, spots or pattern the reference does not show.'
+      : laid.has(product.id)
+      ? 'Its reference is a photograph of this tile ALREADY LAID: the shapes, joint lines and layout in it ARE the tile and how it is laid (it may be hexagons, diamonds, a printed motif or squares in a pattern). Reproduce that exact tile shape, laying pattern, motif, colours and joints at the scale shown — never re-lay it as plain squares and never put a second grid over it.'
       : 'Reproduce its colour, veining, pattern, texture and sheen exactly as the reference shows them — every spot, chip and vein at the size and spacing shown, tile after tile.'
     return [
       `${i + 1}. "${product.name}" — reference image ${i + offset}, a ${swatchMetres(size)} patch of it laid at true scale.`,
@@ -279,11 +284,29 @@ export async function tileFace(product: ApiProduct): Promise<{ image: Buffer; dr
   return { image: Buffer.from(tileFaceSvg(product, FACE_PX)), drawn: true }
 }
 
-/** The tile as laid in this room: its face, at the size chosen on the board. */
-export async function laidTile(product: ApiProduct, size?: string): Promise<{ tile: LaidTile; drawn: boolean }> {
+/*
+  The tile as laid in this room: its face, at the size chosen on the board.
+
+  A photograph of the tile ALREADY LAID (see findRepeat) is not one tile: it
+  is cut to a whole number of repeats — so it continues seamlessly into its
+  own copy — and laid at the size that many tiles cover, with no joints of
+  ours on top of its own. `laid` says so, for the prompt.
+*/
+export async function laidTile(product: ApiProduct, size?: string): Promise<{ tile: LaidTile; drawn: boolean; laid: boolean }> {
   const [w, h] = sizeOf(size ?? product.size) ?? sizeOf(product.size) ?? [600, 600]
   const { image, drawn } = await tileFace(product)
-  return { tile: { face: await loadFace(image, w, h), widthMm: w, heightMm: h }, drawn }
+  const repeat = drawn ? null : await findRepeat(image)
+  if (repeat) {
+    const cut = await sharp(image).extract({
+      left: 0, top: 0,
+      width: Math.max(1, Math.round(repeat.nx * repeat.px)),
+      height: Math.max(1, Math.round(repeat.ny * repeat.py)),
+    }).toBuffer()
+    const widthMm = repeat.nx * w
+    const heightMm = repeat.ny * h
+    return { tile: { face: await loadFace(cut, widthMm, heightMm), widthMm, heightMm, joints: false }, drawn, laid: true }
+  }
+  return { tile: { face: await loadFace(image, w, h), widthMm: w, heightMm: h }, drawn, laid: false }
 }
 
 /*
@@ -292,8 +315,8 @@ export async function laidTile(product: ApiProduct, size?: string): Promise<{ ti
   where a 400 mm tile is still 256 px and its spots are spots.
 */
 export async function tileReference(product: ApiProduct, size?: string): Promise<ReferenceImage> {
-  const { tile, drawn } = await laidTile(product, size)
-  return { data: await laidSwatch(tile), mime: 'image/png', label: `tile ${product.name}`, drawn }
+  const { tile, drawn, laid } = await laidTile(product, size)
+  return { data: await laidSwatch(tile), mime: 'image/png', label: `tile ${product.name}`, drawn, laid }
 }
 
 /*

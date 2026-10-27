@@ -3,7 +3,7 @@
 
   In-memory is the right size for this: one backend process serving one
   showroom. Redis would be a dependency to run, monitor and pay for, to solve a
-  problem this deployment does not have. If HYBRID ever runs multiple instances
+  problem this deployment does not have. If Tile Theory ever runs multiple instances
   this needs replacing — that is the trade being made, written down.
 
   Its real job is login: without it, a catalogue's staff passwords are open to

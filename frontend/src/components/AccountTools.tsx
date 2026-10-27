@@ -16,7 +16,7 @@ import './AccountTools.css'
   · Smart Report — how deep the catalogue is, what the owner has collected, and
     what is still missing. Every figure is counted live from the repository, so
     the report cannot flatter the app.
-  · Manage Storage — what HYBRID is holding on THIS iPad and how much of it
+  · Manage Storage — what Tile Theory is holding on THIS iPad and how much of it
     there is, with the one safe thing to clear. It does not offer to delete
     designs: those are the owner's work, and the place to delete one is beside
     the design.
@@ -124,7 +124,7 @@ function Figure({ n, label }: { n: number; label: string }) {
 /* ----------------------------------------------------------------- storage */
 
 /*
-  Everything HYBRID writes to this iPad is prefixed, so the list is read off
+  Everything Tile Theory writes to this iPad is prefixed, so the list is read off
   localStorage itself rather than from a hand-kept list of keys that would go
   stale the first time somebody added one.
 */

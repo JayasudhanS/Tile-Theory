@@ -1,7 +1,7 @@
 import { sqliteTable, text, integer, primaryKey, index, uniqueIndex } from 'drizzle-orm/sqlite-core'
 
 /*
-  HYBRID database schema.
+  Tile Theory database schema.
 
   Two shapes of data live here and they are treated differently on purpose:
 
@@ -459,7 +459,7 @@ export const assets = sqliteTable('assets', {
 /* ------------------------------------------------------------------ accounts */
 
 /*
-  Staff accounts. There are no client logins anywhere in HYBRID (spec §23) —
+  Staff accounts. There are no client logins anywhere in Tile Theory (spec §23) —
   these are the people who operate the iPad and maintain the catalogue.
 
     owner — runs a showroom session: designs, saved rooms, shares

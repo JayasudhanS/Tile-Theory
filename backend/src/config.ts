@@ -102,7 +102,7 @@ function lanAddress(): string {
 
   The reference app does exactly this — its immersive module is a web tour on a
   CDN, opened in an in-app browser (the URL bar reads 360livedisplay.b-cdn.net
-  at video 1:02). So HYBRID supports the same shape: set this and iMeta shows
+  at video 1:02). So Tile Theory supports the same shape: set this and iMeta shows
   that tour; leave it unset and iMeta walks the panoramas uploaded here.
 
   Operator-controlled by design. It is embedded in an iframe, so it must be a

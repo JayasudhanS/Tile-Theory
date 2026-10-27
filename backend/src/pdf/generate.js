@@ -1,6 +1,7 @@
 import PDFDocument from 'pdfkit'
 import QRCode from 'qrcode'
 import { drawTileFace } from '../render/tileFace.js'
+import { logoPng } from '../brand.js'
 import { brandFontPath } from '../render/fonts.js'
 import { foldBoards, tileFacts, boardImageFor } from '../share/boards.js'
 /* Catalogue data now comes from the database, via the in-memory cache. The
@@ -82,12 +83,19 @@ export async function renderSharePdf(bundle, shareUrl) {
 
 /* ---------- shared furniture ---------- */
 
+/* The Tile Theory logo top-left; the name in type if the file is missing. */
+function drawLogo(doc) {
+  const logo = logoPng()
+  if (logo) { doc.image(logo, 54, 44, { height: 62 }); return }
+  doc.fillColor(INK).fontSize(11).font(F.bold)
+     .text('T I L E   T H E O R Y', 54, 64, { characterSpacing: 3 })
+}
+
 function cover(doc, bundle) {
   doc.addPage()
   doc.rect(0, 0, W, H).fill(GROUND)
 
-  doc.fillColor(INK).fontSize(11).font(F.bold)
-     .text('H Y B R I D', 54, 64, { characterSpacing: 3 })
+  drawLogo(doc)
 
   // The first rendered mockup when there is one; else a feature tile face.
   const shot = bundle.sections.find((s) => s.kind === 'render' && s.renderImage)
@@ -474,8 +482,7 @@ function renderCaption(render) {
 function backPage(doc, bundle, qrBuf, shareUrl) {
   doc.addPage()
   doc.rect(0, 0, W, H).fill(GROUND)
-  doc.fillColor(INK).font(F.bold).fontSize(11)
-     .text('H Y B R I D', 54, 64, { characterSpacing: 3 })
+  drawLogo(doc)
 
   const qrSize = 210
   const qx = (W - qrSize) / 2

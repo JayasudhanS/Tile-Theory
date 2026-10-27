@@ -21,7 +21,7 @@ const file = join(dir, `panels-backup-${new Date().toISOString().slice(0, 10)}.j
 
 writeFileSync(file, JSON.stringify({
   takenAt: new Date().toISOString(),
-  note: 'Display panels (iMerchandise), removed from HYBRID. Restore by recreating the panels and panel_products tables from git history.',
+  note: 'Display panels (iMerchandise), removed from Tile Theory. Restore by recreating the panels and panel_products tables from git history.',
   panels: panels.rows,
   panelProducts: joins.rows,
 }, null, 2))

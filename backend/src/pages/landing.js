@@ -1,3 +1,4 @@
+import { logoDataUri } from '../brand.js'
 import { tileFaceSvg } from '../render/tileFace.js'
 import { foldBoards, tileFacts } from '../share/boards.js'
 /* Catalogue data now comes from the database, via the in-memory cache. Same
@@ -9,7 +10,7 @@ import {
 /*
   The page the CLIENT's phone opens after scanning the QR (diagram §12 steps 5–7).
 
-  This is the only part of HYBRID the client actually touches, so it is built for
+  This is the only part of Tile Theory the client actually touches, so it is built for
   a phone held in one hand, not for the iPad: single column, large type, the
   download as the primary action. It resolves product references against the live
   catalogue at request time, so specs are always current.
@@ -26,6 +27,7 @@ export function renderLandingPage(bundle, { pdfUrl, shareUrl }) {
   const productCount = groups.reduce(
     (n, g) => n + (g.board ? g.facts.length : g.products.length), 0)
 
+  const LOGO = logoDataUri()
   return `<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8">
@@ -41,6 +43,7 @@ export function renderLandingPage(bundle, { pdfUrl, shareUrl }) {
   :root{color-scheme:light;--ground:#F9F8F6;--raised:#FFFFFF;--ink:#2B2D2F;--soft:#5F6164;--faint:#8C8E90;--line:rgba(43,45,47,.14);--accent:#D97452;--accent-deep:#C2603F;--sage:#7A8F75}
   body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;background:var(--ground);color:var(--ink);-webkit-font-smoothing:antialiased;padding-bottom:96px}
   header{position:sticky;top:0;z-index:2;padding:22px 20px 16px;border-bottom:1px solid var(--line);background:rgba(249,248,246,.72);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3)}
+  .logo{display:block;height:52px;width:auto}
   .brand{font-size:12px;font-weight:700;letter-spacing:.28em;color:var(--accent)}
   h1{font-size:28px;letter-spacing:-.02em;margin-top:14px;line-height:1.15}
   .sub{color:var(--soft);font-size:15px;margin-top:8px}
@@ -91,7 +94,7 @@ export function renderLandingPage(bundle, { pdfUrl, shareUrl }) {
 </style></head>
 <body>
 <header>
-  <div class="brand">H Y B R I D</div>
+  ${LOGO ? `<img class="logo" src="${LOGO}" alt="Tile Theory">` : '<div class="brand">T I L E &nbsp; T H E O R Y</div>'}
   <h1>${esc(bundle.title)}</h1>
   ${bundle.subtitle ? `<p class="sub">${esc(bundle.subtitle)}</p>` : ''}
   <div class="meta">

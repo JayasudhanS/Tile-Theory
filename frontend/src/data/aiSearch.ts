@@ -10,7 +10,7 @@ import { repository } from './repository'
   THE RULE THAT SHAPES THIS FILE: AI Search must only ever return products that
   genuinely exist in the catalogue (spec §8, §32). So this does not generate
   results — it generates FILTERS, and the existing catalogue query answers them.
-  A sentence describing a tile HYBRID does not stock resolves to a zero state
+  A sentence describing a tile Tile Theory does not stock resolves to a zero state
   with the interpretation visible, which is the honest answer and tells the owner
   exactly which chip to relax.
 

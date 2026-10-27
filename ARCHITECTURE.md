@@ -1,6 +1,6 @@
-# HYBRID — Architecture
+# Tile Theory — Architecture
 
-Companion to `HYBRID-app-flow.md` (the functional source of truth) and the
+Companion to `Tile Theory-app-flow.md` (the functional source of truth) and the
 app-flow diagram. This file records *how* the spec is implemented; the spec and
 diagram stay authoritative on *what*. Where the two sources differ in detail, the
 **diagram wins on flow** (it is the newer, more specific artifact) — see
@@ -197,7 +197,7 @@ unchanged.
 
 `data/aiSearch.ts` turns a sentence into FILTERS, never into results. The
 vocabulary is read from the live catalogue, so a sentence describing something
-HYBRID does not stock resolves to a designed zero state with the interpretation
+Tile Theory does not stock resolves to a designed zero state with the interpretation
 visible — the honest answer, and it shows the owner which chip to relax
 (spec §8, §32).
 

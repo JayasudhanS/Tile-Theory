@@ -12,7 +12,7 @@ import './Preload.css'
 
   ── WHY THIS WAS DECLINED TWICE, AND WHAT CHANGED ──────────────────────────
 
-  HYBRID boots from a catalogue snapshot bundled into the app, so the showroom
+  Tile Theory boots from a catalogue snapshot bundled into the app, so the showroom
   is on screen in milliseconds whether or not a server exists. Putting a loading
   screen in front of that would be theatre: a delay invented so the app could
   look busy, on the one device where the owner is standing in front of a client

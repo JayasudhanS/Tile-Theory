@@ -36,7 +36,7 @@ import './IMeta.css'
   TTMockup and Rendered Mockups is how a client sees a design where it hangs.
 
   three.js loads only when somebody walks in. It is ~150KB gzipped and every
-  other screen in HYBRID manages without it.
+  other screen in Tile Theory manages without it.
 */
 
 const ShowroomScene = lazy(() =>

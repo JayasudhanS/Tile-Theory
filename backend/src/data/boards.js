@@ -1,7 +1,7 @@
 import { products, collections, mulberry32 } from './catalogue.js'
 
 /*
-  The boards HYBRID ships with.
+  The boards Tile Theory ships with.
 
   This file also held the iMerchandise panel concepts until that module was
   removed; the seeded moodboards are what is left, and Decode Corner is the

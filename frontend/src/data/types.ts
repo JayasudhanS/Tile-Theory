@@ -1,5 +1,5 @@
 /*
-  HYBRID shared data model — ONE catalogue, referenced everywhere.
+  Tile Theory shared data model — ONE catalogue, referenced everywhere.
 
   These types mirror the backend contract exactly (backend/src/data/catalogue.js).
   A "Material" in DECO COVER is not a new entity: it is a Product playing a

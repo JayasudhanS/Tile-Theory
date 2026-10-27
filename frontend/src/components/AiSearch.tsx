@@ -7,7 +7,7 @@ import './AiSearch.css'
 /*
   AI SEARCH panel (spec §8).
 
-  The owner types or speaks what the client just said. HYBRID shows what it
+  The owner types or speaks what the client just said. Tile Theory shows what it
   understood as chips, and how many real products that lands on, BEFORE applying
   anything — so the owner never turns to the cast screen and finds an empty wall.
 

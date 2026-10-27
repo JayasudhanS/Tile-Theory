@@ -18,7 +18,7 @@ const PanoSphere = lazy(() =>
 
   The reference's immersive module is a 360° walkthrough: you stand somewhere,
   look around, and tap a marker on the floor to MOVE to the next position. That
-  is the Street View idiom, and the only thing separating it from what HYBRID
+  is the Street View idiom, and the only thing separating it from what Tile Theory
   already had is movement — PanoSphere has done the looking-around since §33.
 
   WHAT THIS IS BUILT FROM, and why it needs no new data: a stop is any room that

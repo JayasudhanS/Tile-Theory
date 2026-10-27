@@ -23,7 +23,7 @@ import './IShelf.css'
 
   "Do you have a brochure on that?" has to be answered on screen in three
   seconds. Two tabs, each carrying its own count in the tab itself (spec §13a),
-  and everything opens INSIDE HYBRID.
+  and everything opens INSIDE Tile Theory.
 
   Both viewers surface "products in this catalogue / video", so the conversation
   can go from a brochure page straight to the Product Information Panel and on

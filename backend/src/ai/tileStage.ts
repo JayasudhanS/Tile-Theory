@@ -43,6 +43,12 @@ export interface LaidTile {
   /** Size between joints as laid, in mm: width across, height up (or depth, on a floor). */
   widthMm: number
   heightMm: number
+  /*
+    False when the face is a photograph of tiles ALREADY LAID — hexagons,
+    diamonds, a motif grid — whose joints are in the picture. Drawing a second
+    grid of joints over it would bury the real shapes, so none is drawn.
+  */
+  joints?: boolean
 }
 
 export const sizeOf = (size: string): [number, number] | null => {
@@ -67,6 +73,100 @@ export async function loadFace(image: Buffer, widthMm: number, heightMm: number)
   return { data, width: info.width, height: info.height }
 }
 
+/*
+  IS THIS PHOTOGRAPH ONE TILE, OR A SURFACE OF THEM?
+
+  A tile is often photographed already laid — a wall of hexagons, a floor of
+  patterned squares. Treated as ONE tile, that photo was laid again in its own
+  square grid at the tile's size, so the model was shown a grid of little
+  pictures of grids and could not tell what the tile was.
+
+  The repeat is found by autocorrelation of the picture's edges (joints and
+  pattern edges are what repeat): along each axis, the shortest shift that
+  makes the picture line up with itself almost as well as the best shift
+  does. Two or more whole repeats each way, both clearly periodic, means a
+  laid surface; one tile with veining does not line up with itself and is
+  left as the single face it is.
+*/
+export interface Repeat {
+  /** Repeat length in source pixels, across and down. */
+  px: number
+  py: number
+  /** How many whole repeats fit, across and down. */
+  nx: number
+  ny: number
+}
+
+export async function findRepeat(image: Buffer): Promise<Repeat | null> {
+  const meta = await sharp(image).metadata()
+  const SW = meta.width ?? 0
+  const SH = meta.height ?? 0
+  if (!SW || !SH) return null
+  const scale = Math.min(1, 384 / Math.max(SW, SH))
+  const { data, info } = await sharp(image).removeAlpha().greyscale()
+    .resize(Math.max(16, Math.round(SW * scale)), Math.max(16, Math.round(SH * scale)), { fit: 'fill' })
+    .raw().toBuffer({ resolveWithObject: true })
+  const W = info.width
+  const H = info.height
+  /*
+    Edges, one map per direction, means removed. Across, only the change from
+    left to right counts (vertical joints); down, only the change from top to
+    bottom. A vertical joint is the same at every height, so measured in both
+    directions it would line up with itself at ANY vertical shift.
+  */
+  const gx = new Float32Array(W * H)
+  const gy = new Float32Array(W * H)
+  let mx = 0, my = 0
+  for (let y = 0; y < H - 1; y++) {
+    for (let x = 0; x < W - 1; x++) {
+      const i = y * W + x
+      gx[i] = Math.abs(data[i + 1]! - data[i]!)
+      gy[i] = Math.abs(data[i + W]! - data[i]!)
+      mx += gx[i]!; my += gy[i]!
+    }
+  }
+  mx /= W * H; my /= W * H
+  for (let i = 0; i < gx.length; i++) { gx[i] = gx[i]! - mx; gy[i] = gy[i]! - my }
+
+  const along = (horizontal: boolean): { lag: number; strength: number } | null => {
+    const n = horizontal ? W : H
+    const m = horizontal ? H : W
+    const at = (a: number, b: number) => (horizontal ? gx[b * W + a]! : gy[a * W + b]!)
+    const corr = (lag: number) => {
+      let s = 0, s0 = 0, s1 = 0
+      for (let b = 0; b < m; b++) {
+        for (let a = 0; a + lag < n; a++) {
+          const u = at(a, b), v = at(a + lag, b)
+          s += u * v; s0 += u * u; s1 += v * v
+        }
+      }
+      return s / Math.sqrt(Math.max(1e-9, s0 * s1))
+    }
+    const min = Math.max(6, Math.floor(n / 16))
+    const max = Math.floor(n / 2)
+    if (max <= min + 2) return null
+    const r: number[] = []
+    for (let lag = 0; lag <= max; lag++) r.push(lag < min - 1 ? 0 : corr(lag))
+    let best = 0
+    for (let lag = min; lag < max; lag++) best = Math.max(best, r[lag]!)
+    if (best < 0.3) return null
+    for (let lag = min; lag < max; lag++) {
+      if (r[lag]! >= r[lag - 1]! && r[lag]! >= r[lag + 1]! && r[lag]! >= 0.8 * best) return { lag, strength: r[lag]! }
+    }
+    return null
+  }
+
+  const ax = along(true)
+  const ay = along(false)
+  if (!ax || !ay) return null
+  const px = ax.lag / scale
+  const py = ay.lag / scale
+  const nx = Math.floor(SW / px)
+  const ny = Math.floor(SH / py)
+  if (nx < 2 || ny < 2) return null
+  return { px, py, nx, ny }
+}
+
 /* The joint colour: a shade darker than the tile, or lighter on a dark tile. */
 function groutFor(face: Face): [number, number, number] {
   let r = 0, g = 0, b = 0
@@ -89,7 +189,7 @@ function sampleLaid(tile: LaidTile, grout: [number, number, number], u: number, 
   const fu = ((um % tile.widthMm) + tile.widthMm) % tile.widthMm
   const fv = ((vm % tile.heightMm) + tile.heightMm) % tile.heightMm
   const half = JOINT_MM / 2
-  if (fu < half || fu > tile.widthMm - half || fv < half || fv > tile.heightMm - half) {
+  if (tile.joints !== false && (fu < half || fu > tile.widthMm - half || fv < half || fv > tile.heightMm - half)) {
     out[0] = grout[0]; out[1] = grout[1]; out[2] = grout[2]
     return
   }

@@ -21,7 +21,7 @@ const OUT = join(here, '../../frontend/src/data/catalogue.snapshot.json')
 const catalogue = await getFullCatalogue()
 
 /*
-  Only boards that ship with HYBRID belong in the snapshot. Owner boards are made
+  Only boards that ship with Tile Theory belong in the snapshot. Owner boards are made
   in a showroom, may carry a client's project, and would otherwise be baked into
   the frontend bundle and shipped to every other device. The app still receives
   them live from the API.

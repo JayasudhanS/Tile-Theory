@@ -122,7 +122,7 @@ label says so outright.
 ## 6b. iMerchandise — large-format panels (1:13–1:20)
 
 **Correction.** An earlier pass recorded that the video never opens this module.
-It does, at 1:17, and it is not what HYBRID built.
+It does, at 1:17, and it is not what Tile Theory built.
 
 The toolbar reads: back · a count pill of **1339** · `Search…` · **Collection**
 · **Panel Size** · a download glyph.
@@ -141,7 +141,7 @@ So their iMerchandise is a **large-format slab/panel CATALOGUE** — products
 with a panel code, a thickness and a size, filtered by collection and by size.
 It is not "display concepts".
 
-HYBRID's iMerchandise is a library of composed arrangements — design geometry,
+Tile Theory's iMerchandise is a library of composed arrangements — design geometry,
 not products. To match this properly the catalogue needs a slab range: panels
 with codes, thickness and large formats. That is product data, not code.
 
@@ -214,9 +214,9 @@ Recorded here so nobody re-adds these from the documents later:
 
 ---
 
-## 10. The gap against HYBRID as it stands
+## 10. The gap against Tile Theory as it stands
 
-| Reference | HYBRID today | Gap |
+| Reference | Tile Theory today | Gap |
 |---|---|---|
 | Horizontal plinth carousel, ~11 modules | 6-card grid | **Presentation + missing modules** |
 | `CATALOGUE / SHOWROOM` mode toggle | — | Missing |
@@ -281,7 +281,7 @@ it keeps the material information readable while the client waits.
 
 Every feature above already exists, and in several places goes further:
 
-| in the video | in HYBRID |
+| in the video | in Tile Theory |
 |---|---|
 | Type / Color dropdowns | `MaterialShelf` — the same two facets as chips **with live counts**, so a filter that would return nothing is never offered |
 | Chosen-materials list | `FreeStyle` right column — "Selected item" with its properties |
@@ -349,7 +349,7 @@ flow is the real `accounts.google.com` account chooser. Footer:
   Kitchen · Lobby · Reception · Restaurant · Bathroom · Swimming Pool · Outdoor
   · **Download**. Choosing one visualises the selected tiles in that room.
 
-### SpiderGrid — a module HYBRID does not have
+### SpiderGrid — a module Tile Theory does not have
 
 Reached from the web icon. A **cascading attribute explorer** in three columns:
 

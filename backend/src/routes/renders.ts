@@ -171,9 +171,11 @@ rendersRouter.post('/renders/generate', requireAuth, route(async (req, res) => {
       room — so the floor tile comes straight after the room.
     */
     const drawnTiles: string[] = []
+    const laidTiles: string[] = []
     for (const [i, p] of products.entries()) {
       const ref = await tileReference(p!, placements[i]!.size)
       if (ref.drawn) drawnTiles.push(p!.id)
+      if (ref.laid) laidTiles.push(p!.id)
       images.push(ref)
     }
 
@@ -183,6 +185,7 @@ rendersRouter.post('/renders/generate', requireAuth, route(async (req, res) => {
       hasRoom: Boolean(input.roomImageKey),
       stage: !input.roomImageKey,
       drawnTiles,
+      laidTiles,
     })
 
     let generated

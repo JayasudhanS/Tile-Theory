@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto'
 import { storage } from '../storage/index.js'
 
 /*
-  Turning an upload into the images HYBRID actually serves.
+  Turning an upload into the images Tile Theory actually serves.
 
   Three things happen here that are not optional:
 

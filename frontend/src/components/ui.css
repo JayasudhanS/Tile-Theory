@@ -48,7 +48,7 @@
 .searchfield__icon:active { background: var(--ground-sunken); }
 
 /* ---------- card corner controls ---------- */
-/* 44px, because this is the single most repeated control in HYBRID — 138 of
+/* 44px, because this is the single most repeated control in Tile Theory — 138 of
    them on the material shelf alone — and the app is used with a fingertip. */
 .heart {
   width: 44px; height: 44px;

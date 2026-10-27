@@ -1,7 +1,7 @@
 import sharp, { type OverlayOptions } from 'sharp'
 
 /*
-  IMAGE GENERATION — the one place HYBRID talks to an image model.
+  IMAGE GENERATION — the one place Tile Theory talks to an image model.
 
   Used by TT Moodboards to turn a board of tiles — and, when Free Style is
   given one, a photograph of the client's own room — into a mockup picture.
@@ -50,6 +50,8 @@ export interface ReferenceImage {
   label: string
   /** True when the app drew this face because the tile has no photograph. */
   drawn?: boolean
+  /** True when the tile's photograph shows it already laid (its own joints and shapes). */
+  laid?: boolean
 }
 
 export interface GenerateRequest {

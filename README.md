@@ -9,7 +9,7 @@ Premium iPad showroom presentation system. The owner drives an iPad cast to a
 large display; the client watches, and leaves by scanning a QR code that gives
 them an accurate PDF of everything they were shown.
 
-Functional source of truth: `HYBRID-app-flow.md` and the app-flow diagram.
+Functional source of truth: `Tile Theory-app-flow.md` and the app-flow diagram.
 Implementation notes and assumptions: [`ARCHITECTURE.md`](ARCHITECTURE.md).
 
 ```

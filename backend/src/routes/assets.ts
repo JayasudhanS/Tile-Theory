@@ -14,7 +14,7 @@ import { record, requireReason, type EntityType } from '../activity.js'
 /*
   Uploading and serving real photography.
 
-  Until an asset is attached, every image in HYBRID is generated procedurally.
+  Until an asset is attached, every image in Tile Theory is generated procedurally.
   That was always scaffolding against the spec's own flagged schedule risk
   (§29 — a finished app with only a handful of usable materials in it). This is
   the seam where real assets replace it, and nothing else in the app changes:

@@ -4,7 +4,7 @@
   The reference app's mockup module runs a horizontally scrolling bar of line-drawn
   room icons with the label beneath each one — `All Category · TV Unit ·
   Shopping · Restaurent · Bedroom · Living Room · Bathroom · Salon`
-  (REFERENCE.md §5). Text pills were what HYBRID had; a salesperson swiping
+  (REFERENCE.md §5). Text pills were what Tile Theory had; a salesperson swiping
   across a table picks a bathroom out of a row of pictograms faster than out of
   a row of words, which is presumably why they drew them.
 

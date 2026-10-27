@@ -17,6 +17,7 @@
     "db:seed": "tsx src/db/seed.ts",
     "db:studio": "drizzle-kit studio",
     "sync:catalogue": "tsx scripts/sync-catalogue.ts",
+    "showroom:reenhance": "tsx scripts/reenhance-showroom.ts",
     "auth:create-admin": "tsx scripts/create-admin.ts",
     "test": "vitest run",
     "test:watch": "vitest"

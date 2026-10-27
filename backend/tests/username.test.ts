@@ -7,7 +7,7 @@ import { createSession } from '../src/auth/sessions.js'
 /*
   SIGNING IN WITH A USERNAME.
 
-  HYBRID never had email VERIFICATION — no confirmation link, no verified flag,
+  Tile Theory never had email VERIFICATION — no confirmation link, no verified flag,
   nothing gating a new account. What it had was a format rule, `z.string()
   .email()`, which forced a showroom to invent an address to make an account.
 

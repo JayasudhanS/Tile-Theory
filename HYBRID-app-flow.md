@@ -1,4 +1,4 @@
-# HYBRID — How the App Flows
+# Tile Theory — How the App Flows
 
 A plain description of what happens on screen, in what order, and why. No technology, no code — just the journey.
 
@@ -6,7 +6,7 @@ A plain description of what happens on screen, in what order, and why. No techno
 
 ## 1. Who is actually using this
 
-One person operates HYBRID: **the owner (or a sales person)**.
+One person operates Tile Theory: **the owner (or a sales person)**.
 
 The client never touches it. The screen is **cast to a large display** — a TV or projector in the showroom — and the client watches while the owner drives.
 
@@ -25,7 +25,7 @@ So the app has one arc, repeated in every module:
 
 ## 2. The story of the app in one line
 
-The owner opens HYBRID, finds a product, shows the client what it looks like, arranges it with other products into a design, and ends by putting a QR code on the big screen that gives the client a PDF of everything they just saw.
+The owner opens Tile Theory, finds a product, shows the client what it looks like, arranges it with other products into a design, and ends by putting a QR code on the big screen that gives the client a PDF of everything they just saw.
 
 ---
 
@@ -34,7 +34,7 @@ The owner opens HYBRID, finds a product, shows the client what it looks like, ar
 The app opens on a **dashboard of six large picture cards**. No text-heavy dashboard, no statistics, no login clutter — it should look like the cover of a catalogue.
 
 ```
-                        HYBRID
+                        Tile Theory
 
     ┌────────────┐  ┌────────────┐  ┌────────────┐
     │  iPANEL    │  │ iCOLLECTION│  │  iMOCKUP   │
@@ -239,7 +239,7 @@ Home  →  iShelf
    Product Information Panel
 ```
 
-Everything opens **inside** HYBRID. The app must never bounce out into a browser or a file viewer in front of a client — that breaks the illusion that this is one polished system.
+Everything opens **inside** Tile Theory. The app must never bounce out into a browser or a file viewer in front of a client — that breaks the illusion that this is one polished system.
 
 Documents and videos are linked to the products they feature, so the conversation can go from a brochure page straight to the product, and from there into a moodboard.
 
@@ -503,7 +503,7 @@ The important part: the client walks away with **an accurate document**, not a p
 This is the flow that matters most — the modules exist to serve it.
 
 ```
-1.  Client arrives. Owner casts HYBRID to the showroom screen.
+1.  Client arrives. Owner casts Tile Theory to the showroom screen.
     Opens iMERCHANDISE, swipes through finished panel concepts
     while they settle in.
              ↓
@@ -611,7 +611,7 @@ Every screen that shows a set of things displays **how many there are**, top-rig
 
 1. **One catalogue.** A product's name, size and surface are written down once. Every module shows the same thing. If a tile is renamed, it changes everywhere at once.
 2. **Nothing dead-ends.** From any product you can always reach a room, a collection, a moodboard, or a QR code.
-3. **Nothing leaves the app.** PDFs, videos and documents open inside HYBRID, never in a separate viewer, never in a browser tab.
+3. **Nothing leaves the app.** PDFs, videos and documents open inside Tile Theory, never in a separate viewer, never in a browser tab.
 4. **Big and quiet.** The product fills the screen; the controls sit at the edges; Present Mode hides them entirely.
 5. **Every session can end in a PDF.** Whatever the owner is showing, the client can take it home accurately.
 6. **The owner drives, always.** No feature assumes the client is holding the device.

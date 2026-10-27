@@ -1,11 +1,11 @@
-# HYBRID — API Services & Cost Breakdown
+# Tile Theory — API Services & Cost Breakdown
 
-**Scope:** every paid external service HYBRID uses or will use, with real
+**Scope:** every paid external service Tile Theory uses or will use, with real
 pay-as-you-go rates and per-unit costs. Nothing here is estimated from memory —
 all rates verified August 2026 (sources at the end).
 
 **Companion documents:** `HANDOFF.md` (full project status), `ARCHITECTURE.md`
-(implementation), `HYBRID-app-flow.md` (the spec).
+(implementation), `Tile Theory-app-flow.md` (the spec).
 
 > **⚠️ This document CORRECTS an earlier estimate.**
 > My previous figure of **$36.60** for 3,000 images counted only the image

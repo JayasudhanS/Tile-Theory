@@ -13,6 +13,7 @@ import plinthShelf from '../assets/home/plinth-shelf.webp'
 import plinthMockup from '../assets/home/plinth-mockup.webp'
 import plinthMoodboards from '../assets/home/plinth-moodboards.webp'
 import plinthShowroom from '../assets/home/plinth-showroom.webp'
+import tileTheoryLogo from '../assets/brand/tile-theory-logo.png'
 import './Home.css'
 
 /*
@@ -115,10 +116,8 @@ export function Home() {
       <section className="thome__hero">
         <p className="thome__welcome">Welcome to</p>
         <h1 className="thome__title">
-          Tile <span className="thome__theory">Theory</span>
+          <img className="thome__logo" src={tileTheoryLogo} alt="Tile Theory by Monica Granites" draggable={false} />
         </h1>
-        <p className="thome__tag">The digital tile experience centre</p>
-        <span className="thome__rule" aria-hidden />
         <p className="thome__blurb">
           Explore. Visualise. Create.
           <br />

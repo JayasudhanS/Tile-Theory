@@ -9,7 +9,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl
   In-app PDF viewer (spec §12, §14 rule 3, diagram §8).
 
   "Nothing leaves the app" is the rule this component exists to keep: the
-  catalogue opens INSIDE HYBRID, never in Safari or a file viewer, because
+  catalogue opens INSIDE Tile Theory, never in Safari or a file viewer, because
   bouncing out in front of a client breaks the illusion of one polished system.
 
   Supports what the diagram asks for: page turning, zoom, jump to a page, search

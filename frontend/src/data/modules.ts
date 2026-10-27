@@ -1,7 +1,7 @@
 import { repository } from './repository'
 
 /*
-  THE MODULE REGISTRY — every studio in HYBRID, declared once.
+  THE MODULE REGISTRY — every studio in Tile Theory, declared once.
 
   The reference app (see REFERENCE.md §2) presents its modules as a horizontal
   row of wooden plinths with the name engraved into each one, scrolled sideways.

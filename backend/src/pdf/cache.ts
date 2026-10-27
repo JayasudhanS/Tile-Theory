@@ -52,7 +52,7 @@ async function version(): Promise<string> {
   old layout. Bump this whenever generate.js changes its output.
     codes-1  tiles named by product code only
 */
-const LAYOUT = 'codes-3'
+const LAYOUT = 'codes-4'
 
 /**
  * The cache key for one document.

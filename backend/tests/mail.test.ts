@@ -35,7 +35,7 @@ const ok = (id = 'msg_123') => ({
 describe('resend driver — delivery', () => {
   it('reports delivered and withholds the link when Resend accepts it', async () => {
     stubFetch(() => ok())
-    const mailer = new ResendMailer('re_test', 'HYBRID <hello@example.com>')
+    const mailer = new ResendMailer('re_test', 'Tile Theory <hello@example.com>')
 
     const result = await mailer.sendPasswordReset(to, 'secret-token')
 
@@ -51,7 +51,7 @@ describe('resend driver — delivery', () => {
 
   it('sends what Resend expects', async () => {
     const spy = stubFetch(() => ok())
-    const mailer = new ResendMailer('re_test', 'HYBRID <hello@example.com>', 'showroom@example.com')
+    const mailer = new ResendMailer('re_test', 'Tile Theory <hello@example.com>', 'showroom@example.com')
 
     await mailer.sendAccountInvitation(to, 'secret-token', 'Anita')
 
@@ -61,7 +61,7 @@ describe('resend driver — delivery', () => {
     expect((init.headers as Record<string, string>).Authorization).toBe('Bearer re_test')
 
     const body = JSON.parse(init.body as string)
-    expect(body.from).toBe('HYBRID <hello@example.com>')
+    expect(body.from).toBe('Tile Theory <hello@example.com>')
     expect(body.to).toEqual(['owner@example.com'])
     expect(body.reply_to).toBe('showroom@example.com')
     /* Both parts, always — a missing text alternative is a spam signal. */

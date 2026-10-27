@@ -204,8 +204,7 @@
   animation: thomeRise .9s var(--ease) both;
 }
 
-.thome__welcome,
-.thome__tag {
+.thome__welcome {
   margin: 0;
   font-weight: 400;
   text-transform: uppercase;
@@ -219,41 +218,18 @@
 }
 
 .thome__title {
-  margin: calc(8 * var(--u)) 0 0;
-  font-family: Newsreader, var(--font-display), serif;
-  font-size: max(46px, calc(93 * var(--u)));
-  font-weight: 400;
-  line-height: 1.1;
-  letter-spacing: -.012em;
-  color: var(--ink);
-  white-space: nowrap;
+  margin: calc(14 * var(--u)) 0 0;
+  line-height: 0;
 }
-.thome__theory {
-  background: linear-gradient(172deg, #BA7932 0%, #A6652B 48%, #8B4D1D 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  /* Keeps the descender of the y inside the painted box. */
-  padding-bottom: .12em;
-}
-
-.thome__tag {
-  margin-top: calc(10 * var(--u));
-  font-size: max(11px, calc(17.5 * var(--u)));
-  letter-spacing: .34em;
-  margin-right: -.34em;
-}
-
-.thome__rule {
+.thome__logo {
   display: block;
-  width: calc(96 * var(--u));
-  height: max(1.5px, calc(2 * var(--u)));
-  margin-top: calc(24 * var(--u));
-  background: linear-gradient(90deg, transparent, #B98347 22%, #B98347 78%, transparent);
+  width: max(300px, calc(640 * var(--u)));
+  height: auto;
+  user-select: none;
 }
 
 .thome__blurb {
-  margin: calc(22 * var(--u)) 0 0;
+  margin: calc(20 * var(--u)) 0 0;
   font-size: max(14px, calc(19 * var(--u)));
   line-height: 1.53;
   color: var(--ink-body);

@@ -5,7 +5,7 @@ import './VideoPlayer.css'
 
 /*
   In-app video player (spec §12, diagram §8): play/pause, timeline, fullscreen.
-  Like the PDF viewer, it exists so the owner never bounces out of HYBRID.
+  Like the PDF viewer, it exists so the owner never bounces out of Tile Theory.
 
   Video files are dropped into backend/assets/videos/. Until real footage is
   supplied the player reports the asset as pending rather than showing a broken

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import sharp from 'sharp'
-import { laidSwatch, loadFace, renderStage } from '../src/ai/tileStage.js'
+import { findRepeat, laidSwatch, loadFace, renderStage } from '../src/ai/tileStage.js'
 import { buildPrompt } from '../src/ai/mockups.js'
 import type { ApiProduct } from '../src/repo/catalogue.js'
 
@@ -81,5 +81,58 @@ describe('the brief, with a tile layout', () => {
     expect(prompt).toContain('"Speckle Grey" — reference image 3')
     expect(prompt).toContain('keep its grid and joint lines exactly where they are')
     expect(prompt).toContain('every spot, chip and vein at the size and spacing shown')
+  })
+})
+
+/*
+  A tile photographed ALREADY LAID (hexagons, a motif grid, squares in a
+  pattern) is a surface, not one tile — laying it again in its own grid made
+  a grid of little pictures of grids the model could not read.
+*/
+describe('telling a photo of laid tiles from a photo of one tile', () => {
+  /* A 960 × 720 wall of 120 px tiles: alternating shades, dark 4 px joints. */
+  async function laidWall() {
+    const W = 960, H = 720, P = 120
+    const px = Buffer.alloc(W * H * 3)
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const joint = x % P < 4 || y % P < 4
+      const shade = ((Math.floor(x / P) + Math.floor(y / P)) % 2) ? 200 : 170
+      const v = joint ? 60 : shade
+      const i = (y * W + x) * 3
+      px[i] = v; px[i + 1] = v; px[i + 2] = v
+    }
+    return sharp(px, { raw: { width: W, height: H, channels: 3 } }).png().toBuffer()
+  }
+
+  it('finds the repeat of a laid surface, both ways', async () => {
+    const r = await findRepeat(await laidWall())
+    expect(r).not.toBeNull()
+    /* The pattern repeats every two tiles (alternating shades) or every tile. */
+    expect([120, 240]).toContainEqual(Math.round(r!.px / 10) * 10)
+    expect(Math.round(r!.px)).toBe(Math.round(r!.py))
+    expect(r!.nx).toBeGreaterThanOrEqual(2)
+    expect(r!.ny).toBeGreaterThanOrEqual(2)
+  })
+
+  it('leaves a single tile with random veining alone', async () => {
+    const W = 800, H = 800
+    const px = Buffer.alloc(W * H * 3)
+    let seed = 7
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
+    for (let i = 0; i < W * H; i++) { const v = 180 + Math.round(rnd() * 40); px[i * 3] = v; px[i * 3 + 1] = v - 5; px[i * 3 + 2] = v - 12 }
+    const img = await sharp(px, { raw: { width: W, height: H, channels: 3 } }).blur(3).png().toBuffer()
+    expect(await findRepeat(img)).toBeNull()
+    expect(await findRepeat(await solid(220, 210, 200))).toBeNull()
+  })
+
+  it('tells the model a laid photo is the shape and pattern, not one square', () => {
+    const p: ApiProduct = {
+      id: 'hex', name: 'Black honey comb', code: 'TE-286', collectionId: 'c', brand: '', category: '', pattern: '',
+      type: 'Stone', finish: 'Matt', colour: 'Black', size: '300x300', thickness: '', description: '',
+      sizes: [], finishes: [], images: [], status: 'published', availability: '', availabilityNote: '',
+    }
+    const prompt = buildPrompt({ description: '', hasRoom: false, stage: true, placed: [{ surface: 'Floor', product: p }], laidTiles: ['hex'] })
+    expect(prompt).toContain('ALREADY LAID')
+    expect(prompt).toContain('never re-lay it as plain squares')
   })
 })

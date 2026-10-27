@@ -1,11 +1,11 @@
-# HYBRID — Project Handoff & Status
+# Tile Theory — Project Handoff & Status
 
 **Purpose of this file.** This is a complete, self-contained briefing. Paste it
 into a new chat (or hand it to a new developer) and they will have everything
 needed to continue without re-reading the build history.
 
 **Read alongside:**
-- `HYBRID-app-flow.md` — the functional source of truth (34 sections). Written by the client.
+- `Tile Theory-app-flow.md` — the functional source of truth (34 sections). Written by the client.
 - `ARCHITECTURE.md` — 528 lines on *how* the spec is implemented.
 - `README.md` — how to run it.
 
@@ -16,7 +16,7 @@ Status date: **21 August 2026**.
 
 ---
 
-## 1. What HYBRID is
+## 1. What Tile Theory is
 
 A premium **iPad showroom presentation app** for a tile / surface company.
 
@@ -33,7 +33,7 @@ These are not preferences. Breaking one is a bug, no matter how good the code lo
 |---|---|---|
 | 1 | **One catalogue** | A product's specs must be identical in every module and in every PDF ever generated. No module keeps its own copy of product data. |
 | 2 | **Nothing dead-ends** | From any product, the owner can reach any other module. The conversation never hits a wall. |
-| 3 | **Nothing leaves the app** | PDFs and videos render *inside* HYBRID. Bouncing to Safari in front of a client breaks the spell. |
+| 3 | **Nothing leaves the app** | PDFs and videos render *inside* Tile Theory. Bouncing to Safari in front of a client breaks the spell. |
 | 4 | **Big and quiet** | Controls live in edge rails. Touch targets ≥60px. Present Mode strips all chrome. |
 | 5 | **Every session ends in a PDF** | Share and Favourites are one tap from every module. |
 | 6 | **Owner drives** | Single-operator layout. The only client-facing surface is the phone landing page. |
@@ -493,7 +493,7 @@ Estimated running cost once live: **roughly $20–35/month** plus IVA usage.
 
 **Phase 1 — Real content (2 weeks, gated on you)**
 You supply A1–A4. I build the bulk importer, the R2 adapter, and swap procedural
-art for real photography everywhere. **Outcome: HYBRID stops looking like a
+art for real photography everywhere. **Outcome: Tile Theory stops looking like a
 prototype.**
 
 **Phase 2 — Deploy (1 week)**
@@ -601,7 +601,7 @@ that would be the iPad itself.
 
 You have the full picture above. Before writing code:
 
-1. Read `HYBRID-app-flow.md` for *what*, `ARCHITECTURE.md` for *how*.
+1. Read `Tile Theory-app-flow.md` for *what*, `ARCHITECTURE.md` for *how*.
 2. Respect §11 (invariants) absolutely.
 3. Check §9 for what is actually pending — do not re-solve solved problems.
 4. **Do not connect an AI provider without asking.** §6 explains why the
@@ -1786,7 +1786,7 @@ never a bucket.**
 
 ### Verified against the live bucket
 
-Real round trip for every media type HYBRID stores:
+Real round trip for every media type Tile Theory stores:
 
 | Asset | Stored | Public fetch |
 |---|---|---|
@@ -2178,7 +2178,7 @@ offers Firebase Auth (which sends its own mails, but only for accounts Firebase
 owns — and its ID tokens are JWTs, contradicting this project's explicit
 no-JWT/no-second-user-table rule), the Trigger Email extension (a Firestore
 queue that still needs SMTP credentials of your own, plus the Blaze plan), and
-Cloud Messaging (push, not email). Resend was chosen instead, with HYBRID's own
+Cloud Messaging (push, not email). Resend was chosen instead, with Tile Theory's own
 scrypt/bearer-token auth left completely untouched.
 
 **Shape.** `src/auth/mailer.ts` is now a factory and nothing else; the contract
@@ -2252,7 +2252,7 @@ disagree, REFERENCE.md records the video's answer and says so.
 a customer — the recording shows the hand, the notebook and the calculator. Its
 whole visual language is **showroom furniture**: modules on wooden plinths with
 the name engraved, products on hanging boards, brochures on shelves, materials
-on racks. HYBRID's structure was already close; its presentation was generic
+on racks. Tile Theory's structure was already close; its presentation was generic
 where theirs is furniture.
 
 ### Changed
@@ -2298,7 +2298,7 @@ unrecognised falls back to a plain room outline rather than a hole.
   the reference composites **into the artwork** rather than into a share sheet.
 - **iMockup** has 5 rooms against a count of `419` on screen in the reference.
   That gap is content, not code.
-- **Bathware and Faucet** need a catalogue that is not tile. Nothing in HYBRID
+- **Bathware and Faucet** need a catalogue that is not tile. Nothing in Tile Theory
   today is anything but tile.
 
 ---
@@ -2336,7 +2336,7 @@ content box, so the gradient and the grid rows share an origin.
 
 **Decode Corner — renamed, and given its wall.** Was "Deco Cover"; the
 reference's plinth reads "Decode Corner — Trade Non-Tile Moodboard". It is the
-only module in HYBRID with a surface behind it: a warm wooden wall, with
+only module in Tile Theory with a surface behind it: a warm wooden wall, with
 finished boards hanging in frames on wires, each over an engraved brass plaque.
 A moodboard is a finished piece of work being shown to a client, and framing it
 says so.
@@ -2559,7 +2559,7 @@ now has a backing, because the panorama is not ours to control.
 
 ### Not built, deliberately
 
-The reference's iPanel toolbar has a **`NEW TILE` toggle**. HYBRID has no
+The reference's iPanel toolbar has a **`NEW TILE` toggle**. Tile Theory has no
 "added" date on a product, so the filter would have to invent one — and a
 filter that lies about what is new is worse than no filter. It needs a real
 `createdAt` on the product record first.
@@ -2670,7 +2670,7 @@ markup and every rule below reads them, so a studio cannot be one colour on its
 card and another on its badge.
 
 **Colour belongs to the modules, never to the materials.** Everywhere else in
-HYBRID the interface stays deliberately quiet so the TILE is the only coloured
+Tile Theory the interface stays deliberately quiet so the TILE is the only coloured
 thing on a customer's screen. Home has no tiles on it, which is what makes it
 the one place the app is allowed to be vivid.
 
@@ -4295,7 +4295,7 @@ badge where a catalogue carries **PDF**.
   because older iPadOS still reads that one.
 - **`content.js:7374 Uncaught (in promise)`** — **not this app.** `content.js`
   is a browser-extension content script; it appears on every page in that
-  browser and there is nothing in HYBRID to fix. Reproduce in a private window
+  browser and there is nothing in Tile Theory to fix. Reproduce in a private window
   with extensions off and it goes.
 
 ### A self-inflicted 500
@@ -4475,7 +4475,7 @@ sheet stays on the step instead of dumping the owner at the sign-in form.
 1. SpiderGrid — **built** (§64)
 2. NEW TILE / AI SEARCH — **built** (§64)
 3. Sign in with Apple / Google — needs OAuth credentials, and reverses the
-   earlier decision to keep HYBRID's own auth with Resend only
+   earlier decision to keep Tile Theory's own auth with Resend only
 4. iBook, The Brand Story — **dropped at the owner's request**
 5. The tile-laying planner — **built** (§65, redrawn to the frame in §70)
 6. COMPANY | SHOWROOM toggle — the COMPANY half was iBook, which is now gone,
@@ -4485,7 +4485,7 @@ sheet stays on the step instead of dumping the owner at the sign-in form.
 9. A named preload screen — still declined: the app boots from a bundled
    snapshot, so this would be an invented delay
 
-The only thing left in the recording that HYBRID does not do is **3**, and it
+The only thing left in the recording that Tile Theory does not do is **3**, and it
 needs credentials from the owner before a line of it can be written.
 
 ---
@@ -4588,7 +4588,7 @@ it is their call, not a tidy-up to slip into this pass.
 
 ### The console, sorted into what is ours
 
-Of everything reported, **two were HYBRID's and both are fixed**:
+Of everything reported, **two were Tile Theory's and both are fixed**:
 
 **1. The 360° panorama was CORS-blocked.** `GET /assets/pano/…/full` 302-redirects
 to the R2 bucket, which sends no `Access-Control-Allow-Origin`. A plain `<img>`
@@ -4618,7 +4618,7 @@ about autofill rather than accessibility — the checkboxes already carried
 select, the grout colour input, the asset file input and the three password
 fields. Measured: **367 fields across 13 routes, 0 unnamed.**
 
-**Neither of the other two is HYBRID.** `content.js:7374 … code: 403` is the
+**Neither of the other two is Tile Theory.** `content.js:7374 … code: 403` is the
 Monica browser extension — its `monica-content-root` div is visible in the
 Elements panel of the screenshot. `VM557/VM558 … reading 'startTime'` at
 `et.reportAllChanges` is DevTools' OWN Web Vitals instrumentation (note
@@ -4762,11 +4762,11 @@ The `content.js:7374 … code: 403` line is **not this app and cannot be fixed
 here**. Its own stack names the culprit:
 `chrome-extension://…/background.js`, calling `POST /generate/tone` and getting
 `exceptions.UserAuthError`. That is the Monica AI extension failing to
-authenticate. It appears on every page in that browser. Loading HYBRID in a
+authenticate. It appears on every page in that browser. Loading Tile Theory in a
 private window with extensions off removes it.
 
 Verified after this pass by hooking `console.error`, `error` and
-`unhandledrejection` forward and sweeping 8 routes: **zero errors from HYBRID.**
+`unhandledrejection` forward and sweeping 8 routes: **zero errors from Tile Theory.**
 
 161 backend tests pass; both typechecks clean; build clean.
 
@@ -4785,7 +4785,7 @@ say so. Rebuilt as a hall worth walking into.
   a rule in the studio's colour, the live count, and six real tiles from the
   catalogue on a materials rail. A pale sample board was the wrong object for a
   screen to be showing.
-- **A house-scale LED wall** closes the far end: HYBRID at 210px over THE
+- **A house-scale LED wall** closes the far end: Tile Theory at 210px over THE
   DIGITAL TILE EXPERIENCE CENTRE, throwing gold light back down the hall. It is
   what the room walks you toward.
 - **A mirror-polished floor**, a luminous ceiling spine in cyan, wall coves at
@@ -4899,7 +4899,7 @@ typecheck and build clean; zero app errors across the route sweep.
 
 ### The console, settled with evidence rather than assertion
 
-Neither pasted error can be HYBRID's, and this is now provable rather than
+Neither pasted error can be Tile Theory's, and this is now provable rather than
 argued: `web-vitals`, `reportAllChanges`, `onINP` and `devToolsReportSoftNavs`
 have **zero matches anywhere in the codebase**, and the frontend has twelve
 dependencies, none of them a metrics library.
@@ -4981,7 +4981,7 @@ Products 234 rows with live stats.
 
 ### A transient break I shipped to a running dev server
 
-The owner's console carried a genuine HYBRID error this time:
+The owner's console carried a genuine Tile Theory error this time:
 `ReferenceError: MODULES is not defined at ModuleTag.tsx:28`.
 
 Mine. In §77 I wrote the `ROUTE` derivation that uses `MODULES` in one edit and
@@ -5046,7 +5046,7 @@ errors across the ten admin routes measured with the handlers hooked forward.
 ### Demo-Hybrid.mp4 is OURS, not the reference
 
 Worth recording before anyone analyses it again as source material: the 4:47
-`Demo-Hybrid.mp4` (23 Aug) is a demo of **HYBRID itself** at an earlier stage —
+`Demo-Hybrid.mp4` (23 Aug) is a demo of **Tile Theory itself** at an earlier stage —
 green theme, the left sidebar we later removed, the old admin. Its iMeta is the
 panorama walk, which is now `/panorama`. It is a record of our own progress, not
 a specification.
@@ -5054,7 +5054,7 @@ a specification.
 ### The room, drawn from the actual showroom
 
 `Sample Video hybrid.mp4` DOES show the real Varmora space — clearly at 5:20 —
-and the rotunda was wearing HYBRID's interface palette rather than that room's:
+and the rotunda was wearing Tile Theory's interface palette rather than that room's:
 
 | The real room | The rotunda had | Now |
 |---|---|---|
@@ -5098,7 +5098,7 @@ The reference opens on its wordmark over a progress bar reading
 of spinning a generic wheel (REFERENCE.md §9). That is the good half of the
 idea: a person waiting is calmer when the wait is accounted for.
 
-It stayed unbuilt because HYBRID boots from a catalogue snapshot bundled into
+It stayed unbuilt because Tile Theory boots from a catalogue snapshot bundled into
 the app, so the showroom is on screen in milliseconds whether or not a server
 exists. A loading screen in front of that is theatre — a delay invented so the
 app can look busy, on the one device where the owner is standing in front of a
@@ -5303,7 +5303,7 @@ credentials would fail against for the same reason.
 `restore()` deliberately keeps an unvalidated token and leaves status 'authed'
 with a null user, which is correct: the session is probably fine and the server
 is simply unreachable. The gate only asked `!user`. It now distinguishes them
-and says **"Cannot reach the HYBRID server — you are still signed in on this
+and says **"Cannot reach the Tile Theory server — you are still signed in on this
 iPad"**, which is a very different afternoon from being locked out.
 
 ### Not done, and stated rather than implied
@@ -5322,7 +5322,7 @@ renderer is the remaining piece.
 
 Verified before changing anything, because the request was to remove something:
 
-**There was never any email verification in HYBRID.** No confirmation link, no
+**There was never any email verification in Tile Theory.** No confirmation link, no
 `verified` column, no gate on a new account — signup returns a session
 immediately. The only occurrences of the word are about Resend's *sending
 domain*, which is a different thing entirely.

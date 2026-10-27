@@ -207,10 +207,17 @@ const PROJECTION = [
   'no watermarks, no logos, no visible camera or tripod.',
 ].join(' ')
 
-function panoramaPrompt(row: ShowroomRoomRow, placed: { surface: string; product: ApiProduct; size?: string }[]): string {
+function panoramaPrompt(
+  row: ShowroomRoomRow,
+  placed: { surface: string; product: ApiProduct; size?: string }[],
+  laid: Set<string> = new Set(),
+): string {
   const tiles = placed.map(({ surface, product, size }, i) =>
     `${i + 1}. "${product.name}" — reference image ${i + 3}, a patch of it laid at true scale: ${surface.toLowerCase()}, ` +
-    `${(size ?? product.size).replace(/x/i, ' × ')} mm, ${product.finish} finish. Reproduce its colour, pattern and sheen exactly.`)
+    `${(size ?? product.size).replace(/x/i, ' × ')} mm, ${product.finish} finish. Reproduce its colour, pattern and sheen exactly.` +
+    (laid.has(product.id)
+      ? ' Its photograph shows it already laid: the tile shape, laying pattern, motif and joints in it ARE the tile — keep them exactly, never re-lay it as plain squares.'
+      : ''))
   return [
     'REFERENCE IMAGE 1 IS THE TILE LAYOUT OF THIS ROOM, already drawn as a 360-degree equirectangular panorama:',
     "the room's floor, walls and feature wall laid from the real tiles at their exact sizes, with every joint already",
@@ -330,10 +337,15 @@ async function makePanorama(id: string) {
         label: 'the room, as photographed',
       },
     ]
-    for (const p of placed) images.push(await tileReference(p.product, p.size))
+    const laid = new Set<string>()
+    for (const p of placed) {
+      const ref = await tileReference(p.product, p.size)
+      if (ref.laid) laid.add(p.product.id)
+      images.push(ref)
+    }
 
     const generated = await generateImage({
-      prompt: panoramaPrompt(row, placed),
+      prompt: panoramaPrompt(row, placed, laid),
       images,
       aspect: '2:1',
       /* The mockup's size and quality unless .env asks for more (see panoramaCost). */
@@ -367,6 +379,38 @@ async function makePanorama(id: string) {
       ? { status: 'ready', error: `The remake failed: ${message}`.slice(0, 400) }
       : { status: 'failed', error: message.slice(0, 400) })
   }
+}
+
+/*
+  RE-ENHANCING A 360° ALREADY MADE — free, no AI request.
+
+  Rooms made while Real-ESRGAN was missing were only resized and sharpened.
+  The model's own picture was not kept, but the stored 'hd' copy is that
+  picture at 2x, so halving it with Lanczos gives back very nearly what the
+  model drew; that then goes through the real upscaler. The old picture is
+  replaced only when the upscaler actually ran.
+*/
+export async function reenhanceRoom(id: string): Promise<{ ok: boolean; note: string }> {
+  const row = await getRoom(id)
+  if (!row?.panoKey || row.status !== 'ready') return { ok: false, note: 'no finished 360°' }
+  const hd = await storage.get(`${row.panoKey}/hd.webp`) ?? await storage.get(`${row.panoKey}/full.webp`)
+  if (!hd) return { ok: false, note: 'the 360° picture is missing from storage' }
+  const meta = await sharp(hd).metadata()
+  const W = meta.width!
+  /* Back to the size the model drew (at most 3840 across); the upscaler doubles it. */
+  const base = Math.min(3840, Math.round(W / 2))
+  const source = await sharp(hd, { limitInputPixels: false })
+    .resize(base, Math.round(base / 2), { kernel: 'lanczos3', fit: 'fill' }).png().toBuffer()
+  const enhanced = await enhanceImage(source, { wrap: true })
+  if (enhanced.method !== 'realesrgan') return { ok: false, note: enhanced.note ?? 'Real-ESRGAN did not run' }
+  const processed = await processImage(enhanced.data, 'pano', 'showroom-360', { minLongSide: 2048 })
+  const asset = await assetsRepo.recordAsset(processed, 'pano', 'showroom-360')
+  /* Deleted, or remade, while this ran: leave the room as it now is. */
+  const now = await getRoom(id)
+  if (!now || now.panoKey !== row.panoKey) { await assetsRepo.deleteAssetByKey(asset.storageKey); return { ok: false, note: 'the room changed meanwhile' } }
+  await setState(id, { panoKey: asset.storageKey, enhanced: true })
+  await assetsRepo.deleteAssetByKey(row.panoKey)
+  return { ok: true, note: `${base}×${base / 2} → ${processed.width}×${processed.height}` }
 }
 
 /*

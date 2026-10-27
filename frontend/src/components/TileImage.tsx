@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
 import type { Product } from '../data/types'
 import { API_BASE } from '../data/repository'
 
@@ -160,8 +160,13 @@ export function TileImage({ product, detail = false, className }: {
           alt={label}
           loading="lazy"
           decoding="async"
+          /* A photographed tile is dragged onto boards like any other. Left
+             draggable, the browser starts its own image drag, which cancels
+             the board's pointer drag — so imported tiles would not move. */
+          draggable={false}
           onError={() => setPhotoFailed(true)}
-          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', display: 'block', objectFit: 'cover' }}
+          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', display: 'block', objectFit: 'cover',
+            WebkitUserSelect: 'none', userSelect: 'none', WebkitTouchCallout: 'none' } as CSSProperties}
         />
       </span>
     )

@@ -41,7 +41,7 @@ try {
     console.log(`  password : ${password}`)
     console.log(`\n  This is shown once and is not recoverable. Save it now.`)
   }
-  if (existing === 0) console.log(`\n  This is the first account — HYBRID is no longer open.`)
+  if (existing === 0) console.log(`\n  This is the first account — Tile Theory is no longer open.`)
   process.exit(0)
 } catch (err) {
   console.error(`\nCould not create the account: ${(err as Error).message}`)

@@ -1,4 +1,4 @@
-# HYBRID — Backend
+# Tile Theory — Backend
 
 Catalogue API, the owner's saved work, and the share → QR → page → PDF delivery
 chain. Node + Express + TypeScript, SQLite via Drizzle.

@@ -26,7 +26,7 @@ export type DocumentKind = 'catalogue' | 'video'
 
 /*
   Magic-byte signatures. Deliberately a short, explicit list rather than a
-  library: HYBRID accepts exactly two kinds of document, and a permissive
+  library: Tile Theory accepts exactly two kinds of document, and a permissive
   sniffer would only widen what can be stored.
 */
 const SIGNATURES: Record<DocumentKind, { test: (b: Buffer) => boolean; mime: string; ext: string }[]> = {

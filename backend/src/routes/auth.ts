@@ -33,7 +33,7 @@ export const authRouter = Router()
 
   Signing in required `z.string().email()`, so a showroom had to invent an
   address to make an account — there was never any email VERIFICATION in
-  HYBRID (no confirmation link, no verified flag, nothing gating a new account),
+  Tile Theory (no confirmation link, no verified flag, nothing gating a new account),
   only a format rule that made the field look like one.
 
   So the rule is relaxed rather than a column added: a username, or a full email

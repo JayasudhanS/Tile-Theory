@@ -32,6 +32,8 @@ export interface StudioRoom {
   imageKey: string
   panoKey: string | null
   status: 'generating' | 'ready' | 'failed'
+  /** While generating: pending, analysing, reconstructing, validating or retrying. */
+  stage?: 'pending' | 'analysing' | 'reconstructing' | 'validating' | 'retrying' | null
   error: string | null
   productIds: string[]
   placements: { surface: string; productId: string; size?: string }[]
@@ -72,6 +74,8 @@ interface StudioState {
   error: string | null
   load: () => Promise<void>
   retry: (id: string) => Promise<string | null>
+  /** Good (1) or needs work (-1), with what was wrong — kept with the run that made the 360°. */
+  rate: (id: string, rating: 1 | -1, feedback: string) => Promise<string | null>
   remove: (id: string, reason: string) => Promise<string | null>
 }
 
@@ -102,6 +106,11 @@ export const useStudioRooms = create<StudioState>((set, get) => ({
     if (!res.ok) return res.error
     await get().load()
     return null
+  },
+
+  rate: async (id, rating, feedback) => {
+    const res = await api(`/api/showroom/rooms/${id}/rating`, { method: 'POST', body: { rating, feedback } })
+    return res.ok ? null : res.error
   },
 
   remove: async (id, reason) => {

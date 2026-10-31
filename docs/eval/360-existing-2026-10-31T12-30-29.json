@@ -1,0 +1,250 @@
+[
+  {
+    "room": "sr-b2a3a91334",
+    "name": "design",
+    "category": "Living room",
+    "original": "room/2026-10/7f28e815c6e3264a",
+    "panorama": "pano/2026-10/92aa6ad77169d542",
+    "validation": {
+      "version": "pano-validate-1",
+      "ok": true,
+      "failures": [],
+      "warnings": [],
+      "score": 84,
+      "metrics": {
+        "width": 4096,
+        "height": 2048,
+        "ratio": 2,
+        "blank": 0,
+        "halfCorrelation": 0.362,
+        "mirrorCorrelation": 0.507,
+        "seamRaw": null,
+        "seamAfter": 0.58,
+        "consistency": 0.643,
+        "colourSimilarity": 0.89,
+        "structureSimilarity": 0.272,
+        "tileDeltaE": 8.3,
+        "poleNoise": 4
+      }
+    },
+    "analysisSource": null,
+    "run": null
+  },
+  {
+    "room": "sr-eb2719bf2f",
+    "name": "sample bedroom 1",
+    "category": "Bedroom",
+    "original": "room/2026-10/399d6197bf1111bf",
+    "panorama": "pano/2026-10/226e068bba4110b2",
+    "validation": {
+      "version": "pano-validate-1",
+      "ok": true,
+      "failures": [],
+      "warnings": [],
+      "score": 69,
+      "metrics": {
+        "width": 4096,
+        "height": 2048,
+        "ratio": 2,
+        "blank": 0.0078,
+        "halfCorrelation": -0.069,
+        "mirrorCorrelation": 0.377,
+        "seamRaw": null,
+        "seamAfter": 2,
+        "consistency": 0.591,
+        "colourSimilarity": 0.946,
+        "structureSimilarity": 0.058,
+        "tileDeltaE": 8.1,
+        "poleNoise": 4
+      }
+    },
+    "analysisSource": null,
+    "run": null
+  },
+  {
+    "room": "sr-304dbbb12c",
+    "name": "bathroom sample",
+    "category": "Bathroom",
+    "original": "room/2026-10/0fbb50b92b69114f",
+    "panorama": "pano/2026-10/b91877a79173127d",
+    "validation": {
+      "version": "pano-validate-1",
+      "ok": true,
+      "failures": [],
+      "warnings": [],
+      "score": 88,
+      "metrics": {
+        "width": 4096,
+        "height": 2048,
+        "ratio": 2,
+        "blank": 0,
+        "halfCorrelation": 0.156,
+        "mirrorCorrelation": 0.348,
+        "seamRaw": null,
+        "seamAfter": 1.46,
+        "consistency": 0.652,
+        "colourSimilarity": 0.915,
+        "structureSimilarity": 0.258,
+        "tileDeltaE": 2.7,
+        "poleNoise": 6
+      }
+    },
+    "analysisSource": null,
+    "run": null
+  },
+  {
+    "room": "sr-3d952f13c7",
+    "name": "Bedroom — black floor",
+    "category": "Bedroom",
+    "original": "room/2026-10/75d2361f5d1c2ba2",
+    "panorama": "pano/2026-10/09d0fec923e875f0",
+    "validation": {
+      "version": "pano-validate-1",
+      "ok": true,
+      "failures": [],
+      "warnings": [],
+      "score": 76,
+      "metrics": {
+        "width": 4096,
+        "height": 2048,
+        "ratio": 2,
+        "blank": 0.0025,
+        "halfCorrelation": 0.581,
+        "mirrorCorrelation": 0.686,
+        "seamRaw": null,
+        "seamAfter": 1.62,
+        "consistency": 0.716,
+        "colourSimilarity": 0.865,
+        "structureSimilarity": 0.491,
+        "tileDeltaE": 15.2,
+        "poleNoise": 6
+      }
+    },
+    "analysisSource": null,
+    "run": null
+  },
+  {
+    "room": "sr-53ec65d78d",
+    "name": "Parking",
+    "category": "Other",
+    "original": "room/2026-10/2d07d88c1f22b661",
+    "panorama": "pano/2026-10/0dce9de6be1da4e2",
+    "validation": {
+      "version": "pano-validate-1",
+      "ok": true,
+      "failures": [],
+      "warnings": [],
+      "score": 77,
+      "metrics": {
+        "width": 4096,
+        "height": 2048,
+        "ratio": 2,
+        "blank": 0.0058,
+        "halfCorrelation": -0.003,
+        "mirrorCorrelation": 0.22,
+        "seamRaw": null,
+        "seamAfter": 1.93,
+        "consistency": 0.593,
+        "colourSimilarity": 0.911,
+        "structureSimilarity": 0.116,
+        "tileDeltaE": 2.5,
+        "poleNoise": 10
+      }
+    },
+    "analysisSource": null,
+    "run": null
+  },
+  {
+    "room": "sr-248b2d2226",
+    "name": "Warm living dy4j",
+    "category": "Living room",
+    "original": "room/2026-10/eea5ea4997d325f3",
+    "panorama": "pano/2026-10/b1a03f87483e7831",
+    "validation": {
+      "version": "pano-validate-1",
+      "ok": true,
+      "failures": [],
+      "warnings": [],
+      "score": 78,
+      "metrics": {
+        "width": 4096,
+        "height": 2048,
+        "ratio": 2,
+        "blank": 0.0004,
+        "halfCorrelation": 0.055,
+        "mirrorCorrelation": 0.386,
+        "seamRaw": null,
+        "seamAfter": 1.12,
+        "consistency": 0.642,
+        "colourSimilarity": 0.786,
+        "structureSimilarity": 0.426,
+        "tileDeltaE": 29.7,
+        "poleNoise": 7
+      }
+    },
+    "analysisSource": null,
+    "run": null
+  },
+  {
+    "room": "sr-447ddccdbc",
+    "name": "example living room",
+    "category": "Living room",
+    "original": "room/2026-10/e80dca259b4f1a44",
+    "panorama": "pano/2026-10/6367824854e8d0d7",
+    "validation": {
+      "version": "pano-validate-1",
+      "ok": true,
+      "failures": [],
+      "warnings": [],
+      "score": 76,
+      "metrics": {
+        "width": 4096,
+        "height": 2048,
+        "ratio": 2,
+        "blank": 0.0022,
+        "halfCorrelation": 0.265,
+        "mirrorCorrelation": 0.793,
+        "seamRaw": null,
+        "seamAfter": 2.47,
+        "consistency": 0.676,
+        "colourSimilarity": 0.777,
+        "structureSimilarity": 0.524,
+        "tileDeltaE": 12.6,
+        "poleNoise": 3
+      }
+    },
+    "analysisSource": null,
+    "run": null
+  },
+  {
+    "room": "sr-159d350e40",
+    "name": "Calm walk-in bathroom",
+    "category": "Bathroom",
+    "original": "room/2026-10/f98001dd01c35c04",
+    "panorama": "pano/2026-10/fe39f971e444a8e1",
+    "validation": {
+      "version": "pano-validate-1",
+      "ok": true,
+      "failures": [],
+      "warnings": [],
+      "score": 80,
+      "metrics": {
+        "width": 4096,
+        "height": 2048,
+        "ratio": 2,
+        "blank": 0,
+        "halfCorrelation": 0.042,
+        "mirrorCorrelation": 0.637,
+        "seamRaw": null,
+        "seamAfter": 3.74,
+        "consistency": 0.559,
+        "colourSimilarity": 0.734,
+        "structureSimilarity": 0.295,
+        "tileDeltaE": 11.2,
+        "poleNoise": 5
+      }
+    },
+    "analysisSource": null,
+    "run": null
+  }
+]

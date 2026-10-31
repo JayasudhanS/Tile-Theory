@@ -5,6 +5,7 @@ import { assetUrl, TileImage } from './TileImage'
 import { categoryKey, type Wing } from '../data/showroom'
 import { categoriesOf, matches, type RoomRecord } from '../data/showroomSearch'
 import { boardPath, moodboardCode } from '../data/ttMoodboards'
+import { useStudioRooms } from '../data/studioRooms'
 import './ShowroomPanels.css'
 
 /*
@@ -114,6 +115,18 @@ export function RoomFinder({ records, loaded, error, wing, onOpen, autoFocus = f
   )
 }
 
+/* Where a 360° job is, in words — the stages the server reports (showroom/studioRooms.ts). */
+export function stageLabel(stage: string | null | undefined): string {
+  switch (stage) {
+    case 'pending': return 'Waiting to start the 360° view…'
+    case 'analysing': return 'Reading the picture…'
+    case 'reconstructing': return 'Building the 360° view…'
+    case 'validating': return 'Checking its quality…'
+    case 'retrying': return 'Did not pass the checks — trying again…'
+    default: return 'Making the 360° view…'
+  }
+}
+
 function RoomCard({ record: r, onOpen }: { record: RoomRecord; onOpen: () => void }) {
   const ready = r.status === 'ready'
   return (
@@ -128,7 +141,7 @@ function RoomCard({ record: r, onOpen }: { record: RoomRecord; onOpen: () => voi
           : r.builtIn ? <small>Built into the showroom</small> : null}
         {!ready && (
           <small className="rcard__state">
-            {r.status === 'generating' ? <><i className="rcard__spin" aria-hidden /> Making the 360° view…</> : '360° view not made yet'}
+            {r.status === 'generating' ? <><i className="rcard__spin" aria-hidden /> {stageLabel(r.studio?.stage)}</> : '360° view not made yet'}
           </small>
         )}
       </span>
@@ -209,6 +222,8 @@ export function RoomDetails({ record }: { record: RoomRecord | null }) {
         </section>
       )}
 
+      {r?.panoKey && r.status === 'ready' && <RateRoom id={r.id} />}
+
       {r && (
         <p className="rdet__foot">
           Added {new Date(r.createdAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}
@@ -216,6 +231,49 @@ export function RoomDetails({ record }: { record: RoomRecord | null }) {
         </p>
       )}
     </div>
+  )
+}
+
+/*
+  A PERSON'S VERDICT on the 360°. Kept with the run that made it, beside the
+  model, prompt version and quality scores, so the pipeline can be improved
+  from real judgements — it is never used to train a model.
+*/
+function RateRoom({ id }: { id: string }) {
+  const rate = useStudioRooms((s) => s.rate)
+  const [state, setState] = useState<'idle' | 'note' | 'sending' | 'done'>('idle')
+  const [note, setNote] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const send = async (rating: 1 | -1, feedback: string) => {
+    setState('sending')
+    const problem = await rate(id, rating, feedback)
+    setError(problem)
+    setState(problem ? (rating === -1 ? 'note' : 'idle') : 'done')
+  }
+  return (
+    <section className="rdet__sect rdet__rate">
+      <h4>How is this 360° view?</h4>
+      {state === 'done' ? (
+        <p className="rdet__note">Thank you — noted with how this view was made.</p>
+      ) : state === 'note' || (state === 'sending' && note) ? (
+        <form onSubmit={(e) => { e.preventDefault(); void send(-1, note) }}>
+          <label className="rdet__note" htmlFor={`rate-${id}`}>What is wrong with it?</label>
+          <textarea id={`rate-${id}`} name="feedback" rows={3} maxLength={1000} value={note}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder="e.g. the tiles changed colour, a sofa is cut in half, the floor is stretched" />
+          <div className="rdet__rateact">
+            <button type="button" className="rdet__ratebtn" onClick={() => { setState('idle'); setNote('') }}>Cancel</button>
+            <button type="submit" className="rdet__ratebtn is-main" disabled={state === 'sending'}>Send</button>
+          </div>
+        </form>
+      ) : (
+        <div className="rdet__rateact">
+          <button type="button" className="rdet__ratebtn" disabled={state === 'sending'} onClick={() => void send(1, '')}>Looks right</button>
+          <button type="button" className="rdet__ratebtn" disabled={state === 'sending'} onClick={() => setState('note')}>Needs work</button>
+        </div>
+      )}
+      {error && <p className="rdet__note" role="alert">{error}</p>}
+    </section>
   )
 }
 

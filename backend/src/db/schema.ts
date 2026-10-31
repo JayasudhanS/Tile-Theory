@@ -1,4 +1,4 @@
-import { sqliteTable, text, integer, primaryKey, index, uniqueIndex } from 'drizzle-orm/sqlite-core'
+import { sqliteTable, text, integer, real, primaryKey, index, uniqueIndex } from 'drizzle-orm/sqlite-core'
 
 /*
   Tile Theory database schema.
@@ -355,6 +355,12 @@ export const showroomRooms = sqliteTable('showroom_rooms', {
   placements: text('placements', { mode: 'json' }).$type<{ surface: string; productId: string; size?: string }[]>().notNull().default([]),
   /** Whether each picture went through Real-ESRGAN. */
   enhanced: integer('enhanced', { mode: 'boolean' }).notNull().default(false),
+  /*
+    Where the 360° job is while status is 'generating': pending → analysing →
+    reconstructing → validating, or retrying after a rejected attempt. Null
+    once it has finished (status says how).
+  */
+  stage: text('stage', { enum: ['pending', 'analysing', 'reconstructing', 'validating', 'retrying'] }),
   /** Where it came from: 'moodboard' or 'freestyle', and the board if saved. */
   source: text('source').notNull().default('freestyle'),
   boardId: text('board_id'),
@@ -363,6 +369,49 @@ export const showroomRooms = sqliteTable('showroom_rooms', {
   updatedAt: text('updated_at').notNull(),
 }, (t) => ({
   byCategory: index('showroom_rooms_category_idx').on(t.category, t.createdAt),
+}))
+
+/*
+  EVERY 360° ATTEMPT, KEPT — so the pipeline can be judged and improved.
+
+  One row per attempt at a room's panorama: what it was made from (model,
+  prompt version, parameters), what the room analysis said, how long each
+  stage took, what it cost by the provider's own token count, how validation
+  scored it and why it failed if it did — and what a person thought of it.
+  This is evaluation data, not training data: nothing here is ever sent to a
+  model to train on.
+*/
+export const panoramaRuns = sqliteTable('panorama_runs', {
+  id: text('id').primaryKey(),
+  /** The room; no foreign key, so a removed room's history is still there to learn from. */
+  roomId: text('room_id').notNull(),
+  attempt: integer('attempt').notNull().default(1),
+  status: text('status', { enum: ['running', 'completed', 'rejected', 'failed'] }).notNull().default('running'),
+  /** For a rejected or failed attempt: 'projection', 'seam', 'duplicate', 'blank', 'consistency', 'provider', … */
+  failureCategory: text('failure_category'),
+  error: text('error'),
+  provider: text('provider'),
+  model: text('model'),
+  promptVersion: text('prompt_version').notNull(),
+  prompt: text('prompt'),
+  params: text('params', { mode: 'json' }).$type<Record<string, unknown>>().notNull().default({}),
+  analysis: text('analysis', { mode: 'json' }).$type<Record<string, unknown> | null>(),
+  validation: text('validation', { mode: 'json' }).$type<Record<string, unknown> | null>(),
+  /** Milliseconds per stage: analysing, reconstructing, finishing, validating, total. */
+  timings: text('timings', { mode: 'json' }).$type<Record<string, number>>().notNull().default({}),
+  /** Tokens as the provider reported them, and the estimate in USD from them. */
+  usage: text('usage', { mode: 'json' }).$type<Record<string, number> | null>(),
+  costUsd: real('cost_usd'),
+  /** The picture this attempt made, if it made one (kept only when accepted). */
+  panoKey: text('pano_key'),
+  /** A person's verdict: 1 good, -1 bad, with what was wrong. */
+  rating: integer('rating'),
+  feedback: text('feedback'),
+  ratedBy: text('rated_by'),
+  createdAt: text('created_at').notNull(),
+  finishedAt: text('finished_at'),
+}, (t) => ({
+  byRoom: index('panorama_runs_room_idx').on(t.roomId, t.createdAt),
 }))
 
 /* ------------------------------------------------------------------ owner's work */

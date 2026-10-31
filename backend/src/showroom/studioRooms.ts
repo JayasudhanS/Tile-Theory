@@ -10,9 +10,13 @@ import * as cache from '../repo/cache.js'
 import type { ApiProduct } from '../repo/catalogue.js'
 import { generateImage, imageAiStatus, type ReferenceImage } from '../ai/imageGen.js'
 import { laidTile, tileReference } from '../ai/mockups.js'
-import { renderPanoStage } from '../ai/tileStage.js'
+import { renderPanoStage, panoRoomFrom, type LaidTile } from '../ai/tileStage.js'
 import { finishPanorama, encodeRaw, rollHalf, seamMask, SEAM_REPAIR_PROMPT } from '../ai/panorama.js'
 import { enhanceImage } from '../ai/enhance.js'
+import { analyseRoom, type RoomAnalysis } from '../ai/roomAnalysis.js'
+import { buildPanoramaBrief, PROMPT_VERSION } from '../ai/panoramaPrompt.js'
+import { validatePanorama, VALIDATION_VERSION } from '../ai/panoramaValidate.js'
+import * as runs from './panoramaRuns.js'
 
 /*
   ROOMS FROM THE STUDIO, IN TT VIRTUAL SHOWROOM.
@@ -48,6 +52,8 @@ export interface ApiShowroomRoom {
   imageKey: string
   panoKey: string | null
   status: 'generating' | 'ready' | 'failed'
+  /** While generating: pending, analysing, reconstructing, validating or retrying. */
+  stage: string | null
   error: string | null
   productIds: string[]
   placements: { surface: string; productId: string; size?: string }[]
@@ -87,7 +93,7 @@ const boardOf = (d: DesignRow): ApiRoomBoard => ({
 
 export const toApi = (r: ShowroomRoomRow, board: DesignRow | undefined = undefined): ApiShowroomRoom => ({
   id: r.id, name: r.name, category: r.category, description: r.description,
-  imageKey: r.imageKey, panoKey: r.panoKey, status: r.status, error: r.error,
+  imageKey: r.imageKey, panoKey: r.panoKey, status: r.status, stage: r.stage ?? null, error: r.error,
   productIds: r.productIds, placements: r.placements, enhanced: r.enhanced,
   source: r.source, boardId: r.boardId, board: board ? boardOf(board) : null,
   createdBy: r.createdBy, createdAt: r.createdAt,
@@ -149,6 +155,7 @@ export async function createRoom(input: {
     productIds: input.productIds,
     placements: input.placements,
     enhanced: false,
+    stage: 'pending',
     source: input.source,
     boardId: input.boardId,
     createdBy: input.createdBy,
@@ -178,7 +185,7 @@ async function setState(id: string, patch: Partial<ShowroomRoomRow>) {
 
 /** A failed room, back in the queue. */
 export async function retryPanorama(id: string) {
-  await setState(id, { status: 'generating', error: null })
+  await setState(id, { status: 'generating', stage: 'pending', error: null })
   queuePanorama(id)
 }
 
@@ -195,63 +202,6 @@ function panoramaProblem(): string | null {
     return `A 360° room needs an OpenAI gpt-image-2.x model; this server uses ${s.provider ?? 'nothing'} / ${s.model ?? '—'}.`
   }
   return null
-}
-
-const PROJECTION = [
-  'Produce a single seamless 360-degree equirectangular panorama photograph (2:1), as captured by a professional',
-  'interior 360 camera on a tripod at standing eye height (1.5 m) in the middle of the room.',
-  'Full sphere: the horizon line is exactly at the vertical middle of the image; the ceiling fills the top band',
-  'and the floor fills the bottom band, both with natural equirectangular curvature; vertical lines stay vertical.',
-  'The left and right edges of the image are the same direction and must join seamlessly.',
-  'Photorealistic, high-end architectural interior photography, natural white balance, no people, no text,',
-  'no watermarks, no logos, no visible camera or tripod.',
-].join(' ')
-
-function panoramaPrompt(
-  row: ShowroomRoomRow,
-  placed: { surface: string; product: ApiProduct; size?: string }[],
-  laid: Set<string> = new Set(),
-): string {
-  const tiles = placed.map(({ surface, product, size }, i) =>
-    `${i + 1}. "${product.name}" — reference image ${i + 3}, a patch of it laid at true scale: ${surface.toLowerCase()}, ` +
-    `${(size ?? product.size).replace(/x/i, ' × ')} mm, ${product.finish} finish. Reproduce its colour, pattern and sheen exactly.` +
-    (laid.has(product.id)
-      ? ' Its photograph shows it already laid: the tile shape, laying pattern, motif and joints in it ARE the tile — keep them exactly, never re-lay it as plain squares.'
-      : ''))
-  return [
-    'REFERENCE IMAGE 1 IS THE TILE LAYOUT OF THIS ROOM, already drawn as a 360-degree equirectangular panorama:',
-    "the room's floor, walls and feature wall laid from the real tiles at their exact sizes, with every joint already",
-    'in its correct place and curve for this projection. KEEP IT EXACTLY: do not move, resize, re-grid, recolour or',
-    "redraw a single tile or joint line, do not change the horizon, the camera or the room's proportions. The tile",
-    'size you see in it is the true size — a 600 mm floor tile stays a 600 mm floor tile all the way round.',
-    '',
-    'REFERENCE IMAGE 2 IS A FINISHED PHOTOGRAPH OF THIS SAME ROOM. Turn reference image 1 into that room, all the',
-    'way round: the same furniture, decor, styling, lighting and time of day, the same window and the same mood.',
-    'Straight ahead, at the image centre, is the view in reference image 2, with its feature wall; the rest of the',
-    'room — to the sides and behind the camera — continues it naturally in the same style. Add skirting, doors, a',
-    'window with daylight, ceiling lights and furniture standing on the tiled floor, but keep most of every tiled',
-    'surface in view, and give the tiles photorealistic light, shadow and reflection for their finish.',
-    '',
-    PROJECTION,
-    '',
-    "A HUMAN'S VIEW, LIKE GOOGLE STREET VIEW INSIDE A BUILDING: the camera is a person's eye, 1.5 m up, standing in",
-    'the middle of an uncluttered floor. Everything has its everyday real-world size seen from there:',
-    '- keep a clear area of bare tiled floor at least 2 metres all round the camera — no furniture, no car, no rug',
-    '  edge, no plant close by;',
-    '- big things (a vehicle, a sofa, a bed, a wardrobe, a kitchen island) stand against a wall or at least 3 metres',
-    '  away, never beside or beneath the camera, so none looms or stretches;',
-    '- the far left and far right edges of the image are the same place, directly behind the camera: keep them to',
-    '  plain wall and floor — no car, furniture, door, window or lamp may be cut by either edge;',
-    '- straight lines stay straight, tile joints keep their true size from near to far, and nothing is a fisheye',
-    '  distortion or a close-up.',
-    '',
-    `THE TILES — ${placed.length}, each with its own reference image:`,
-    ...tiles,
-    '',
-    'Never substitute a material, never enlarge or shrink the tiles, never let a joint line wander: the joints in',
-    'reference image 1 are the joints of the finished panorama.',
-    row.description ? `\nTHE BRIEF THE ROOM WAS MADE FROM: ${row.description}` : '',
-  ].join('\n')
 }
 
 /*
@@ -306,79 +256,212 @@ async function repairSeam(picture: Buffer, provider: string): Promise<Buffer> {
   }
 }
 
+/*
+  THE 360° JOB, IN STAGES — each one visible on the room (stage) and kept in
+  its run (showroom/panoramaRuns.ts):
+
+    analysing        the approved picture is read: contents, materials,
+                     light, rough geometry (ai/roomAnalysis.ts)
+    reconstructing   the tile layout is drawn as a 360° in a box of the
+                     estimated proportions, and the image model reconstructs
+                     the room around the approved picture from it and a
+                     brief written for this room (ai/panoramaPrompt.ts)
+    validating       the picture is checked against itself and the approved
+                     picture (ai/panoramaValidate.ts); a hard failure is
+                     REJECTED and, while retries are left (SHOWROOM_360_RETRIES,
+                     default 1), tried again as 'retrying'
+    then             enhanced (Real-ESRGAN), stored, shown.
+
+  A failure never touches the approved picture: the room keeps it, and a
+  remake that fails keeps the 360° it had. A rejected picture is never shown
+  in place of a real one.
+*/
+const maxAttempts = () => 1 + Math.max(0, Math.min(3, Number(process.env.SHOWROOM_360_RETRIES ?? 1) || 0))
+
+class StageError extends Error {
+  constructor(readonly category: string, message: string) { super(message) }
+}
+
 async function makePanorama(id: string) {
   const row = await getRoom(id)
   if (!row || row.status !== 'generating') return
   const t0 = Date.now()
-  try {
-    const problem = panoramaProblem()
-    if (problem) throw new Error(problem)
+  let analysis: RoomAnalysis | null = null
+  let analysisMs = 0
+  let lastFailure = ''
 
-    const flat = await storage.get(`${row.imageKey}/full.webp`)
-    if (!flat) throw new Error('The room picture is missing.')
-    const placed: { surface: string; product: ApiProduct; size?: string }[] = []
-    for (const pl of row.placements) {
-      const product = cache.getProduct(pl.productId)
-      if (product) placed.push({ surface: pl.surface, product, size: pl.size })
+  for (let attempt = 1; attempt <= maxAttempts(); attempt++) {
+    const status = imageAiStatus()
+    const run = await runs.startRun({ roomId: id, attempt, promptVersion: PROMPT_VERSION, provider: status.provider, model: status.model })
+    const timings: Record<string, number> = {}
+    try {
+      const problem = panoramaProblem()
+      if (problem) throw new StageError('setup', problem)
+
+      const flat = await storage.get(`${row.imageKey}/full.webp`)
+      if (!flat) throw new StageError('setup', 'The room picture is missing.')
+
+      /* Stages 1–2: read the approved picture (once; a retry reuses it). */
+      if (!analysis) {
+        await setState(id, { stage: 'analysing' })
+        const ta = Date.now()
+        analysis = await analyseRoom(flat, { category: row.category, description: row.description })
+        analysisMs = Date.now() - ta
+        timings.analysing = analysisMs
+      } else {
+        await setState(id, { stage: 'retrying' })
+      }
+
+      /* Stage 3: reconstruct. */
+      await setState(id, { stage: 'reconstructing' })
+      const tr = Date.now()
+      const placed: { surface: string; product: ApiProduct; size?: string }[] = []
+      for (const pl of row.placements) {
+        const product = cache.getProduct(pl.productId)
+        if (product) placed.push({ surface: pl.surface, product, size: pl.size })
+      }
+      const laidOn = new Map<string, LaidTile>()
+      for (const p of placed) if (!laidOn.has(p.surface)) laidOn.set(p.surface, (await laidTile(p.product, p.size)).tile)
+      const box = panoRoomFrom(analysis.geometry)
+      const images: ReferenceImage[] = [
+        {
+          data: await renderPanoStage({ floor: laidOn.get('Floor'), walls: laidOn.get('Walls'), feature: laidOn.get('Feature wall') }, 2048, box),
+          mime: 'image/png',
+          label: 'room layout, 360°',
+        },
+        {
+          data: await sharp(flat).resize(1536, 1536, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 90 }).toBuffer(),
+          mime: 'image/jpeg',
+          label: 'the room, as photographed',
+        },
+      ]
+      const laid = new Set<string>()
+      for (const p of placed) {
+        const ref = await tileReference(p.product, p.size)
+        if (ref.laid) laid.add(p.product.id)
+        images.push(ref)
+      }
+      const brief = buildPanoramaBrief({
+        category: row.category, description: row.description, analysis, placed, laid, offset: 2,
+      })
+      const cost = panoramaCost()
+      const params = {
+        aspect: '2:1', megapixels: cost.megapixels ?? null, quality: cost.quality ?? process.env.IMAGE_AI_QUALITY ?? null,
+        seamRepair: cost.seamRepair, room: box, references: images.map((i) => i.label),
+        analysis: { version: analysis.version, source: analysis.source, model: analysis.model ?? null, note: analysis.note ?? null },
+        validation: VALIDATION_VERSION,
+      }
+      await runs.updateRun(run.id, { prompt: brief.prompt, params, analysis: analysis as unknown as Record<string, unknown> })
+
+      let generated
+      try {
+        generated = await generateImage({
+          prompt: brief.prompt,
+          images,
+          aspect: '2:1',
+          /* The mockup's size and quality unless .env asks for more (see panoramaCost). */
+          megapixels: cost.megapixels,
+          quality: cost.quality,
+          timeoutMs: Number(process.env.IMAGE_AI_TIMEOUT_MS_SHOWROOM ?? 300_000),
+        })
+      } catch (err) {
+        throw new StageError('provider', (err as Error).message)
+      }
+      const imageCost = runs.imageCostUsd(generated.usage)
+      const visionCost = attempt === 1 ? runs.visionCostUsd(analysis.usage) : 0
+      await runs.updateRun(run.id, {
+        provider: generated.provider,
+        model: generated.model,
+        usage: {
+          ...(generated.usage ?? {}),
+          ...(attempt === 1 ? { visionInputTokens: analysis.usage?.inputTokens ?? 0, visionOutputTokens: analysis.usage?.outputTokens ?? 0 } : {}),
+        } as Record<string, number>,
+        costUsd: imageCost === null ? null : imageCost + (visionCost ?? 0),
+      })
+
+      /* Stage 4: seam and projection. The model redraws the seam first when that is switched on. */
+      const repaired = await repairSeam(generated.data, generated.provider)
+      const { raw, seamBefore, seamAfter } = await finishPanorama(repaired)
+      timings.reconstructing = Date.now() - tr
+
+      /* Stage 5: validate. */
+      await setState(id, { stage: 'validating' })
+      const tv = Date.now()
+      const floor = laidOn.get('Floor')
+      const validation = await validatePanorama({
+        raw,
+        seamRaw: seamBefore,
+        original: flat,
+        fovDeg: analysis.geometry.fovDeg,
+        floorFace: floor
+          ? await sharp(floor.face.data, { raw: { width: floor.face.width, height: floor.face.height, channels: 3 } }).png().toBuffer()
+          : null,
+      })
+      timings.validating = Date.now() - tv
+      /* The mock's picture is a labelled sample, not a room: it is scored, never rejected. */
+      const enforced = generated.provider !== 'mock'
+      if (!validation.ok && enforced) {
+        lastFailure = validation.failures.join(', ')
+        await runs.updateRun(run.id, {
+          status: 'rejected',
+          failureCategory: validation.failures[0] ?? 'validation',
+          error: `Rejected by validation: ${lastFailure}`,
+          validation: validation as unknown as Record<string, unknown>,
+          timings: { ...timings, total: Date.now() - t0 },
+        })
+        console.warn(`  showroom : ${row.name} — 360° attempt ${attempt} rejected (${lastFailure}, score ${validation.score})`)
+        continue
+      }
+
+      /* Enhance and keep. */
+      const tf = Date.now()
+      const finished = await encodeRaw(raw).png().toBuffer()
+      const enhanced = await enhanceImage(finished, { wrap: true })
+      const processed = await processImage(enhanced.data, 'pano', 'showroom-360', { minLongSide: 2048 })
+      const asset = await assetsRepo.recordAsset(processed, 'pano', 'showroom-360')
+      timings.finishing = Date.now() - tf
+      timings.total = Date.now() - t0
+
+      /* Deleted while it was being made: the picture goes too. */
+      if (!(await getRoom(id))) {
+        await assetsRepo.deleteAssetByKey(asset.storageKey)
+        await runs.updateRun(run.id, { status: 'failed', failureCategory: 'removed', error: 'The room was removed while its 360° was being made.', timings })
+        return
+      }
+      const before = (await getRoom(id))?.panoKey
+      await setState(id, { panoKey: asset.storageKey, status: 'ready', stage: null, error: null, enhanced: enhanced.enhanced })
+      if (before && before !== asset.storageKey) await assetsRepo.deleteAssetByKey(before)
+      await runs.updateRun(run.id, {
+        status: 'completed',
+        panoKey: asset.storageKey,
+        timings,
+        validation: { ...validation, enforced, enhancedBy: enhanced.method } as unknown as Record<string, unknown>,
+      })
+      console.log(`  showroom : ${row.name} — 360° ready in ${Math.round(timings.total / 1000)}s ` +
+        `(${processed.width}×${processed.height}, seam ${seamAfter.toFixed(2)}, score ${validation.score}, ` +
+        `analysis ${analysis.source}, ${enhanced.enhanced ? `enhanced: ${enhanced.method}` : `not enhanced: ${enhanced.note}`})`)
+      return
+    } catch (err) {
+      const category = err instanceof StageError ? err.category : 'internal'
+      const message = (err as Error).message.split('\n')[0] ?? 'The 360° view could not be made.'
+      await runs.updateRun(run.id, { status: 'failed', failureCategory: category, error: message.slice(0, 400), timings: { ...timings, total: Date.now() - t0 } })
+      console.warn(`  showroom : ${row.name} — 360° failed (${category}): ${message}`)
+      await failRoom(id, message)
+      return
     }
-    const lay = async (surface: string) => {
-      const p = placed.find((x) => x.surface === surface)
-      return p ? (await laidTile(p.product, p.size)).tile : undefined
-    }
-    const images: ReferenceImage[] = [
-      {
-        data: await renderPanoStage({ floor: await lay('Floor'), walls: await lay('Walls'), feature: await lay('Feature wall') }),
-        mime: 'image/png',
-        label: 'room layout, 360°',
-      },
-      {
-        data: await sharp(flat).resize(1536, 1536, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 90 }).toBuffer(),
-        mime: 'image/jpeg',
-        label: 'the room, as photographed',
-      },
-    ]
-    const laid = new Set<string>()
-    for (const p of placed) {
-      const ref = await tileReference(p.product, p.size)
-      if (ref.laid) laid.add(p.product.id)
-      images.push(ref)
-    }
-
-    const generated = await generateImage({
-      prompt: panoramaPrompt(row, placed, laid),
-      images,
-      aspect: '2:1',
-      /* The mockup's size and quality unless .env asks for more (see panoramaCost). */
-      megapixels: panoramaCost().megapixels,
-      quality: panoramaCost().quality,
-      timeoutMs: Number(process.env.IMAGE_AI_TIMEOUT_MS_SHOWROOM ?? 300_000),
-    })
-
-    /* The wrap seam is redrawn by the model before the colour finishing. */
-    const repaired = await repairSeam(generated.data, generated.provider)
-    const { raw, seamAfter } = await finishPanorama(repaired)
-    const finished = await encodeRaw(raw).png().toBuffer()
-    const enhanced = await enhanceImage(finished, { wrap: true })
-    const processed = await processImage(enhanced.data, 'pano', 'showroom-360', { minLongSide: 2048 })
-    const asset = await assetsRepo.recordAsset(processed, 'pano', 'showroom-360')
-
-    /* Deleted while it was being made: the picture goes too. */
-    if (!(await getRoom(id))) { await assetsRepo.deleteAssetByKey(asset.storageKey); return }
-    const before = (await getRoom(id))?.panoKey
-    await setState(id, { panoKey: asset.storageKey, status: 'ready', error: null, enhanced: enhanced.enhanced })
-    if (before && before !== asset.storageKey) await assetsRepo.deleteAssetByKey(before)
-    console.log(`  showroom : ${row.name} — 360° ready in ${Math.round((Date.now() - t0) / 1000)}s ` +
-      `(${processed.width}×${processed.height}, seam ${seamAfter.toFixed(2)}, ` +
-      `${enhanced.enhanced ? 'enhanced' : `not enhanced: ${enhanced.note}`})`)
-  } catch (err) {
-    const message = (err as Error).message.split('\n')[0] ?? 'The 360° view could not be made.'
-    console.warn(`  showroom : ${row.name} — 360° failed: ${message}`)
-    /* A remake that fails keeps the 360° the room already had. */
-    const now = await getRoom(id)
-    if (now) await setState(id, now.panoKey
-      ? { status: 'ready', error: `The remake failed: ${message}`.slice(0, 400) }
-      : { status: 'failed', error: message.slice(0, 400) })
   }
+
+  /* Every attempt was rejected. */
+  await failRoom(id, `The 360° did not pass its quality checks (${lastFailure}). Try again.`)
+}
+
+/* A remake that fails keeps the 360° the room already had. */
+async function failRoom(id: string, message: string) {
+  const now = await getRoom(id)
+  if (!now) return
+  await setState(id, now.panoKey
+    ? { status: 'ready', stage: null, error: `The remake failed: ${message}`.slice(0, 400) }
+    : { status: 'failed', stage: null, error: message.slice(0, 400) })
 }
 
 /*
@@ -422,8 +505,8 @@ export async function recoverInterrupted(): Promise<number> {
   for (const r of stuck) {
     /* A remake cut short keeps the 360° it had; a first one is marked to try again. */
     await setState(r.id, r.panoKey
-      ? { status: 'ready', error: null }
-      : { status: 'failed', error: 'The server restarted while the 360° view was being made. Try again.' })
+      ? { status: 'ready', stage: null, error: null }
+      : { status: 'failed', stage: null, error: 'The server restarted while the 360° view was being made. Try again.' })
   }
   return stuck.length
 }

@@ -134,3 +134,18 @@
   flex: none; height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--accent);
   background: none; color: var(--accent); font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer;
 }
+
+/* Rating a 360° view. */
+.rdet__rate form { display: grid; gap: 8px; }
+.rdet__rate textarea {
+  width: 100%; resize: vertical; font: inherit; font-size: 14px; line-height: 1.5;
+  padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line, rgba(0, 0, 0, .14));
+  background: var(--surface, #fff); color: inherit;
+}
+.rdet__rateact { display: flex; gap: 8px; flex-wrap: wrap; }
+.rdet__ratebtn {
+  min-height: 40px; padding: 0 16px; border-radius: 999px; font: inherit; font-size: 14px; cursor: pointer;
+  border: 1px solid var(--line, rgba(0, 0, 0, .14)); background: transparent; color: inherit;
+}
+.rdet__ratebtn.is-main { background: var(--ink, #1f1d1a); color: var(--ivory, #fff); border-color: transparent; }
+.rdet__ratebtn:disabled { opacity: .5; cursor: default; }

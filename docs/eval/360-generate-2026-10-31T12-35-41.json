@@ -1,0 +1,99 @@
+[
+  {
+    "room": "sr-d0090d8e52",
+    "name": "Eval · A modern living room",
+    "category": "Living room",
+    "original": "room/2026-10/4165c4d34e95ae4d",
+    "panorama": "pano/2026-10/05db6016d5b9be8e",
+    "validation": {
+      "version": "pano-validate-1",
+      "ok": true,
+      "failures": [],
+      "warnings": [
+        "consistency",
+        "tiles"
+      ],
+      "score": 72,
+      "metrics": {
+        "width": 4096,
+        "height": 2048,
+        "ratio": 2,
+        "blank": 0.0006,
+        "halfCorrelation": 0.094,
+        "mirrorCorrelation": 0.257,
+        "seamRaw": 2.02,
+        "seamAfter": 1.12,
+        "consistency": 0.538,
+        "colourSimilarity": 0.897,
+        "structureSimilarity": 0,
+        "tileDeltaE": 39.4,
+        "poleNoise": 4
+      }
+    },
+    "analysisSource": "vision",
+    "run": {
+      "model": "gpt-image-2.5-sunburst",
+      "promptVersion": "pano-prompt-2",
+      "costUsd": 0.064663,
+      "timings": {
+        "analysing": 15011,
+        "reconstructing": 31297,
+        "validating": 143,
+        "finishing": 24581,
+        "total": 71249
+      },
+      "status": "completed",
+      "failureCategory": null,
+      "attempt": 1
+    },
+    "note": "mockup 129s total incl. 360°"
+  },
+  {
+    "room": "sr-ccde5369e4",
+    "name": "Eval · A luxury bedroom",
+    "category": "Bedroom",
+    "original": "room/2026-10/b5f94c5a2f0adf4b",
+    "panorama": "pano/2026-10/9d8f9b1dce641f29",
+    "validation": {
+      "version": "pano-validate-1",
+      "ok": true,
+      "failures": [],
+      "warnings": [
+        "tiles"
+      ],
+      "score": 72,
+      "metrics": {
+        "width": 4096,
+        "height": 2048,
+        "ratio": 2,
+        "blank": 0.0022,
+        "halfCorrelation": 0.064,
+        "mirrorCorrelation": 0.355,
+        "seamRaw": 1.41,
+        "seamAfter": 0.94,
+        "consistency": 0.743,
+        "colourSimilarity": 0.903,
+        "structureSimilarity": 0.504,
+        "tileDeltaE": 38.9,
+        "poleNoise": 4
+      }
+    },
+    "analysisSource": "local",
+    "run": {
+      "model": "gpt-image-2.5-sunburst",
+      "promptVersion": "pano-prompt-2",
+      "costUsd": 0.062708,
+      "timings": {
+        "analysing": 7031,
+        "reconstructing": 26867,
+        "validating": 147,
+        "finishing": 25271,
+        "total": 59605
+      },
+      "status": "completed",
+      "failureCategory": null,
+      "attempt": 1
+    },
+    "note": "mockup 111s total incl. 360°"
+  }
+]

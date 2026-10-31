@@ -8,11 +8,12 @@ import * as assetsRepo from '../repo/assets.js'
 import * as rendersRepo from '../repo/renders.js'
 import * as admin from '../repo/admin.js'
 import * as cache from '../repo/cache.js'
-import { generateImage, imageAiStatus, ImageAiError, type ReferenceImage, type GenerateRequest } from '../ai/imageGen.js'
-import { buildPrompt, placementsFor, roomReference, stageReference, tileReference } from '../ai/mockups.js'
+import { imageAiStatus } from '../ai/imageGen.js'
 import { record, requireReason } from '../activity.js'
-import { enhanceImage, enhancerPath } from '../ai/enhance.js'
+import { enhancerPath } from '../ai/enhance.js'
 import * as showroom from '../showroom/studioRooms.js'
+import { makeMockupPicture } from '../ai/mockupPicture.js'
+import type { ApiProduct } from '../repo/catalogue.js'
 
 /*
   TT MOODBOARDS — making mockups from a board of tiles.
@@ -139,85 +140,13 @@ rendersRouter.post('/renders/generate', requireAuth, route(async (req, res) => {
   try {
     await tidyDrafts()
 
-    /* Only sizes for tiles actually on the board count, and only ones that read
-       as a tile size — anything else falls back to the catalogue's own. */
-    const chosen: Record<string, string> = {}
-    for (const id of input.productIds) {
-      const v = input.sizes?.[id]
-      if (v !== undefined) chosen[id] = v
-    }
-    const placements = placementsFor(input.productIds, chosen)
-    const images: ReferenceImage[] = []
-    /* 3:2, the proportion the reference visualisations are made in and the one
-       a share lays out best; a room photo overrides it with its own shape. */
-    let aspect: GenerateRequest['aspect'] = '3:2'
-    const placed = placements.map((pl, i) => ({ surface: pl.surface, product: products[i]!, size: pl.size }))
-    /*
-      REFERENCE IMAGE 1 IS THE ROOM: the client's own photograph, or — for a
-      room the AI invents — the tile layout drawn to exact scale from the
-      board's tiles (ai/tileStage.ts), so the grid size and every spot on the
-      tiles are fixed before the model starts. The first image is the one these
-      models keep most faithfully.
-    */
-    if (input.roomImageKey) {
-      const room = await roomReference(input.roomImageKey)
-      images.push(room.ref)
-      aspect = room.aspect
-    } else {
-      images.push(await stageReference(placed))
-    }
-    /*
-      Then each tile's swatch in BOARD ORDER, laid at the size chosen for this
-      room — so the floor tile comes straight after the room.
-    */
-    const drawnTiles: string[] = []
-    const laidTiles: string[] = []
-    for (const [i, p] of products.entries()) {
-      const ref = await tileReference(p!, placements[i]!.size)
-      if (ref.drawn) drawnTiles.push(p!.id)
-      if (ref.laid) laidTiles.push(p!.id)
-      images.push(ref)
-    }
-
-    const prompt = buildPrompt({
-      description: input.description ?? '',
-      placed,
-      hasRoom: Boolean(input.roomImageKey),
-      stage: !input.roomImageKey,
-      drawnTiles,
-      laidTiles,
+    const { asset, generated, enhanced, placements } = await makeMockupPicture({
+      productIds: input.productIds,
+      products: products as ApiProduct[],
+      description: input.description,
+      roomImageKey: input.roomImageKey,
+      sizes: input.sizes,
     })
-
-    let generated
-    try {
-      generated = await generateImage({ prompt, images, aspect })
-    } catch (err) {
-      if (err instanceof ImageAiError) throw new ApiError(err.status, err.message)
-      throw err
-    }
-
-    /*
-      ENHANCED, then CHECKED BEFORE IT IS KEPT. Every generated picture goes
-      through Real-ESRGAN (ai/enhance.ts) — 4x on the GPU, back down to 2x —
-      so a mockup shown full screen on an iPad keeps its grout lines and
-      veining crisp. If the enhancer is missing or fails, the model's own
-      picture is kept and the log says why. What comes back must still be a
-      real picture of a usable size; a truncated or empty reply is the
-      provider's failure, said as one, never stored as a mockup.
-    */
-    const enhanced = generated.provider === 'mock'
-      ? { data: generated.data, enhanced: false, method: null, note: 'sample picture' }
-      : await enhanceImage(generated.data, { maxLongSide: 3840 })
-    if (!enhanced.enhanced && generated.provider !== 'mock') console.warn(`  enhance  : mockup kept unenhanced — ${enhanced.note}`)
-    else if (enhanced.method) console.log(`  enhance  : mockup ${enhanced.method === 'realesrgan' ? 'upscaled with Real-ESRGAN' : 'sharpened'}`)
-    let processed
-    try {
-      processed = await processImage(enhanced.data, 'room', 'ai-mockup', { minLongSide: 512 })
-    } catch (err) {
-      console.warn(`  image ai : unusable picture from ${generated.provider}/${generated.model} — ${(err as Error).message}`)
-      throw new ApiError(502, 'The AI sent back a picture that could not be used. Try again.')
-    }
-    const asset = await assetsRepo.recordAsset(processed, 'room', 'ai-mockup')
 
     /* Regenerate / Swap: the preview being replaced goes, if it is still a draft. */
     if (input.replaces) {

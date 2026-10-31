@@ -81,6 +81,12 @@ export interface Generated {
   mime: string
   provider: string
   model: string
+  /*
+    Token counts as the provider reported them, when it did (OpenAI's image
+    responses carry a usage block). Read for cost tracking only; nothing
+    about the request depends on it.
+  */
+  usage?: { inputTokens?: number; inputImageTokens?: number; inputTextTokens?: number; outputTokens?: number; totalTokens?: number }
 }
 
 type Provider = 'gemini' | 'openai' | 'mock'
@@ -416,11 +422,21 @@ async function openai(
     return openai(req, key, model, deadline, [...drop, refused])
   }
 
-  const json = await res.json() as { data?: { b64_json?: string; url?: string }[] }
+  const json = await res.json() as {
+    data?: { b64_json?: string; url?: string }[]
+    usage?: { input_tokens?: number; output_tokens?: number; total_tokens?: number; input_tokens_details?: { image_tokens?: number; text_tokens?: number } }
+  }
+  const usage = json.usage ? {
+    inputTokens: json.usage.input_tokens,
+    inputImageTokens: json.usage.input_tokens_details?.image_tokens,
+    inputTextTokens: json.usage.input_tokens_details?.text_tokens,
+    outputTokens: json.usage.output_tokens,
+    totalTokens: json.usage.total_tokens,
+  } : undefined
   const first = json.data?.[0]
   if (first?.b64_json) {
     const mime = options.output_format === 'webp' ? 'image/webp' : 'image/png'
-    return { data: Buffer.from(first.b64_json, 'base64'), mime, provider: 'openai', model }
+    return { data: Buffer.from(first.b64_json, 'base64'), mime, provider: 'openai', model, usage }
   }
   /* The older DALL·E models answer with a link rather than the bytes. */
   if (first?.url) {

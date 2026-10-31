@@ -18,6 +18,7 @@
     "db:studio": "drizzle-kit studio",
     "sync:catalogue": "tsx scripts/sync-catalogue.ts",
     "showroom:reenhance": "tsx scripts/reenhance-showroom.ts",
+    "eval:360": "tsx scripts/eval-360.ts",
     "auth:create-admin": "tsx scripts/create-admin.ts",
     "test": "vitest run",
     "test:watch": "vitest"

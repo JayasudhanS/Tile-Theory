@@ -370,9 +370,27 @@ export async function renderStage(surfaces: StageSurfaces, width = 1536, height 
 */
 /* 6.4 × 7.2 m: a room a person could stand in the middle of, with walls — and
    anything standing against them — a natural three metres and more away. */
-const PANO_ROOM = { halfW: 3.2, halfD: 3.6, height: 2.8, eye: 1.5 }
+export const PANO_ROOM = { halfW: 3.2, halfD: 3.6, height: 2.8, eye: 1.5 }
+export type PanoRoom = typeof PANO_ROOM
 
-export async function renderPanoStage(surfaces: StageSurfaces, width = 2048): Promise<Buffer> {
+/*
+  The room's shape can come from the analysis of the approved picture (see
+  ai/roomAnalysis.ts) — a bathroom drawn in a 6.4 m box reads as a hall. It is
+  clamped to rooms a camera can stand in the middle of: an estimate from one
+  picture is a guide, not a survey.
+*/
+export function panoRoomFrom(est?: { widthM?: number; depthM?: number; heightM?: number; cameraHeightM?: number }): PanoRoom {
+  const c = (v: number | undefined, lo: number, hi: number, d: number) => (v && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d)
+  const height = c(est?.heightM, 2.4, 4.5, PANO_ROOM.height)
+  return {
+    halfW: c(est?.widthM, 2.4, 9, PANO_ROOM.halfW * 2) / 2,
+    halfD: c(est?.depthM, 2.4, 10, PANO_ROOM.halfD * 2) / 2,
+    height,
+    eye: Math.min(height - 0.6, c(est?.cameraHeightM, 1.2, 1.7, PANO_ROOM.eye)),
+  }
+}
+
+export async function renderPanoStage(surfaces: StageSurfaces, width = 2048, room: PanoRoom = PANO_ROOM): Promise<Buffer> {
   const SS = 2
   const W = width * SS
   const H = W / 2
@@ -380,7 +398,7 @@ export async function renderPanoStage(surfaces: StageSurfaces, width = 2048): Pr
   const grouts = new Map<LaidTile, [number, number, number]>()
   for (const t of [surfaces.floor, surfaces.walls, surfaces.feature]) if (t && !grouts.has(t)) grouts.set(t, groutFor(t.face))
   const front = surfaces.feature ?? surfaces.walls
-  const { halfW, halfD, height: RH, eye } = PANO_ROOM
+  const { halfW, halfD, height: RH, eye } = room
   const rgb = [0, 0, 0]
 
   for (let j = 0; j < H; j++) {

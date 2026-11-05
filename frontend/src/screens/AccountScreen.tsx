@@ -189,7 +189,7 @@ export function AccountScreen() {
         <section className="acs__card">
           <h3 className="acs__h">Sign out</h3>
           <p className="acs__say">
-            Signing out stops syncing. Your catalogue, favourites and designs stay
+            Signing out stops syncing. Your catalogue and designs stay
             on this iPad and the showroom keeps working.
           </p>
           <button className="adrw__ghost" onClick={async () => {

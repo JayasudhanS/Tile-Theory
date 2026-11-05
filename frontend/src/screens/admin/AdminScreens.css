@@ -888,3 +888,10 @@
 }
 .adrw__hint { font-size: var(--t-nano); line-height: 1.45; color: var(--ink-faint); }
 .adrw__pwform { padding: 14px; border-radius: var(--r-md); border: 1px solid var(--line-soft); background: var(--ground-sunken); }
+
+/* Flowed text on a phone, rather than three squeezed columns. */
+@media (max-width: 640px) {
+  .ascr__feeds { display: block; text-align: left; line-height: 1.5; }
+  .ascr__feeds > * { margin-right: 6px; }
+  .ascr__feeds svg { vertical-align: middle; }
+}

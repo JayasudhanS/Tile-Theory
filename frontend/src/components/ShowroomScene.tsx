@@ -1462,7 +1462,8 @@ export function ShowroomScene({
     el.addEventListener('pointermove', onMove)
     el.addEventListener('pointerup', onUp)
     el.addEventListener('pointercancel', onUp)
-    el.addEventListener('pointerleave', () => setHover(null))
+    const onLeave = () => setHover(null)
+    el.addEventListener('pointerleave', onLeave)
 
     /* Safari's own pinch-to-zoom would scale the whole page under a finger
        that meant to look around. */
@@ -1535,6 +1536,7 @@ export function ShowroomScene({
       el.removeEventListener('pointermove', onMove)
       el.removeEventListener('pointerup', onUp)
       el.removeEventListener('pointercancel', onUp)
+      el.removeEventListener('pointerleave', onLeave)
       el.removeEventListener('webglcontextlost', onLost)
       showChevrons(null)
       for (const t of textures) t.dispose()

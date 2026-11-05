@@ -17,6 +17,7 @@
   flex-direction: column;
   width: min(1040px, 100%);
   max-height: calc(100vh - 40px);
+  max-height: calc(100dvh - 40px);
   border-radius: var(--r-xl, 24px);
   border: 1px solid var(--line-strong);
   background: var(--ground-raised);
@@ -169,7 +170,7 @@
 
 @media (max-width: 760px) {
   .aimk { padding: 0; }
-  .aimk__sheet { max-height: 100vh; border-radius: 0; }
+  .aimk__sheet { max-height: 100vh; max-height: 100dvh; border-radius: 0; }
   .aimk__approve { grid-template-columns: 1fr; }
   .aimk__foot { flex-wrap: wrap; }
 }

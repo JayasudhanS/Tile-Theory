@@ -1,18 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { repository, getCatalogueVersion } from '../data/repository'
-import type { Product, FacetKey, Room } from '../data/types'
+import type { FacetKey, Room } from '../data/types'
 import { useFilterStore } from '../store/useFilterStore'
 import { useUiStore } from '../store/useUiStore'
-import { useFavouritesStore } from '../store/useFavouritesStore'
 import { ModuleHeader } from '../components/ModuleHeader'
-import { TileImage, assetUrl } from '../components/TileImage'
+import { assetUrl } from '../components/TileImage'
 import { AiSearch } from '../components/AiSearch'
 import { ProductBoard } from '../components/ProductBoard'
-import {
-  SearchField, HeartButton, Badge, MoreButton, SortSelect, ChevronRight, ChevronDown,
-  type ViewKind,
-} from '../components/ui'
+import { SearchField, SortSelect, ChevronRight, ChevronDown } from '../components/ui'
 import './IPanel.css'
 
 /*
@@ -59,18 +55,6 @@ export function IPanel() {
   */
   const [newOnly, setNewOnly] = useState(false)
   const [aiOn, setAiOn] = useState(false)
-  /*
-    ONE LAYOUT.
-
-    The grid/list selector is gone: the board wall is what the reference opens
-    on and the only view that looks like a showroom rather than a website. The
-    other two renderers are left in place rather than deleted, so restoring the
-    choice is a control, not a rewrite.
-  */
-  /* State with no control attached: TypeScript narrows a const to its literal
-     even when annotated, which would make the retained branches unreachable
-     code rather than a dormant option. */
-  const [view] = useState<ViewKind>('board')
   const [openFacet, setOpenFacet] = useState<FacetKey | null>('colour')
 
   const catalogueVersion = getCatalogueVersion()
@@ -411,9 +395,8 @@ export function IPanel() {
             </div>
           )}
 
-          <div className={`wall scroll ${view === 'list' ? 'wall--list' : ''} ${view === 'board' ? 'wall--board' : ''}`}>
+          <div className="wall scroll wall--board">
             {results.length > 0 ? (
-              view === 'board' ? (
                 /*
                   THE BOARD WALL — how the reference presents a range
                   (REFERENCE.md §3). Products hang from a rail as tall boards
@@ -447,14 +430,6 @@ export function IPanel() {
                     ))}
                   </div>
                 </div>
-              ) : (
-                <div className={view === 'grid' ? 'wall__grid' : 'wall__list'}>
-                  {results.map((p, i) => (
-                    <ProductTile key={p.id} product={p} index={i} list={view === 'list'}
-                      onOpen={() => openProduct(p.id, 'ipanel')} />
-                  ))}
-                </div>
-              )
             ) : (
               scope ? (
                 <div className="wall__zero">
@@ -489,56 +464,6 @@ export function IPanel() {
       </div>
 
       {aiOpen && !presentMode && <AiSearch onClose={() => setAiOpen(false)} />}
-    </div>
-  )
-}
-
-/* ---------- a product tile ---------- */
-
-function ProductTile({ product, index, list, onOpen }: {
-  product: Product
-  index: number
-  list: boolean
-  onOpen: () => void
-}) {
-  const collection = repository.getCollection(product.collectionId)
-  const fav = useFavouritesStore((s) => s.ids.includes(product.id))
-  const toggle = useFavouritesStore((s) => s.toggle)
-  const selected = useUiStore((s) => s.panelProductId === product.id)
-  // "New" is the newest slice of the catalogue — a real property, not decoration.
-  const isNew = index < 2
-
-  /* A card is a container with its own controls (heart, overflow), so it cannot
-     itself be a <button> — nesting buttons is invalid and swallows taps on iPad.
-     It takes the button ROLE instead, and stays keyboard-operable. */
-  return (
-    <div
-      className={`ptile ${selected ? 'is-selected' : ''} ${list ? 'ptile--list' : ''}`}
-      style={{ animationDelay: `${Math.min(index, 14) * 26}ms` }}
-      role="button"
-      tabIndex={0}
-      onClick={onOpen}
-      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen() } }}
-    >
-      <div className="ptile__img">
-        <TileImage product={product} />
-        {isNew && <span className="ptile__badge"><Badge>New</Badge></span>}
-        <span className="ptile__heart">
-          <HeartButton on={fav} onClick={() => toggle(product.id)} />
-        </span>
-      </div>
-
-      <div className="ptile__meta">
-        <div className="ptile__name">{product.name}</div>
-        <div className="ptile__code">{product.code}</div>
-        <div className="ptile__coll">{collection?.name} Collection</div>
-        <div className="ptile__spec">
-          {product.finish} · {product.type}
-          <br />
-          {product.size.replace('x', ' × ')} mm
-        </div>
-      </div>
-      <span className="ptile__more"><MoreButton /></span>
     </div>
   )
 }

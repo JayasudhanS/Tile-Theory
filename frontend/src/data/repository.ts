@@ -97,8 +97,9 @@ export function onCatalogueChange(fn: () => void) {
   showroom server are deployed separately, so the server can legitimately be
   older than the app and answer without a key the app already knows about. Taking
   the response wholesale would empty those modules mid-presentation; instead each
-  key is adopted only if it arrives as a non-empty array, and anything missing
-  keeps the value the app shipped with.
+  key is adopted only if it arrives as an array, and anything missing keeps the
+  value the app shipped with. An EMPTY list is a real answer — the admin deleted
+  the last video or moodboard — and has to be believed, or it lingers on screen.
 */
 export async function refreshCatalogue(): Promise<boolean> {
   try {
@@ -106,7 +107,7 @@ export async function refreshCatalogue(): Promise<boolean> {
     const token = getToken()
     if (!token) return false
     const res = await fetch(`${API_BASE}/api/catalogue`, {
-      signal: AbortSignal.timeout(4000),
+      signal: AbortSignal.timeout(15_000),
       headers: { Authorization: `Bearer ${token}` },
     })
     if (!res.ok) return false
@@ -116,13 +117,11 @@ export async function refreshCatalogue(): Promise<boolean> {
     const merged = { ...data }
     for (const key of Object.keys(data) as (keyof CatalogueData)[]) {
       const incoming = fresh[key]
-      if (Array.isArray(incoming) && incoming.length > 0) {
+      if (Array.isArray(incoming)) {
         (merged[key] as unknown) = incoming
       }
     }
 
-    /* An EMPTY mockup list is a real answer — the admin deleted the last one —
-       not a missing key, so it is taken as it comes. */
     merged.rooms = (Array.isArray(fresh.rooms) ? fresh.rooms : merged.rooms).map(toMockup)
 
     data = merged

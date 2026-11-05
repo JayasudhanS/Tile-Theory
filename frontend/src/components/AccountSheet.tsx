@@ -139,7 +139,7 @@ export function AccountSheet() {
 
             <div className="acct__syncnote">
               <span className="acct__dot acct__dot--on" />
-              Your favourites and designs are syncing to the server.
+              Your designs are syncing to the server.
             </div>
 
             <nav className="acct__links">

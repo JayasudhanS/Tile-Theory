@@ -199,7 +199,7 @@ function ManageStorage() {
 
       <h4 className="atool__sub">Free some up</h4>
       <p className="atool__note">
-        Boards, favourites and the sign-in are the owner’s and are never cleared
+        Boards and the sign-in are the owner’s and are never cleared
         from here — a board is deleted beside the board.
       </p>
       <button

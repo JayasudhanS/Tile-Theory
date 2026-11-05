@@ -285,3 +285,39 @@
   .ap__feeds { display: none; }
   .ap__item--feeds { min-height: var(--touch); }
 }
+
+/* The collapsed rail: "Back to showroom" has to fit inside its own pill. */
+@media (max-width: 900px) {
+  .ap__exit { padding: 6px 4px; border-radius: 14px; font-size: 10px; letter-spacing: .02em; line-height: 1.2; }
+}
+
+/*
+  A phone: the rail becomes a strip across the top. Beside the content it took
+  a fifth of the width and left names and tables with nothing to show them in.
+*/
+@media (max-width: 640px) {
+  .ap { flex-direction: column; }
+  .ap__rail {
+    flex: 0 0 auto;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .ap__brand { display: none; }
+  .ap__nav {
+    flex: 1 1 auto;
+    flex-direction: row;
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-bottom: 0;
+    background: none;
+  }
+  .ap__item, .ap__item--feeds { flex: 0 0 auto; min-height: 40px; padding: 0 12px; white-space: nowrap; }
+  .ap__foot { flex: 0 0 auto; flex-direction: row; align-items: center; }
+  .ap__footrow .ap__exit { display: none; }
+  .ap__main { flex: 1 1 auto; min-height: 0; }
+}

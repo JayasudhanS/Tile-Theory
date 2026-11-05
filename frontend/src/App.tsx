@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { HashRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { Home } from './screens/Home'
 import { IPanel } from './screens/IPanel'
@@ -15,8 +15,6 @@ import { Panorama } from './screens/Panorama'
 import { VirtualShowroom } from './screens/VirtualShowroom'
 import { MODULES } from './data/modules'
 import { ResetPassword } from './screens/ResetPassword'
-import { AdminPortal } from './screens/admin/AdminPortal'
-import { AccountScreen } from './screens/AccountScreen'
 import { SpiderGrid } from './screens/SpiderGrid'
 import { LayingPlanner } from './screens/LayingPlanner'
 import { ProductInfoPanel } from './components/ProductInfoPanel'
@@ -32,6 +30,11 @@ import { ReasonPrompt } from './components/ReasonPrompt'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { refreshCatalogue, onCatalogueChange } from './data/repository'
 import { getToken } from './data/apiClient'
+
+/* The admin portal is a large screen most visitors never open, so it loads on its own.
+   The account screen shares its styles and helpers, so it travels with it. */
+const AdminPortal = lazy(() => import('./screens/admin/AdminPortal').then((m) => ({ default: m.AdminPortal })))
+const AccountScreen = lazy(() => import('./screens/AccountScreen').then((m) => ({ default: m.AccountScreen })))
 
 /*
   App shell.
@@ -187,10 +190,10 @@ function Shell({ presentMode }: { presentMode: boolean }) {
             as a redirect so an old bookmark still lands somewhere sensible.
           */}
           <Route path="/assets" element={<Navigate to="/admin/products" replace />} />
-          <Route path="/account" element={<AccountScreen />} />
+          <Route path="/account" element={<Suspense fallback={null}><AccountScreen /></Suspense>} />
           {/* The portal owns every /admin path, including the index. A separate
               exact "/admin" route above this one would shadow it. */}
-          <Route path="/admin/*" element={<AdminPortal />} />
+          <Route path="/admin/*" element={<Suspense fallback={null}><AdminPortal /></Suspense>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
         </ErrorBoundary>

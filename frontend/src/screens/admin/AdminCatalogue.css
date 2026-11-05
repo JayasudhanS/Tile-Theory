@@ -173,3 +173,9 @@
   resize: vertical;
 }
 .adrw__field textarea:focus-visible { outline: none; border-color: var(--accent); }
+
+/* A phone: the actions on their own line, so the name keeps the row's width. */
+@media (max-width: 640px) {
+  .ccrud__row { flex-wrap: wrap; padding: 6px 10px; gap: 6px 10px; }
+  .ccrud__open { flex: 1 1 100%; padding: 0 2px; min-height: 44px; }
+}

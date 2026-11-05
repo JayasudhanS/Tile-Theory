@@ -46,41 +46,6 @@ export function SearchField({ value, onChange, placeholder, wide, onMic, onScan 
   )
 }
 
-/* ---------- card corner controls ---------- */
-
-export function HeartButton({ on, onClick, label }: {
-  on: boolean
-  onClick: (e: React.MouseEvent) => void
-  label?: string
-}) {
-  return (
-    <button
-      className={`heart ${on ? 'is-on' : ''}`}
-      onClick={(e) => { e.stopPropagation(); onClick(e) }}
-      aria-label={label ?? (on ? 'Remove from favourites' : 'Add to favourites')}
-      aria-pressed={on}
-    >
-      <svg viewBox="0 0 24 24" fill={on ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round">
-        <path d="M12 20.3l-1.3-1.2C6 14.9 3.2 12.3 3.2 9.1 3.2 6.6 5.2 4.6 7.7 4.6c1.4 0 2.8.7 3.7 1.8l.6.7.6-.7c.9-1.1 2.3-1.8 3.7-1.8 2.5 0 4.5 2 4.5 4.5 0 3.2-2.8 5.8-7.5 10z" />
-      </svg>
-    </button>
-  )
-}
-
-export function Badge({ children, tone = 'neutral' }: { children: ReactNode; tone?: 'neutral' | 'accent' | 'dark' }) {
-  return <span className={`badge badge--${tone}`}>{children}</span>
-}
-
-export function MoreButton({ onClick }: { onClick?: (e: React.MouseEvent) => void }) {
-  return (
-    <button className="morebtn" onClick={(e) => { e.stopPropagation(); onClick?.(e) }} aria-label="More options">
-      <svg viewBox="0 0 24 24" fill="currentColor">
-        <circle cx="12" cy="5.5" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="12" cy="18.5" r="1.6" />
-      </svg>
-    </button>
-  )
-}
-
 /* ---------- toolbar ---------- */
 
 export function SortSelect({ value, onChange, options }: {
@@ -96,47 +61,6 @@ export function SortSelect({ value, onChange, options }: {
       </select>
       <ChevronDown />
     </label>
-  )
-}
-
-export type ViewKind = 'board' | 'grid' | 'list'
-
-export function ViewToggle({ view, onChange, board = false }: {
-  view: ViewKind
-  onChange: (v: ViewKind) => void
-  /*
-    Whether this screen offers the hanging-board wall. iPanel does — it is how
-    the reference presents a range (REFERENCE.md §3). iCollection does not, so
-    it keeps the two views it always had rather than growing a third that would
-    show one board per collection.
-  */
-  board?: boolean
-}) {
-  return (
-    <div className="vtoggle" role="group" aria-label="View">
-      {board && (
-        <button className={view === 'board' ? 'is-on' : ''} onClick={() => onChange('board')} aria-label="Board wall">
-          {/* Three boards hanging from a rail. */}
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
-            <path d="M2.5 4.5h19" />
-            <rect x="3.5" y="7" width="4.4" height="13" rx="1" />
-            <rect x="9.8" y="7" width="4.4" height="13" rx="1" />
-            <rect x="16.1" y="7" width="4.4" height="13" rx="1" />
-          </svg>
-        </button>
-      )}
-      <button className={view === 'grid' ? 'is-on' : ''} onClick={() => onChange('grid')} aria-label="Grid view">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
-          <rect x="3.5" y="3.5" width="7" height="7" rx="1.4" /><rect x="13.5" y="3.5" width="7" height="7" rx="1.4" />
-          <rect x="3.5" y="13.5" width="7" height="7" rx="1.4" /><rect x="13.5" y="13.5" width="7" height="7" rx="1.4" />
-        </svg>
-      </button>
-      <button className={view === 'list' ? 'is-on' : ''} onClick={() => onChange('list')} aria-label="List view">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
-          <path d="M4 6.5h16M4 12h16M4 17.5h16" />
-        </svg>
-      </button>
-    </div>
   )
 }
 
@@ -168,22 +92,6 @@ export function StatBar({ stats, tip }: {
 }
 
 /* ---------- section heading used inside side panels ---------- */
-
-export function PanelSection({ title, aside, children }: {
-  title: string
-  aside?: ReactNode
-  children: ReactNode
-}) {
-  return (
-    <section className="psec">
-      <div className="psec__head">
-        <span className="psec__title">{title}</span>
-        {aside}
-      </div>
-      {children}
-    </section>
-  )
-}
 
 /* ---------- icons ---------- */
 
@@ -229,7 +137,4 @@ export function BookmarkIcon() {
 }
 export function PlusIcon() {
   return <svg className="ico" viewBox="0 0 24 24" {...S}><path d="M12 5v14M5 12h14" /></svg>
-}
-export function ExternalIcon() {
-  return <svg className="ico" viewBox="0 0 24 24" {...S}><path d="M14 4h6v6M20 4l-8.5 8.5M18 14v5.5H4.5V6H10" /></svg>
 }

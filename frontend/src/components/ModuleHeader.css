@@ -122,7 +122,8 @@
 .mhead__title,
 .mhead .mhead__kicker { --here: var(--studio, var(--accent)); }
 
-.mhead__kicker { color: var(--here); }
+/* The studio hues are bright; mixed with ink they stay that hue and can be read on the light ground. */
+.mhead__kicker { color: color-mix(in srgb, var(--here) 58%, #2B1C10); }
 
 /*
   A short rule under the titles, in the studio's hue — the quietest possible way
@@ -217,10 +218,13 @@
 */
 @media (max-width: 640px) {
   .mhead { flex-wrap: wrap; gap: 10px 12px; }
-  .mhead__left { flex: 1 1 0; min-width: 0; }
-  .mhead__titles { min-width: 0; }
-  .mhead__title { font-size: 20px; white-space: normal; overflow-wrap: anywhere; }
+  .mhead__left { flex: 1 1 0; min-width: 0; flex-wrap: wrap; row-gap: 6px; }
+  /* A share of the row of its own: squeezed by a count beside it, the title
+     used to break mid-word ("TT Shel/f"). The count wraps underneath instead. */
+  .mhead__titles { min-width: 0; flex: 1 1 110px; }
+  .mhead__title { font-size: 20px; white-space: normal; overflow-wrap: break-word; }
   .mhead__kicker { white-space: normal; }
+  .mhead__count { flex: 1 1 100%; padding-left: 0; }
   .mhead__centre { order: 3; flex: 1 1 100%; justify-content: stretch; }
   .mhead__centre > * { width: 100%; }
   .mhead__right { margin-left: auto; }

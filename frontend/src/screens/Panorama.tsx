@@ -186,8 +186,10 @@ export function Panorama() {
 
         {!presentMode && (
           <>
-            <button className="pano360__step meta__step--prev" onClick={() => go(at - 1)} aria-label="Previous position">‹</button>
-            <button className="pano360__step meta__step--next" onClick={() => go(at + 1)} aria-label="Next position">›</button>
+            {stops.length > 1 && (<>
+            <button className="pano360__step pano360__step--prev" onClick={() => go(at - 1)} aria-label="Previous position">‹</button>
+            <button className="pano360__step pano360__step--next" onClick={() => go(at + 1)} aria-label="Next position">›</button>
+            </>)}
 
             <div className="pano360__where">
               <strong>{room!.name}</strong>

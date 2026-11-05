@@ -1,4 +1,5 @@
-import { Routes, Route, NavLink, Navigate, useNavigate } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Routes, Route, NavLink, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../../store/useAuthStore'
 import { openAccountSheet } from '../../components/AccountSheet'
 import { AdminOverview } from './AdminOverview'
@@ -27,6 +28,12 @@ export function AdminPortal() {
   const user = useAuthStore((s) => s.user)
   const status = useAuthStore((s) => s.status)
   const navigate = useNavigate()
+  const { pathname } = useLocation()
+
+  /* On a phone the rail is a strip that scrolls sideways: keep the current section in view. */
+  useEffect(() => {
+    document.querySelector('.ap__item.is-on')?.scrollIntoView({ inline: 'center', block: 'nearest' })
+  }, [pathname])
 
   /* 'unknown' means restore() has not finished. Rendering the locked state now
      would flash "sign in" at an administrator who is already signed in. */

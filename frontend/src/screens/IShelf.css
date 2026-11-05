@@ -987,3 +987,12 @@
 */
 .book__covertext strong { color: #FFF6E9; text-shadow: 0 1px 3px rgba(20, 12, 4, .6); }
 .book__covertext em { color: #E8C79A; text-shadow: 0 1px 3px rgba(20, 12, 4, .6); }
+
+/* A phone: the rail above the shelves rather than beside them, and the tally a slim row. */
+@media (max-width: 700px) {
+  .shelf { height: 100%; overflow-y: auto; }
+  .shelf__body { flex: 0 0 auto; flex-direction: column; min-height: auto; }
+  .shelf__rail { flex: 0 0 auto; margin: 0 var(--edge) 12px; max-height: 240px; }
+  .shelf__main { flex: 0 0 auto; }
+  .shelf .statbar__item { flex: 1 1 0; min-width: 0; padding: 10px 12px; }
+}

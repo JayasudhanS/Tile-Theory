@@ -267,50 +267,12 @@
 }
 .wall__list { display: flex; flex-direction: column; gap: 10px; }
 
-.ptile {
-  position: relative;
-  display: block;
-  text-align: left;
-  border-radius: var(--r-md);
-  overflow: hidden;
-  background: var(--ground-raised);
-  border: 1px solid var(--line);
-  transition: transform var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
-  animation: fadeUp var(--dur) var(--ease-out) both;
-}
-.ptile:active { transform: scale(.978); }
 
 /* Selected must be obvious from across the room (spec §26). */
-.ptile.is-selected {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 2px var(--ink);
-}
 
-.ptile__img { position: relative; aspect-ratio: 1 / 1; background: var(--ground-sunken); }
-.ptile__badge { position: absolute; top: 10px; left: 10px; }
-.ptile__heart { position: absolute; top: 8px; right: 8px; }
 
-.ptile__meta { padding: 12px 14px 14px; }
-.ptile__name {
-  font-size: var(--t-meta);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: .01em;
-  line-height: 1.25;
-  color: var(--ink);
-}
-.ptile__code { margin-top: 5px; font-size: var(--t-micro); color: var(--ink-faint); font-variant-numeric: tabular-nums; }
-.ptile__coll { margin-top: 6px; font-size: var(--t-micro); color: var(--ink-soft); }
-.ptile__spec { margin-top: 5px; font-size: var(--t-micro); color: var(--ink-soft); line-height: 1.5; }
-.ptile__more { position: absolute; right: 8px; bottom: 10px; }
 
 /* list view */
-.ptile--list { display: flex; align-items: center; gap: 16px; }
-.ptile--list .ptile__img { width: 96px; aspect-ratio: 1 / 1; flex: 0 0 auto; border-radius: var(--r-sm); margin: 8px 0 8px 8px; overflow: hidden; }
-.ptile--list .ptile__badge, .ptile--list .ptile__heart { display: none; }
-.ptile--list .ptile__meta { display: flex; align-items: baseline; gap: 22px; flex: 1 1 auto; padding: 12px 0; }
-.ptile--list .ptile__spec { margin-top: 0; }
-.ptile--list .ptile__spec br { display: none; }
 
 /* zero state */
 .wall__zero {
@@ -330,11 +292,6 @@
 
 /* Present Mode: the wall alone. */
 .app--present .wall { padding-top: 16px; }
-.app--present .ptile { background: var(--stage-raised); border-color: transparent; }
-.app--present .ptile__name { color: var(--stage-ink); }
-.app--present .ptile__code,
-.app--present .ptile__coll,
-.app--present .ptile__spec { color: var(--stage-ink-soft); }
 
 @media (max-width: 1280px) {
   .frail { flex-basis: 232px; }
@@ -541,27 +498,7 @@
 .frail__scroll > * + * { margin-top: 4px; }
 
 /* Product card: the reference gives the name real presence and more air. */
-.ptile__meta { padding: 14px 16px 16px; }
-.ptile__name {
-  font-size: var(--t-heading);
-  font-weight: 700;
-  letter-spacing: .04em;
-  text-transform: uppercase;
-  color: var(--ink);
-  line-height: 1.2;
-}
-.ptile__code {
-  margin-top: 6px;
-  font-size: var(--t-micro);
-  color: var(--accent);
-  letter-spacing: .05em;
-}
 /* Selected card: gold rim and glow, matching the reference's highlighted tile. */
-.ptile.is-on,
-.ptile[aria-current="true"] {
-  border-color: var(--accent);
-  box-shadow: var(--shadow-gold);
-}
 
 /* ==========================================================================
    THE BOARD WALL — iPanel's default view (REFERENCE.md §3)
@@ -739,9 +676,10 @@
 }
 .frail__title svg { width: 17px; height: 17px; color: var(--ink-soft); }
 .frail__clear {
+  min-height: 32px;
   border: 0;
   background: none;
-  color: #42C88A;
+  color: color-mix(in srgb, #42C88A 58%, #2B1C10);
   font-size: 13px;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -1343,3 +1281,10 @@
 
 /* "Clear all" is a text button: give it a target of at least 24px without changing how it looks. */
 .frail__clear { min-height: 24px; padding: 4px 6px; margin-right: -6px; }
+
+/* Below this the search no longer fits beside the title and toggles: a line of its own. */
+@media (max-width: 1000px) {
+  .ip .mhead { flex-wrap: wrap; row-gap: 10px; }
+  .ip .mhead__centre { order: 3; flex: 1 1 100%; }
+  .ip__searchrow .searchfield { max-width: none; }
+}

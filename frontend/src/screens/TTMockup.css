@@ -920,3 +920,13 @@
 :root[data-theme="light"] .rm__link { color: var(--accent); }
 :root[data-theme="light"] .rm__link--danger { color: var(--negative); }
 :root[data-theme="light"] .rm__danger { background: var(--negative); color: #FFF8EC; }
+
+/* A phone: search on its own line, and a pager that fits between its arrows. */
+@media (max-width: 640px) {
+  .mkg__top { flex-wrap: wrap; padding-left: 14px; padding-right: 14px; gap: 8px; }
+  .mkg__search { order: 3; flex: 1 1 100%; height: 44px; }
+  .mkg__pills { flex: 1 1 auto; min-width: 0; max-width: none; overflow-x: auto; scrollbar-width: none; }
+  .mkg__pills::-webkit-scrollbar { display: none; }
+  .mkg__pills button { flex: 0 0 auto; width: 10px; padding: 13px 2px; }
+  .mkg__pager { left: 12px; right: 12px; transform: none; justify-content: space-between; }
+}

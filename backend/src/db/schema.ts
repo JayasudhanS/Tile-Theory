@@ -372,6 +372,23 @@ export const showroomRooms = sqliteTable('showroom_rooms', {
 }))
 
 /*
+  EVERY IMAGE THE MODEL RETURNED — one row per generation, mockup or 360°
+  alike, counted where the request is made (ai/imageGen.ts). Append-only:
+  nothing in the app deletes from it — not deleting a tile, a mockup or a
+  room — because it is the record of what was generated, read by the
+  separate usage dashboard (GET /api/public/generations). The mock provider
+  is never counted.
+*/
+export const generationLog = sqliteTable('generation_log', {
+  id: text('id').primaryKey(),
+  createdAt: text('created_at').notNull(),
+  provider: text('provider').notNull(),
+  model: text('model').notNull(),
+}, (t) => ({
+  byTime: index('generation_log_time_idx').on(t.createdAt),
+}))
+
+/*
   EVERY 360° ATTEMPT, KEPT — so the pipeline can be judged and improved.
 
   One row per attempt at a room's panorama: what it was made from (model,

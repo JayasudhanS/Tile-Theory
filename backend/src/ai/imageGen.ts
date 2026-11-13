@@ -1,4 +1,5 @@
 import sharp, { type OverlayOptions } from 'sharp'
+import { recordGeneration } from '../repo/generations.js'
 
 /*
   IMAGE GENERATION — the one place Tile Theory talks to an image model.
@@ -173,7 +174,23 @@ const budgetMs = () => Number(process.env.IMAGE_AI_TIMEOUT_MS ?? 150_000)
 /* Below this, a fresh attempt could not finish a picture, so none is begun. */
 const MIN_ATTEMPT_MS = 20_000
 
+/*
+  EVERY PICTURE IS COUNTED HERE — the one place every image request passes
+  through (mockups, 360° views, retries, seam redraws), so one counter covers
+  them all. A failed request returned nothing and is not counted; the mock
+  provider is never counted. Counting must never cost a client their picture,
+  so a failure to record is logged and swallowed.
+*/
 export async function generateImage(req: GenerateRequest): Promise<Generated> {
+  const out = await requestImage(req)
+  if (out.provider !== 'mock') {
+    await recordGeneration({ provider: out.provider, model: out.model })
+      .catch((err) => console.warn(`  usage    : generation not counted — ${(err as Error).message}`))
+  }
+  return out
+}
+
+async function requestImage(req: GenerateRequest): Promise<Generated> {
   const s = settings()
   if (!s.provider || !s.key) {
     throw new ImageAiError(`AI mockups are not set up yet. ${s.missing ?? ''}`.trim(), 503)

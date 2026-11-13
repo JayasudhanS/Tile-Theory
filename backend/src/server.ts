@@ -14,6 +14,7 @@ import { rendersRouter } from './routes/renders.js'
 import { showroomRouter } from './routes/showroom.js'
 import { clearPendingRequests, numberMoodboards } from './db/upkeep.js'
 import { recoverInterrupted } from './showroom/studioRooms.js'
+import { generationCounts } from './repo/generations.js'
 import { adminRouter } from './routes/admin.js'
 import { assetsRouter, assetFileRouter } from './routes/assets.js'
 import { authRouter } from './routes/auth.js'
@@ -450,6 +451,30 @@ app.post('/api/shares/:id/revoke', requireAuth, route(async (req, res) => {
 }))
 
 /* ------------------------------------------------ health */
+
+/*
+  THE USAGE DASHBOARD'S NUMBERS — how many AI images have been generated:
+  total, this year, month, week and today, plus the last 30 days and 12
+  months. Read by the separate, static usage dashboard on its own host
+  (usage-dashboard/), which has no login, so this is public too — and it
+  returns COUNTS ONLY: no names, tiles, boards, users or keys.
+
+  USAGE_DASHBOARD_ORIGIN lists the dashboard's address(es); browsers on any
+  other site are not given the numbers. Unset, any site may read them (they
+  are only counts). PUBLIC_USAGE=off turns the endpoint off. Cached for a
+  minute so a dashboard left open costs nothing.
+*/
+let usageCache: { at: number; body: unknown } | null = null
+app.get('/api/public/generations', route(async (req, res) => {
+  if (/^(0|false|no|off)$/i.test(process.env.PUBLIC_USAGE?.trim() ?? '')) throw notFound('No such endpoint')
+  const allowed = (process.env.USAGE_DASHBOARD_ORIGIN ?? '').split(',').map((s) => s.trim().replace(/\/$/, '')).filter(Boolean)
+  const origin = req.get('origin')
+  if (!allowed.length) res.set('Access-Control-Allow-Origin', '*')
+  else if (origin && allowed.includes(origin)) { res.set('Access-Control-Allow-Origin', origin); res.set('Vary', 'Origin') }
+  if (!usageCache || Date.now() - usageCache.at > 60_000) usageCache = { at: Date.now(), body: await generationCounts() }
+  res.set('Cache-Control', 'public, max-age=60')
+  res.json(usageCache.body)
+}))
 
 app.get('/api/health', route(async (req, res) => {
   /* "Is it up, and can it reach its database?" — what a monitor or a proxy asks. */

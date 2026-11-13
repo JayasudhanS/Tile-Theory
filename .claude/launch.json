@@ -4,16 +4,40 @@
     {
       "name": "hybrid",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["--prefix", "frontend", "run", "dev"],
+      "runtimeArgs": [
+        "--prefix",
+        "frontend",
+        "run",
+        "dev"
+      ],
       "port": 5173,
       "autoPort": true
     },
     {
       "name": "hybrid-backend",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["--prefix", "backend", "run", "dev"],
+      "runtimeArgs": [
+        "--prefix",
+        "backend",
+        "run",
+        "dev"
+      ],
       "port": 4000,
       "autoPort": false
+    },
+    {
+      "name": "usage-dashboard",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "--yes",
+        "http-server@14.1.1",
+        "usage-dashboard",
+        "-p",
+        "5300",
+        "-c-1",
+        "--silent"
+      ],
+      "port": 5300
     }
   ]
 }

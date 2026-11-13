@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Tile Theory · AI Generations</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ground: #F3ECE0;
+      --raised: #FBF7F1;
+      --ink: #2E2720;
+      --soft: #6B6157;
+      --faint: #9A8F84;
+      --line: rgba(46, 39, 32, .12);
+      --accent: #9C6326;
+      --accent-soft: #D7B48A;
+      --bar: #C9A274;
+      --bar-today: #9C6326;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --ground: #14110E;
+        --raised: #1E1A16;
+        --ink: #F1EADF;
+        --soft: #B9AEA2;
+        --faint: #857A6F;
+        --line: rgba(241, 234, 223, .12);
+        --accent: #E2A65E;
+        --accent-soft: #7A5A36;
+        --bar: #6E5537;
+        --bar-today: #E2A65E;
+      }
+      .brand img { filter: invert(1) hue-rotate(180deg) brightness(1.15); }
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body {
+      min-height: 100vh;
+      background: var(--ground);
+      color: var(--ink);
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    main { width: min(1080px, 100%); margin: 0 auto; padding: 40px 24px 56px; }
+
+    header { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 36px; }
+    .brand img { display: block; height: 54px; width: auto; }
+    .brand p { margin: 14px 0 0; font-size: 12px; letter-spacing: .22em; text-transform: uppercase; color: var(--soft); }
+    .status { font-size: 13px; color: var(--faint); display: flex; align-items: center; gap: 8px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #3FA86B; box-shadow: 0 0 0 3px rgba(63, 168, 107, .18); }
+    .status.is-down .dot { background: #C2553B; box-shadow: 0 0 0 3px rgba(194, 85, 59, .18); }
+
+    .hero {
+      padding: 28px 30px;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      background: var(--raised);
+      display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    }
+    .hero span { font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--soft); }
+    .hero strong {
+      display: block; margin-top: 14px;
+      font-family: Newsreader, Georgia, serif; font-weight: 500;
+      font-size: clamp(56px, 11vw, 104px); line-height: .95; letter-spacing: -.02em;
+      font-variant-numeric: tabular-nums; color: var(--ink);
+    }
+    .hero em { font-style: normal; font-size: 14px; color: var(--faint); }
+
+    .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
+    .tile { padding: 20px 22px; border: 1px solid var(--line); border-radius: 18px; background: var(--raised); }
+    .tile span { display: block; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--soft); }
+    .tile strong {
+      display: block; margin-top: 10px;
+      font-family: Newsreader, Georgia, serif; font-weight: 500; font-size: 44px; line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+    .tile small { display: block; margin-top: 8px; font-size: 12.5px; color: var(--faint); }
+
+    section.chart { margin-top: 14px; padding: 22px 24px 18px; border: 1px solid var(--line); border-radius: 18px; background: var(--raised); }
+    section.chart h2 { margin: 0 0 18px; font-size: 13px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; color: var(--soft); }
+    .bars { height: 180px; display: flex; align-items: flex-end; gap: 4px; }
+    .bar { flex: 1 1 0; min-width: 0; position: relative; height: 100%; display: flex; align-items: flex-end; }
+    .bar i { display: block; width: 100%; border-radius: 4px 4px 1px 1px; background: var(--bar); min-height: 2px; transition: height .4s ease; }
+    .bar.is-today i { background: var(--bar-today); }
+    .bar b {
+      position: absolute; left: 50%; bottom: calc(var(--h) + 6px); transform: translateX(-50%);
+      font-size: 11px; font-weight: 600; color: var(--soft); white-space: nowrap; font-variant-numeric: tabular-nums;
+      opacity: 0; transition: opacity .15s ease; pointer-events: none;
+    }
+    .bar:hover b, .bar:focus-visible b, .bar.is-today b { opacity: 1; }
+    .axis { display: flex; justify-content: space-between; margin-top: 10px; font-size: 12px; color: var(--faint); }
+
+    .months { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; }
+    .month { text-align: center; padding: 12px 4px 10px; border-radius: 12px; background: color-mix(in srgb, var(--accent) calc(var(--w) * 22%), transparent); }
+    .month strong { display: block; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .month span { display: block; margin-top: 4px; font-size: 11.5px; color: var(--soft); }
+    .month.is-now { outline: 1.5px solid var(--accent); outline-offset: -1.5px; }
+
+    footer { margin-top: 26px; font-size: 12.5px; line-height: 1.6; color: var(--faint); }
+
+    .error { margin-top: 14px; padding: 16px 20px; border-radius: 14px; border: 1px solid rgba(194, 85, 59, .35); color: #A2452E; background: rgba(194, 85, 59, .06); font-size: 14px; display: none; }
+    .is-error .error { display: block; }
+
+    @media (max-width: 760px) {
+      main { padding: 28px 16px 40px; }
+      .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .tile strong { font-size: 36px; }
+      .bars { height: 140px; gap: 2px; }
+      .months { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    }
+    @media (prefers-reduced-motion: reduce) { .bar i { transition: none; } }
+  </style>
+</head>
+<body>
+  <main id="app">
+    <header>
+      <div class="brand">
+        <img src="logo.png" alt="Tile Theory by Monica Granites" />
+        <p>AI image generations</p>
+      </div>
+      <div class="status" id="status"><i class="dot" aria-hidden="true"></i><span id="updated">Loading…</span></div>
+    </header>
+
+    <div class="hero">
+      <div>
+        <span>Total generations</span>
+        <div><strong id="total">—</strong></div>
+      </div>
+      <em>Mockups and 360° views, every image the AI has made</em>
+    </div>
+
+    <div class="tiles">
+      <div class="tile"><span>Today</span><strong id="today">—</strong><small id="today-date"></small></div>
+      <div class="tile"><span>This week</span><strong id="week">—</strong><small>Since Monday</small></div>
+      <div class="tile"><span>This month</span><strong id="month">—</strong><small id="month-name"></small></div>
+      <div class="tile"><span>This year</span><strong id="year">—</strong><small id="year-name"></small></div>
+    </div>
+
+    <p class="error" id="error" role="alert"></p>
+
+    <section class="chart" aria-label="The last 30 days">
+      <h2>Last 30 days</h2>
+      <div class="bars" id="bars"></div>
+      <div class="axis"><span id="axis-start"></span><span>Today</span></div>
+    </section>
+
+    <section class="chart" aria-label="The last 12 months">
+      <h2>Last 12 months</h2>
+      <div class="months" id="months"></div>
+    </section>
+
+    <footer>
+      Counted by the Tile Theory server each time the image AI returns a picture.
+      Days, weeks and months are in <span id="tz">the showroom’s time zone</span>.
+    </footer>
+  </main>
+
+  <script src="config.js"></script>
+  <script>
+    (function () {
+      var cfg = window.TT_USAGE || {}
+      var $ = function (id) { return document.getElementById(id) }
+      var fmt = new Intl.NumberFormat('en-IN')
+      var monthName = function (key, style) {
+        var p = key.split('-')
+        return new Date(Date.UTC(+p[0], +p[1] - 1, 1)).toLocaleDateString('en-GB', { month: style || 'short', timeZone: 'UTC' })
+      }
+      var dayLabel = function (key) {
+        var p = key.split('-')
+        return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+      }
+
+      function render(d) {
+        $('total').textContent = fmt.format(d.total)
+        $('today').textContent = fmt.format(d.today)
+        $('week').textContent = fmt.format(d.thisWeek)
+        $('month').textContent = fmt.format(d.thisMonth)
+        $('year').textContent = fmt.format(d.thisYear)
+        var last = d.daily[d.daily.length - 1].date
+        $('today-date').textContent = dayLabel(last)
+        $('month-name').textContent = monthName(last.slice(0, 7), 'long') + ' ' + last.slice(0, 4)
+        $('year-name').textContent = last.slice(0, 4)
+        $('tz').textContent = d.timezone
+
+        var max = Math.max(1, Math.max.apply(null, d.daily.map(function (x) { return x.count })))
+        $('bars').innerHTML = d.daily.map(function (x, i) {
+          var h = Math.round((x.count / max) * 100)
+          var today = i === d.daily.length - 1
+          return '<div class="bar' + (today ? ' is-today' : '') + '" style="--h:' + h + '%" tabindex="0" title="' + dayLabel(x.date) + ': ' + x.count + '">' +
+            '<i style="height:' + h + '%"></i><b>' + fmt.format(x.count) + '</b></div>'
+        }).join('')
+        $('axis-start').textContent = dayLabel(d.daily[0].date)
+
+        var mmax = Math.max(1, Math.max.apply(null, d.monthly.map(function (x) { return x.count })))
+        $('months').innerHTML = d.monthly.map(function (x, i) {
+          return '<div class="month' + (i === d.monthly.length - 1 ? ' is-now' : '') + '" style="--w:' + (x.count / mmax).toFixed(2) + '">' +
+            '<strong>' + fmt.format(x.count) + '</strong><span>' + monthName(x.month) + '</span></div>'
+        }).join('')
+
+        $('updated').textContent = 'Updated ' + new Date(d.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        $('status').classList.remove('is-down')
+        $('app').classList.remove('is-error')
+      }
+
+      function fail(why) {
+        $('status').classList.add('is-down')
+        $('updated').textContent = 'Not reachable'
+        $('error').textContent = 'The Tile Theory server could not be reached (' + why + '). The numbers above are from the last successful check, if any.'
+        $('app').classList.add('is-error')
+      }
+
+      function load() {
+        if (!cfg.api) return fail('no address set in config.js')
+        fetch(cfg.api, { cache: 'no-store' })
+          .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json() })
+          .then(render)
+          .catch(function (e) { fail(e.message || 'network error') })
+      }
+
+      load()
+      setInterval(load, Math.max(15, cfg.refresh || 60) * 1000)
+      document.addEventListener('visibilitychange', function () { if (!document.hidden) load() })
+    })()
+  </script>
+</body>
+</html>

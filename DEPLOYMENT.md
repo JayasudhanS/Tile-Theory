@@ -311,6 +311,18 @@ OpenAI/Gemini connection is verified only by the test suite's stubbed responses
 (request shape, timeouts, error mapping, fall-back). The first real generation
 after deployment is the real test.
 
+## The AI usage dashboard (a separate deployment)
+
+`usage-dashboard/` is a single static page, hosted on its own (any static
+host), that shows how many images the AI has generated — total, this year,
+month, week and today — with mockups and 360° views counted together. It has
+no login, server code, database or keys; it reads counts only from this
+server at `GET /api/public/generations`. See `usage-dashboard/README.md`.
+
+On this server, set `USAGE_DASHBOARD_ORIGIN` to the dashboard's address so
+only it may read the counts from a browser. The counts start from the day
+this was deployed: generations before 13 November 2026 were not recorded.
+
 ## Before you open it to clients
 
 - [ ] Remove or replace test data: test tiles, test accounts, sample brochures and

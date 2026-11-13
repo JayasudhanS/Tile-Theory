@@ -30,7 +30,9 @@ const RECIPES: Record<AssetKind, { name: string; width: number; quality: number 
     { name: 'thumb', width: 220, quality: 70 },
   ],
   texture: [
-    { name: 'full', width: 1200, quality: 85 },
+    /* The surface the AI copies grain and veining from: kept large, because a
+       close-up of it goes to the model at its own resolution. */
+    { name: 'full', width: 2048, quality: 88 },
     { name: 'card', width: 480, quality: 78 },
   ],
   /*

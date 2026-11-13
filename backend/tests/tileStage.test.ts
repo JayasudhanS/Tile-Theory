@@ -77,7 +77,7 @@ describe('the brief, with a tile layout', () => {
       ],
     })
     expect(prompt).toContain('REFERENCE IMAGE 1 IS THE TILE LAYOUT OF THIS ROOM')
-    expect(prompt).toContain('"Terrazzo Ivory" — reference image 2, a 2.4 m × 2.4 m patch of it laid at true scale')
+    expect(prompt).toContain('"Terrazzo Ivory" — reference image 2: on the left, a 1.6 m × 2.4 m patch of it laid at true scale; on the right, a close-up of its real surface at full resolution')
     expect(prompt).toContain('"Speckle Grey" — reference image 3')
     expect(prompt).toContain('keep its grid and joint lines exactly where they are')
     expect(prompt).toContain('every spot, chip and vein at the size and spacing shown')

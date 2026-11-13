@@ -161,7 +161,10 @@ export function buildPrompt(opts: {
       ? 'Its reference is a photograph of this tile ALREADY LAID: the shapes, joint lines and layout in it ARE the tile and how it is laid (it may be hexagons, diamonds, a printed motif or squares in a pattern). Reproduce that exact tile shape, laying pattern, motif, colours and joints at the scale shown — never re-lay it as plain squares and never put a second grid over it.'
       : 'Reproduce its colour, veining, pattern, texture and sheen exactly as the reference shows them — every spot, chip and vein at the size and spacing shown, tile after tile.'
     return [
-      `${i + 1}. "${product.name}" — reference image ${i + offset}, a ${swatchMetres(size)} patch of it laid at true scale.`,
+      drawn.has(product.id)
+        ? `${i + 1}. "${product.name}" — reference image ${i + offset}, a ${swatchMetres(size)} patch of it laid at true scale.`
+        : `${i + 1}. "${product.name}" — reference image ${i + offset}: on the left, a ${swatchMetres(size, CLOSEUP_SHARE)} patch of it laid at true scale; ` +
+          'on the right, a close-up of its real surface at full resolution — the grain, veining and texture to copy.',
       `   What it is: ${facts}.`,
       `   Lay it on: ${SURFACE_WORDS[surface] ?? surface.toLowerCase()}.`,
       scale ? `   Scale: ${scale}.` : '',
@@ -238,11 +241,12 @@ export function buildPrompt(opts: {
   ].join('\n')
 }
 
-/* How much of the tile a swatch shows — the same rule as laidSwatch. */
-function swatchMetres(size: string): string {
+/* How much of the tile a swatch shows — the same rule as laidSwatch; less wide when a close-up shares the picture. */
+function swatchMetres(size: string, closeUpShare = 0): string {
   const s = sizeOf(size)
   const patch = s ? Math.max(2400, 2 * Math.max(s[0], s[1])) / 1000 : 2.4
-  return `${patch} m × ${patch} m`
+  const wide = Math.round(patch * (1 - closeUpShare) * 10) / 10
+  return `${wide} m × ${patch} m`
 }
 
 /* ------------------------------------------------------------- references */
@@ -310,13 +314,47 @@ export async function laidTile(product: ApiProduct, size?: string): Promise<{ ti
 }
 
 /*
-  A TILE'S REFERENCE: a 2.4 m patch of it laid at true scale (see
-  ai/tileStage.ts) — the repeat and the size, not just one square — at 1536 px,
-  where a 400 mm tile is still 256 px and its spots are spots.
+  A TILE'S REFERENCE: a patch of it laid at true scale (see ai/tileStage.ts) —
+  the repeat and the size, not just one square — at 1536 px, where a 400 mm
+  tile is still 256 px and its spots are spots.
+
+  A PHOTOGRAPHED tile also gets a CLOSE-UP down the right-hand third: a strip
+  of its real surface at the photograph's own resolution, never scaled down.
+  Laid at true scale a 1200 mm slab is a few hundred pixels across, which is
+  too few for fine veining or grain to survive; the close-up is where the
+  model sees them. The picture stays 1536 × 1536 — the same size, so the same
+  price — the laid patch just gives up a third of its width.
+
+  An image model cannot be trained on these tiles (OpenAI offers no
+  fine-tuning for image models); what it is shown is the whole lever, so it is
+  shown the real surface at full detail.
 */
+export const CLOSEUP_SHARE = 1 / 3
+
 export async function tileReference(product: ApiProduct, size?: string): Promise<ReferenceImage> {
   const { tile, drawn, laid } = await laidTile(product, size)
-  return { data: await laidSwatch(tile), mime: 'image/png', label: `tile ${product.name}`, drawn, laid }
+  const label = `tile ${product.name}`
+  const swatch = await laidSwatch(tile)
+  if (drawn) return { data: swatch, mime: 'image/png', label, drawn, laid }
+
+  const PX = 1536
+  const stripW = Math.round(PX * CLOSEUP_SHARE)
+  const { image } = await tileFace(product)
+  const meta = await sharp(image).metadata()
+  const W = meta.width ?? 0, H = meta.height ?? 0
+  /* Native pixels from the middle of the surface; enlarged only if the photograph is smaller than the strip. */
+  const cw = Math.min(W, stripW), ch = Math.min(H, PX)
+  const closeUp = await sharp(image).removeAlpha()
+    .extract({ left: Math.max(0, Math.floor((W - cw) / 2)), top: Math.max(0, Math.floor((H - ch) / 2)), width: cw, height: ch })
+    .resize(stripW, PX, { fit: 'cover' })
+    .toBuffer()
+  const data = await sharp({ create: { width: PX, height: PX, channels: 3, background: '#ffffff' } })
+    .composite([
+      { input: await sharp(swatch).extract({ left: 0, top: 0, width: PX - stripW - 6, height: PX }).toBuffer(), left: 0, top: 0 },
+      { input: closeUp, left: PX - stripW, top: 0 },
+    ])
+    .png().toBuffer()
+  return { data, mime: 'image/png', label, drawn, laid }
 }
 
 /*

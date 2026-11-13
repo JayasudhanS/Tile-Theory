@@ -117,7 +117,7 @@ export function buildPanoramaBrief(opts: {
   const tiles = [
     `THE TILES — ${opts.placed.length}, each with its own reference image:`,
     ...opts.placed.map(({ surface, product, size }, i) =>
-      `${i + 1}. "${product.name}" — reference image ${i + offset + 1}, a patch laid at true scale: ${surface.toLowerCase()}, ` +
+      `${i + 1}. "${product.name}" — reference image ${i + offset + 1}, a patch laid at true scale (and, when photographed, a full-resolution close-up of its surface on the right): ${surface.toLowerCase()}, ` +
       `${(size ?? product.size).replace(/x/i, ' × ')} mm, ${product.finish} finish. Reproduce its colour, pattern, texture and sheen exactly.` +
       (laid.has(product.id)
         ? ' Its photograph shows it already laid: the tile shape, laying pattern, motif and joints in it ARE the tile — keep them exactly, never re-lay it as plain squares.'

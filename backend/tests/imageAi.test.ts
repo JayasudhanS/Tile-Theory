@@ -117,7 +117,7 @@ const field = (name: string) => String(sent!.body.get(name) ?? '')
 
 afterEach(() => {
   globalThis.fetch = realFetch
-  for (const k of ['IMAGE_AI_PROVIDER', 'IMAGE_AI_MODEL', 'IMAGE_AI_QUALITY', 'IMAGE_AI_MEGAPIXELS', 'IMAGE_AI_TIMEOUT_MS', 'OPENAI_API_KEY']) delete process.env[k]
+  for (const k of ['IMAGE_AI_PROVIDER', 'IMAGE_AI_MODEL', 'IMAGE_AI_QUALITY', 'IMAGE_AI_MEGAPIXELS', 'IMAGE_AI_TIMEOUT_MS', 'OPENAI_API_KEY', 'GEMINI_API_KEY', 'GOOGLE_API_KEY', 'IMAGE_AI_SIZE', 'IMAGE_AI_THINKING']) delete process.env[k]
 })
 
 const askOpenAi = (
@@ -389,5 +389,105 @@ describe('the sizes chosen on the board', () => {
       { surface: 'Walls', productId: 'b', size: '300x600' },
       { surface: 'Feature wall', productId: 'c' },
     ])
+  })
+})
+
+describe('the Nano Banana 2 request', () => {
+  type Body = {
+    contents: { parts: { text?: string; inline_data?: { mime_type: string } }[] }[]
+    generationConfig: { responseModalities: string[]; imageConfig: { aspectRatio: string; imageSize: string }; thinkingConfig?: unknown }
+  }
+  let call: { url: string; body: Body } | null = null
+  const stubGemini = () => {
+    call = null
+    globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
+      call = { url: String(url), body: JSON.parse(String(init!.body)) as Body }
+      const reply = { candidates: [{ content: { parts: [{ inlineData: { mimeType: 'image/png', data: png.toString('base64') } }] } }] }
+      return new Response(JSON.stringify(reply), { status: 200, headers: { 'Content-Type': 'application/json' } })
+    }) as typeof fetch
+  }
+  const withGemini = () => {
+    process.env.IMAGE_AI_PROVIDER = 'gemini'
+    process.env.GEMINI_API_KEY = 'g-test'
+  }
+
+  it('defaults to gemini-3.1-flash-image at 1K, picture only, no billed thinking', async () => {
+    withGemini()
+    stubGemini()
+
+    const out = await generateImage({ prompt: 'a room', images: [ref('tile Salina')], aspect: '3:2' })
+
+    expect(call!.url).toContain('/models/gemini-3.1-flash-image:generateContent')
+    const cfg = call!.body.generationConfig
+    expect(cfg.imageConfig).toEqual({ aspectRatio: '3:2', imageSize: '1K' })
+    expect(cfg.responseModalities).toEqual(['IMAGE'])
+    expect(cfg.thinkingConfig).toBeUndefined()
+    expect(out.provider).toBe('gemini')
+  })
+
+  it('labels every reference by number before its picture, and gives the brief last', async () => {
+    withGemini()
+    stubGemini()
+
+    await generateImage({ prompt: 'THE BRIEF', images: [ref('tile layout'), ref('tile Salina White'), ref('tile Bruma Beige')], aspect: '16:9' })
+
+    const parts = call!.body.contents[0]!.parts
+    expect(parts.map((p) => p.text ?? `<${p.inline_data!.mime_type}>`)).toEqual([
+      'Reference image 1 — tile layout:', '<image/png>',
+      'Reference image 2 — tile Salina White:', '<image/png>',
+      'Reference image 3 — tile Bruma Beige:', '<image/png>',
+      'THE BRIEF',
+    ])
+  })
+
+  it('sends the tile rulebook as the system instruction, apart from the brief', async () => {
+    withGemini()
+    stubGemini()
+
+    await generateImage({ prompt: 'THE BRIEF', system: 'THE RULES', images: [ref('tile layout')], aspect: '3:2' })
+
+    const body = call!.body as Body & { systemInstruction?: { parts: { text: string }[] } }
+    expect(body.systemInstruction?.parts[0]?.text).toBe('THE RULES')
+    expect(body.contents[0]!.parts.at(-1)!.text).toBe('THE BRIEF')
+  })
+
+  it('treats IMAGE_AI_THINKING=off as no thinking at all', async () => {
+    withGemini()
+    process.env.IMAGE_AI_THINKING = 'off'
+    stubGemini()
+    await generateImage({ prompt: 'a room', images: [ref('tile Salina')], aspect: '3:2' })
+    expect(call!.body.generationConfig.thinkingConfig).toBeUndefined()
+
+    process.env.IMAGE_AI_THINKING = 'high'
+    await generateImage({ prompt: 'a room', images: [ref('tile Salina')], aspect: '3:2' })
+    expect(call!.body.generationConfig.thinkingConfig).toEqual({ thinkingLevel: 'high' })
+  })
+
+  it('asks the nearest ratio it accepts for a 360°', async () => {
+    withGemini()
+    stubGemini()
+
+    await generateImage({ prompt: 'pano', images: [ref('tile layout')], aspect: '2:1' })
+
+    expect(call!.body.generationConfig.imageConfig.aspectRatio).toBe('16:9')
+  })
+
+  it('reports itself as not set up while the key is empty', () => {
+    process.env.IMAGE_AI_PROVIDER = 'gemini'
+    process.env.GEMINI_API_KEY = ''
+    expect(imageAiStatus()).toMatchObject({ configured: false, provider: 'gemini', model: 'gemini-3.1-flash-image' })
+  })
+})
+
+describe('360° rooms on Nano Banana', () => {
+  it('lets Gemini make a 360°, and still refuses the fixed-size 1.x OpenAI models', async () => {
+    const { panoramaProblem } = await import('../src/showroom/studioRooms.js')
+    process.env.IMAGE_AI_PROVIDER = 'gemini'
+    process.env.GEMINI_API_KEY = 'g-test'
+    expect(panoramaProblem()).toBeNull()
+    process.env.IMAGE_AI_PROVIDER = 'openai'
+    process.env.OPENAI_API_KEY = 'sk-test'
+    process.env.IMAGE_AI_MODEL = 'gpt-image-1.5'
+    expect(panoramaProblem()).toMatch(/Nano Banana \(Gemini\) or an OpenAI gpt-image-2\.x/)
   })
 })

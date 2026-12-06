@@ -389,6 +389,8 @@ function TileEditor({ tile, facets, collections, onClose, onDone, onCollectionAd
     brand: tile?.brand ?? 'Varmora',
     category: tile?.category ?? '',
     pattern: tile?.pattern ?? '',
+    /* What the photograph shows: one tile, or several tiles already laid. */
+    faceShows: (tile?.faceShows ?? 'single') as 'single' | 'laid',
     /* Every format it is made in, the tile's own included. */
     sizes: tile?.sizes?.length ? tile.sizes : (tile ? [tile.size] : []),
     /* And every face, on the same reasoning. */
@@ -600,7 +602,7 @@ function TileEditor({ tile, facets, collections, onClose, onDone, onCollectionAd
       r.showroomRooms.length && `${n(r.showroomRooms.length, 'TT Virtual Showroom room')} — ${names(r.showroomRooms)}`,
       r.renders.length && `${n(r.renders.length, 'rendered mockup')} — ${names(r.renders)}`,
       r.moodboards.length && `${n(r.moodboards.length, 'moodboard')} — ${r.moodboards.slice(0, 4)
-        .map((b) => `“${b.number ? `MB-${String(b.number).padStart(3, '0')} · ` : ''}${b.name}”`).join(', ')}${r.moodboards.length > 4 ? '…' : ''}`,
+        .map((b) => `“${b.number ? `TT-MB-${String(b.number).padStart(3, '0')} · ` : ''}${b.name}”`).join(', ')}${r.moodboards.length > 4 ? '…' : ''}`,
       r.freestyle.length && `${n(r.freestyle.length, 'Free Style board')} — ${names(r.freestyle)}`,
       (r.catalogues || r.videos) ? `its place in ${[r.catalogues && n(r.catalogues, 'brochure'), r.videos && n(r.videos, 'video')].filter(Boolean).join(' and ')}` : '',
     ].filter((x): x is string => Boolean(x))
@@ -637,7 +639,7 @@ function TileEditor({ tile, facets, collections, onClose, onDone, onCollectionAd
     const price = f.price.trim() === '' ? null : Number(f.price)
     return {
       name: f.name, code: f.code, collectionId: f.collectionId,
-      brand: f.brand, category: f.category, pattern: f.pattern,
+      brand: f.brand, category: f.category, pattern: f.pattern, faceShows: f.faceShows,
       sizes: f.sizes, finishes: f.finishes,
       type: f.type, finish: f.finish, colour: f.colour,
       size: f.size, thickness: f.thickness, description: f.description,
@@ -874,10 +876,23 @@ function TileEditor({ tile, facets, collections, onClose, onDone, onCollectionAd
                     <option value="random">Random</option>
                   </select>
                 </Field>
+                <Field label="The photo shows" narrow>
+                  <select autoComplete="off" name="tile-face-shows" value={form.faceShows}
+                    onChange={(e) => set('faceShows', e.target.value as 'single' | 'laid')}>
+                    <option value="single">One tile</option>
+                    <option value="laid">Several tiles, laid</option>
+                  </select>
+                </Field>
               </div>
               <p className="ted__note">
                 Shown in the Product Portfolio exactly as written here. <b>Endless</b> means
                 the face runs on across tiles; <b>Random</b> means each tile differs.
+              </p>
+              <p className="ted__note">
+                <b>The photo shows</b> tells the AI how to lay it. <b>One tile</b>: the whole picture is a
+                single tile at the size above — even if a pattern of diamonds or squares is printed on
+                it. <b>Several tiles, laid</b>: the picture is a sheet or a wall of small tiles (a mosaic,
+                hexagons), and each one in it is a tile of that size.
               </p>
             </section>
 

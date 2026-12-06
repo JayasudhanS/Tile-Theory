@@ -32,13 +32,13 @@ export async function countUsers(): Promise<number> {
 
 export async function listUsers() {
   return db.select({
-    id: users.id, email: users.email, name: users.name, role: users.role, status: users.status,
+    id: users.id, email: users.email, name: users.name, phone: users.phone, role: users.role, status: users.status,
     disabledAt: users.disabledAt, lastLoginAt: users.lastLoginAt, createdAt: users.createdAt,
   }).from(users).orderBy(asc(users.createdAt))
 }
 
 export async function createUser(input: {
-  email: string; password: string; name?: string; role?: 'owner' | 'admin'
+  email: string; password: string; name?: string; phone?: string; role?: 'owner' | 'admin'
   /** 'pending' for a request to join, which an admin approves. */
   status?: 'active' | 'pending'
 }): Promise<UserRow> {
@@ -55,6 +55,7 @@ export async function createUser(input: {
     id: randomUUID(),
     email,
     name: input.name?.trim() || email.split('@')[0] || 'User',
+    phone: input.phone?.trim() ?? '',
     passwordHash: await hashPassword(input.password),
     role: input.role ?? 'owner',
     status: input.status ?? 'active',
@@ -131,6 +132,7 @@ export async function createInvitedUser(input: {
     id: randomUUID(),
     email,
     name: input.name.trim() || email.split('@')[0] || 'User',
+    phone: '',
     passwordHash: await hashPassword(unusable),
     role: input.role,
     /* Invited by an admin, so already approved. */
@@ -142,6 +144,16 @@ export async function createInvitedUser(input: {
   }
   await db.insert(users).values(row)
   return row
+}
+
+/*
+  The number printed on the PDFs this person shares. Digits, spaces and the
+  usual punctuation only; blank clears it.
+*/
+export async function setPhone(userId: string, phone: string): Promise<void> {
+  const clean = phone.trim()
+  if (clean && !/^\+?[\d\s().-]{6,24}$/.test(clean)) throw new Error('That does not look like a phone number.')
+  await db.update(users).set({ phone: clean, updatedAt: now() }).where(eq(users.id, userId))
 }
 
 /** Rename an account. Trimmed, and never allowed to become blank. */

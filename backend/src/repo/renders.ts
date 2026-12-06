@@ -23,6 +23,9 @@ export interface ApiRender {
   productIds: string[]
   placements: { surface: string; productId: string; size?: string }[]
   boardId: string | null
+  /** The TTMockup mockup and showroom room made from it, if any. */
+  mockupId: string | null
+  showroomRoomId: string | null
   provider: string
   createdBy: string | null
   createdAt: string
@@ -32,6 +35,7 @@ export const toApiRender = (r: RenderRow): ApiRender => ({
   id: r.id, source: r.source, status: r.status, imageKey: r.imageKey,
   roomImageKey: r.roomImageKey, name: r.name, description: r.description,
   productIds: r.productIds, placements: r.placements, boardId: r.boardId,
+  mockupId: r.mockupId ?? null, showroomRoomId: r.showroomRoomId ?? null,
   provider: r.provider, createdBy: r.createdBy, createdAt: r.createdAt,
 })
 
@@ -46,11 +50,15 @@ export async function createDraft(input: {
   boardId: string | null
   provider: string
   createdBy: string
+  /** 'saved' keeps it in Rendered Mockups at once; 'draft' is the old preview. */
+  status?: RenderRow['status']
 }): Promise<ApiRender> {
   const row: RenderRow = {
     id: `rn-${randomBytes(5).toString('hex')}`,
-    status: 'draft',
     ...input,
+    status: input.status ?? 'draft',
+    mockupId: null,
+    showroomRoomId: null,
     createdAt: now(),
     updatedAt: now(),
   }
@@ -74,6 +82,11 @@ export async function markSaved(id: string, name: string): Promise<ApiRender | u
   await db.update(renders).set({ status: 'saved', name, updatedAt: now() }).where(eq(renders.id, id))
   const row = await getRender(id)
   return row ? toApiRender(row) : undefined
+}
+
+/** Records where else the picture went (see the columns' note in db/schema.ts). */
+export async function setSentTo(id: string, patch: { mockupId?: string | null; showroomRoomId?: string | null }) {
+  await db.update(renders).set({ ...patch, updatedAt: now() }).where(eq(renders.id, id))
 }
 
 export async function removeRender(id: string): Promise<RenderRow | undefined> {

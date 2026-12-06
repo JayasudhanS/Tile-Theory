@@ -22,6 +22,11 @@ export interface ShareBundle {
   sections: unknown[]
   clientName: string
   projectName: string
+  clientPhone: string
+  clientAddress: string
+  format: '' | 'details' | 'estimate'
+  salesName: string
+  salesPhone: string
   createdAt: string
   expiresAt?: string | null
   revokedAt?: string | null
@@ -45,7 +50,8 @@ function newId() {
 
 export async function createBundle(input: {
   title?: string; subtitle?: string; sections: unknown[]
-  clientName?: string; projectName?: string; expiresAt?: string | null
+  clientName?: string; projectName?: string; clientPhone?: string; clientAddress?: string; expiresAt?: string | null
+  format?: 'details' | 'estimate'; salesName?: string; salesPhone?: string
 }): Promise<ShareBundle> {
   const row = {
     id: newId(),
@@ -54,6 +60,11 @@ export async function createBundle(input: {
     sections: input.sections,
     clientName: input.clientName ?? '',
     projectName: input.projectName ?? '',
+    clientPhone: input.clientPhone ?? '',
+    clientAddress: input.clientAddress ?? '',
+    format: input.format ?? ('' as const),
+    salesName: input.salesName ?? '',
+    salesPhone: input.salesPhone ?? '',
     expiresAt: input.expiresAt ?? null,
     revokedAt: null,
     openCount: 0,

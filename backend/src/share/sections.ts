@@ -43,7 +43,10 @@ const designSchema = z.object({
 })
 
 export const shareSectionSchema = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('product'), productId: id }),
+  /* `areaSqft`: for an estimate, the area this tile is wanted for. */
+  z.object({ kind: z.literal('product'), productId: id, areaSqft: z.number().positive().max(1_000_000).optional(),
+    /* The salesperson's own rate per sq ft, replacing the catalogue price for this share. */
+    ratePerSqft: z.number().positive().max(10_000_000).optional() }),
   z.object({ kind: z.literal('collection'), collectionId: id }),
   z.object({ kind: z.literal('catalogue'), catalogueId: id }),
   /* A TTMockup mockup. Older clients also sent surface assignments; zod
@@ -63,7 +66,11 @@ export const shareInputSchema = z.object({
   subtitle: z.string().max(300).optional(),
   clientName: z.string().max(120).optional(),
   projectName: z.string().max(120).optional(),
+  clientPhone: z.string().max(30).optional(),
+  clientAddress: z.string().max(300).optional(),
   expiresAt: z.string().datetime().nullish(),
+  /* A Product Portfolio selection: 'details' or 'estimate' (see db/schema.ts shares.format). */
+  format: z.enum(['details', 'estimate']).optional(),
   sections: z.array(shareSectionSchema)
     .min(1, 'nothing selected to share')
     .max(50, 'too many items in one share'),

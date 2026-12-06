@@ -601,27 +601,31 @@
 .mkg__arrow:active:not(:disabled) { transform: scale(.92); }
 .mkg__arrow:disabled { opacity: .3; cursor: default; }
 
-/* Equal dark pills, the current one gold and wider. A WIDTH rather than a
-   flex-basis: the pager sizes itself to its content, and a basis alone let it
-   collapse every pill to its minimum. They still shrink, rather than
-   overflow, once a long set reaches the max-width. */
-.mkg__pills { display: flex; align-items: center; gap: 4px; max-width: min(420px, 50vw); }
-.mkg__pills button {
-  flex: 0 1 auto;
-  width: 44px;
-  min-width: 10px;
-  box-sizing: content-box;
+/* The position bar: one track for the whole set and a marker that slides along it. */
+.mkg__scrub {
+  position: relative;
+  width: min(420px, 50vw);
   height: 5px;
-  padding: 13px 3px;
-  border: 0;
+  margin: 18px 0;
   border-radius: 999px;
-  background-color: rgba(255, 255, 255, .24);
-  background-clip: content-box;
+  background: rgba(255, 255, 255, .26);
   cursor: pointer;
-  transition: width .34s cubic-bezier(.22, .61, .36, 1), background-color .34s ease;
+  --tw: max(18px, calc(100% / var(--n, 1)));
 }
-.mkg__pills button:hover { background-color: rgba(255, 255, 255, .42); }
-.mkg__pills button.is-on { width: 56px; background-color: var(--gold); }
+/* A taller invisible hit area, so the 5px track is easy to tap. */
+.mkg__scrub::before { content: ''; position: absolute; inset: -14px 0; }
+.mkg__scrub:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 6px; }
+.mkg__thumb {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: var(--tw);
+  left: calc((100% - var(--tw)) * var(--p, 0));
+  border-radius: 999px;
+  background: var(--gold);
+  transition: left .34s cubic-bezier(.22, .61, .36, 1);
+  pointer-events: none;
+}
 
 /* ------------------------------------------------------------ the filter */
 
@@ -899,9 +903,8 @@
 
 /* ---- the pager and the categories ---- */
 
-:root[data-theme="light"] .mkg__pills button { background-color: rgba(46, 39, 32, .24); }
-:root[data-theme="light"] .mkg__pills button:hover { background-color: rgba(46, 39, 32, .42); }
-:root[data-theme="light"] .mkg__pills button.is-on { background-color: var(--accent); }
+:root[data-theme="light"] .mkg__scrub { background: rgba(46, 39, 32, .26); }
+:root[data-theme="light"] .mkg__thumb { background: var(--accent); }
 
 :root[data-theme="light"] .mkg__cat {
   border: 1.5px solid var(--line-strong);
@@ -925,8 +928,6 @@
 @media (max-width: 640px) {
   .mkg__top { flex-wrap: wrap; padding-left: 14px; padding-right: 14px; gap: 8px; }
   .mkg__search { order: 3; flex: 1 1 100%; height: 44px; }
-  .mkg__pills { flex: 1 1 auto; min-width: 0; max-width: none; overflow-x: auto; scrollbar-width: none; }
-  .mkg__pills::-webkit-scrollbar { display: none; }
-  .mkg__pills button { flex: 0 0 auto; width: 10px; padding: 13px 2px; }
+  .mkg__scrub { flex: 1 1 auto; min-width: 0; width: auto; }
   .mkg__pager { left: 12px; right: 12px; transform: none; justify-content: space-between; }
 }

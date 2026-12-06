@@ -24,3 +24,11 @@ Images/
 
 # uploaded photos, panoramas and documents when STORAGE_DRIVER=local — user content, not source
 backend/assets/uploads/
+
+# large reference material and scratch output — not part of the source
+Tile-Theory-Showcase/
+backend/scripts/.tmp/
+docs/eval/
+m.label+*
+{const*
+experiments/

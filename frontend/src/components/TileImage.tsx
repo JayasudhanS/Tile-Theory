@@ -121,10 +121,25 @@ export function tileAspect(product: Product): number {
   return w / h
 }
 
-export function TileImage({ product, detail = false, className }: {
+/*
+  ONE TILE AT ITS STATED SIZE, drawn by the server with the same code that lays
+  it in a mockup (backend ai/mockups.ts tileSample). A product photograph is
+  often a whole wall of tiles already laid; shown as a "1 × 1 ft" sample on
+  the tray it promised sixty-four little squares, and the mockup — correctly —
+  laid 1 ft ones. Keyed by the photograph and how it is read, so a new photo
+  or a changed setting is a new picture.
+*/
+export function tileSampleUrl(product: Product, size: string): string {
+  const v = encodeURIComponent(`${product.textureKey ?? product.imageKey ?? 'drawn'}-${product.faceShows ?? 'single'}-${product.type}`)
+  return `${API_BASE}/assets/tile-sample/${encodeURIComponent(product.id)}?size=${encodeURIComponent(size)}&v=${v}`
+}
+
+export function TileImage({ product, detail = false, className, sampleSize }: {
   product: Product
   detail?: boolean
   className?: string
+  /** Show ONE tile of this size ("300x300"), exactly as a mockup lays it — for the moodboard tray. */
+  sampleSize?: string
 }) {
   const svg = useMemo(() => buildSvg(product, detail), [product.id, detail])
 
@@ -135,7 +150,7 @@ export function TileImage({ product, detail = false, className }: {
     empty box in front of a client.
   */
   const [photoFailed, setPhotoFailed] = useState(false)
-  const photo = photoFailed ? null : productImageUrl(product, detail)
+  const photo = photoFailed ? null : sampleSize ? tileSampleUrl(product, sampleSize) : productImageUrl(product, detail)
 
   const label = `${product.name}, ${product.finish} ${product.type.toLowerCase()}`
 

@@ -14,20 +14,29 @@ import type { Design, DesignItem, Render, RenderSource, ShareSection } from './t
   the share PDF and older boards keep working unchanged.
 */
 
-/** "MB-007" — a moodboard's number as everyone says it; '' before it has one. */
+/** "TT-MB-007" — a moodboard's number as everyone says it; '' before it has one. */
 export const moodboardCode = (n: number | null | undefined) =>
-  n ? `MB-${String(n).padStart(3, '0')}` : ''
+  n ? `TT-MB-${String(n).padStart(3, '0')}` : ''
 
 /** A board's name with its number in front, for titles and shares. */
 export const numberedName = (b: { name: string; number?: number | null }) =>
-  [moodboardCode(b.number), b.name].filter(Boolean).join(' · ')
+  [moodboardCode(b.number), b.name === moodboardCode(b.number) ? '' : b.name].filter(Boolean).join(' · ')
 
 /** Where a board opens in TT Moodboards: its Moodboard page, or Free Style with it loaded. */
 export const boardPath = (b: { id: string; kind: string }) =>
   b.kind === 'moodboard' ? `/deco/moodboards/${b.id}` : `/deco/freestyle?board=${b.id}`
 
-export const SURFACES =['Floor', 'Walls', 'Feature wall', 'Accents'] as const
-export const surfaceFor = (i: number) => SURFACES[Math.min(i, SURFACES.length - 1)] ?? 'Accents'
+/*
+  WHERE A TILE GOES IS THE USER'S CHOICE, never its place on the board. The
+  first tile used to be labelled "Floor", the second "Walls", the third
+  "Feature wall" by order alone — and the AI laid them that way. Now each
+  tile carries the surface the user picked (DesignItem.surface), and a tile
+  with none says so and is asked about before a mockup is made.
+*/
+export const SURFACES = ['Floor', 'Walls', 'Feature wall', 'Left wall', 'Right wall', 'Accents'] as const
+export type Surface = (typeof SURFACES)[number]
+export const UNASSIGNED = 'Assign surface'
+export const surfaceLabel = (surface?: string | null) => surface || UNASSIGNED
 
 /** The tiles on a design, in board order, once each. */
 export function boardTiles(design: Pick<Design, 'items'>): string[] {
@@ -107,6 +116,8 @@ export function generateMockup(input: {
   productIds: string[]
   /** Per tile, the format it is laid in for this room, in mm — "800x800". */
   sizes?: Record<string, string>
+  /** Per tile, where the user put it — Floor, Walls, Feature wall, Left wall, Right wall or Accents. */
+  surfaces?: Record<string, string>
   description: string
   roomImageKey?: string | null
   boardId?: string | null
@@ -117,17 +128,26 @@ export function generateMockup(input: {
   return api<Render>('/api/renders/generate', { method: 'POST', body: input, timeoutMs: 180_000 })
 }
 
-export type Approved =
-  | { destination: 'rendered'; render: Render; showroomRoomId?: string | null }
-  | { destination: 'ttmockup'; mockupId: string; showroomRoomId?: string | null }
+/*
+  Every generated picture is already in Rendered Mockups. This sends it
+  somewhere ELSE as well — both optional, both a Moodboard's only, both once:
+  TTMockup (its own copy of the picture) and a 360° room in TT Virtual Showroom.
+*/
+export interface Approved {
+  destination: 'rendered'
+  render: Render
+  mockupId?: string | null
+  showroomRoomId?: string | null
+}
 
 export async function approveMockup(id: string, body: {
-  name?: string; category?: string; description?: string
+  name?: string
+  ttmockup?: { name: string; category: string; description?: string } | null
   /** Yes to TT Virtual Showroom, under this category — or left out for no. */
   showroom?: { category: string; name?: string } | null
 }) {
   const res = await api<Approved>(`/api/renders/${id}/approve`, { method: 'POST', body })
-  if (res.ok && res.data.destination === 'ttmockup') await refreshCatalogue()
+  if (res.ok && res.data.mockupId) await refreshCatalogue()
   return res
 }
 

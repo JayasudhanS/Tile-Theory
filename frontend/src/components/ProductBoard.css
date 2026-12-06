@@ -164,3 +164,32 @@
   font-size: 10.5px;
   padding: 3px 8px;
 }
+
+/* ------------------------------------------------- select a tile to share */
+
+/* The tick box in the bottom-left corner, as the reference draws it. A 44 px
+   target; it sits above the sheet so a tap here never opens the product. */
+.pboard__pick {
+  position: absolute;
+  left: 10px;
+  bottom: 12px;
+  z-index: 3;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  border: 2px solid rgba(255, 255, 255, .95);
+  background: rgba(20, 24, 22, .55);
+  color: transparent;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .35);
+  transition: background .15s ease, color .15s ease, border-color .15s ease, transform .15s ease;
+}
+.pboard__pick:hover { background: rgba(20, 24, 22, .75); }
+.pboard__pick:active { transform: scale(.94); }
+.pboard__pick[aria-checked="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.pboard.is-picked .pboard__sheet { outline: 3px solid var(--accent); outline-offset: -3px; }
+/* The stock label moves over so the tick box does not sit on it. */
+.pboard:has(.pboard__pick) .pboard__stock.stock { left: 62px; }
+@media (prefers-reduced-motion: reduce) { .pboard__pick { transition: none; } }

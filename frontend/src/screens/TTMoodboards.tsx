@@ -7,6 +7,7 @@ import { ModuleHeader } from '../components/ModuleHeader'
 import { BoardBuilder, type BoardMode } from '../components/tt/BoardBuilder'
 import { CardDeck } from '../components/tt/CardDeck'
 import { MiniTray } from '../components/tt/MiniTray'
+import { MultiBoardShare, MAX_BOARDS_PER_SHARE } from '../components/tt/MultiBoardShare'
 import moodboardsArt from '../assets/tt/moodboards.webp'
 import freestyleArt from '../assets/tt/freestyle.webp'
 import renderedArt from '../assets/tt/rendered.webp'
@@ -90,6 +91,11 @@ export function MoodboardsList() {
   const version = getCatalogueVersion()
   const all = useMemo(() => repository.seededMoodboards(), [version])
   const [query, setQuery] = useState('')
+  /* SELECT MODE: tick several boards and share them as one PDF. */
+  const [picking, setPicking] = useState(false)
+  const [picked, setPicked] = useState<string[]>([])
+  const [sharing, setSharing] = useState(false)
+  const [capNote, setCapNote] = useState(false)
 
   /*
     SEARCHING A BOARD BY WHAT IS ON IT.
@@ -105,13 +111,32 @@ export function MoodboardsList() {
     return all.filter((b) => {
       if (b.name.toLowerCase().includes(q)) return true
       /* "MB-7", "mb-007" or just "7" finds board MB-007. */
-      if (b.number && (moodboardCode(b.number).toLowerCase().includes(q) || q.replace(/^mb-?0*/, '') === String(b.number))) return true
+      if (b.number && (moodboardCode(b.number).toLowerCase().includes(q) || q.replace(/^(tt-?)?mb-?0*/, '') === String(b.number))) return true
       return boardTiles(b).some((id) => {
         const t = repository.getProduct(id)
         return Boolean(t && (t.name + ' ' + t.code).toLowerCase().includes(q))
       })
     })
   }, [all, query, version])
+
+  const pickedBoards = useMemo(
+    () => picked.map((id) => all.find((b) => b.id === id)).filter((b): b is Design => Boolean(b)),
+    [picked, all],
+  )
+  const shareable = boards.filter((b) => boardTiles(b).length > 0)
+  function togglePick(id: string) {
+    setCapNote(false)
+    setPicked((cur) => {
+      if (cur.includes(id)) return cur.filter((x) => x !== id)
+      if (cur.length >= MAX_BOARDS_PER_SHARE) { setCapNote(true); return cur }
+      return [...cur, id]
+    })
+  }
+  function selectShown() {
+    setCapNote(shareable.length > MAX_BOARDS_PER_SHARE)
+    setPicked((cur) => [...new Set([...cur, ...shareable.map((b) => b.id)])].slice(0, MAX_BOARDS_PER_SHARE))
+  }
+  function leavePicking() { setPicking(false); setPicked([]); setCapNote(false) }
 
   return (
     <div className="ttm">
@@ -128,6 +153,13 @@ export function MoodboardsList() {
         />
         {query && <button type="button" onClick={() => setQuery('')} aria-label="Clear search">×</button>}
       </label>
+      <div className="ttm__pickrow">
+        <button type="button" className={`ttm__pick ${picking ? 'is-on' : ''}`} aria-pressed={picking}
+          onClick={() => (picking ? leavePicking() : setPicking(true))}>
+          {picking ? 'Done selecting' : 'Select boards to share'}
+        </button>
+        {picking && <span className="ttm__pickhint">Tick as many boards as you need, then share them in one PDF.</span>}
+      </div>
       <div className="ttm__boards">
         {isAdmin && (
           <button className="ttm__new" onClick={() => navigate('/deco/moodboards/new')}>
@@ -139,19 +171,25 @@ export function MoodboardsList() {
         {boards.map((b) => {
           const ids = boardTiles(b)
           return (
-            <article key={b.id} className="ttm__board">
-              <button className="ttm__boardopen" onClick={() => navigate(`/deco/moodboards/${b.id}`)} aria-label={`Open ${b.name}`}>
+            <article key={b.id} className={`ttm__board ${picked.includes(b.id) ? 'is-picked' : ''}`}>
+              <button className="ttm__boardopen"
+                onClick={() => (picking ? (ids.length > 0 && togglePick(b.id)) : navigate(`/deco/moodboards/${b.id}`))}
+                aria-label={picking ? `${picked.includes(b.id) ? 'Deselect' : 'Select'} ${b.name}` : `Open ${b.name}`}
+                aria-pressed={picking ? picked.includes(b.id) : undefined}>
+                {picking && <span className="ttm__check" aria-hidden>{picked.includes(b.id) ? '✓' : ''}</span>}
                 <span className="ttm__boardtray"><MiniTray design={b} /></span>
                 <span className="ttm__boardtext">
                   {b.number ? <b className="ttm__boardno">{moodboardCode(b.number)}</b> : null}
-                  <strong>{b.name}</strong>
+                  {b.name !== moodboardCode(b.number) && <strong>{b.name}</strong>}
                   <em>{ids.length} tile{ids.length === 1 ? '' : 's'}</em>
                 </span>
               </button>
-              <button className="ttm__share" onClick={() => void shareNow([boardSection(numberedName(b), ids, b.id, b.items)], numberedName(b))}
-                disabled={ids.length === 0} aria-label={`Share ${b.name}`}>
-                <ShareGlyph /> Share
-              </button>
+              {!picking && (
+                <button className="ttm__share" onClick={() => void shareNow([boardSection(numberedName(b), ids, b.id, b.items)], numberedName(b))}
+                  disabled={ids.length === 0} aria-label={`Share ${b.name}`}>
+                  <ShareGlyph /> Share
+                </button>
+              )}
             </article>
           )
         })}
@@ -165,6 +203,25 @@ export function MoodboardsList() {
           <p className="ttm__none">No moodboards yet — the showroom's admins make them here.</p>
         )}
       </div>
+      {picking && (
+        <div className="ttm__pickbar" role="region" aria-label="Selected moodboards">
+          <span>
+            <b>{picked.length}</b> board{picked.length === 1 ? '' : 's'} selected
+            {capNote && <em> · up to {MAX_BOARDS_PER_SHARE} boards in one PDF</em>}
+          </span>
+          <button type="button" className="ttm__pickbtn" onClick={selectShown} disabled={shareable.length === 0}>Select all shown</button>
+          <button type="button" className="ttm__pickbtn" onClick={() => { setPicked([]); setCapNote(false) }} disabled={picked.length === 0}>Clear</button>
+          <button type="button" className="ttm__pickgo" onClick={() => setSharing(true)} disabled={picked.length === 0}>
+            <ShareGlyph /> Share {picked.length || ''} board{picked.length === 1 ? '' : 's'}
+          </button>
+        </div>
+      )}
+      {sharing && (
+        <MultiBoardShare boards={pickedBoards}
+          onRemove={(id) => setPicked((cur) => cur.filter((x) => x !== id))}
+          onClose={() => setSharing(false)}
+          onShared={() => { setSharing(false); leavePicking() }} />
+      )}
     </div>
   )
 }

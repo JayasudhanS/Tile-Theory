@@ -1,0 +1,155 @@
+/*
+  Share the selected tiles (Product Portfolio). A sheet over the wall: centred
+  on a tablet and up, full-height from the bottom on a phone.
+*/
+.sels { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 20px; }
+.sels__scrim { position: absolute; inset: 0; background: rgba(0, 0, 0, .58); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+.sels__panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(760px, 100%);
+  max-height: min(880px, 100%);
+  border-radius: 22px;
+  border: 1px solid var(--line-strong);
+  background: var(--ground-raised);
+  color: var(--ink);
+  box-shadow: var(--shadow-float);
+  overflow: hidden;
+}
+.sels__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 22px 24px 14px; }
+.sels__kicker { font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-faint); }
+.sels__head h2 { margin: 4px 0 0; font-size: 22px; line-height: 1.2; }
+.sels__x {
+  flex: 0 0 auto; width: 44px; height: 44px; border-radius: 50%;
+  border: 1px solid var(--line); background: transparent; color: var(--ink); font-size: 24px; line-height: 1; cursor: pointer;
+}
+.sels__x:hover { background: var(--fill-hover); }
+.sels__body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 4px 24px 18px; display: flex; flex-direction: column; gap: 16px; }
+
+/* ---- the two documents ---- */
+.sels__formats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.sels__formats button {
+  display: flex; flex-direction: column; gap: 6px; text-align: left;
+  padding: 14px 16px; min-height: 84px; border-radius: 16px;
+  border: 1.5px solid var(--line-strong); background: transparent; color: var(--ink); font: inherit; cursor: pointer;
+  transition: border-color .16s ease, background .16s ease;
+}
+.sels__formats button b { font-size: 15px; }
+.sels__formats button span { font-size: 13px; line-height: 1.4; color: var(--ink-soft); }
+.sels__formats button:hover { background: var(--fill-hover); }
+.sels__formats button.is-on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+
+.sels__all { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 14px; color: var(--ink-soft); }
+.sels__all input, .sels__area input, .sels__fields input {
+  height: 44px; padding: 0 12px; border-radius: 12px;
+  border: 1.5px solid color-mix(in srgb, var(--ink) 22%, transparent);
+  background: var(--ground-sunken); color: var(--ink); font: inherit; font-size: 15px; outline: none;
+}
+.sels__all input { width: 110px; }
+.sels__all input:focus, .sels__area input:focus, .sels__fields input:focus { border-color: var(--accent); }
+.sels__all button {
+  height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid var(--line-strong);
+  background: transparent; color: var(--ink); font: inherit; font-size: 14px; cursor: pointer;
+}
+.sels__all button:disabled { opacity: .45; cursor: default; }
+
+/* ---- the tiles ---- */
+.sels__list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.sels__list li {
+  display: grid; align-items: center; gap: 12px; padding: 10px 12px;
+  grid-template-columns: 52px minmax(0, 1fr) auto 44px;
+  border-bottom: 1px solid var(--line);
+}
+.sels__list.is-estimate li { grid-template-columns: 52px minmax(0, 1.2fr) 152px 132px minmax(84px, auto) 44px; }
+.sels__list li:last-child { border-bottom: 0; }
+.sels__face { width: 52px; height: 52px; border-radius: 8px; overflow: hidden; background: var(--ground-sunken); }
+.sels__face > * { width: 100%; height: 100%; display: block; object-fit: cover; }
+.sels__what { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.sels__what b { font-size: 15px; letter-spacing: .02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sels__what em { font-style: normal; font-size: 12.5px; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sels__rate { font-size: 14px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sels__rate small { font-weight: 400; color: var(--ink-soft); }
+.sels__rate.is-none { font-weight: 400; color: var(--ink-soft); }
+/* The rate: the salesperson's to change before the PDF is made. */
+.sels__rate--edit { display: flex; align-items: center; justify-content: flex-end; gap: 6px; font-weight: 400; color: var(--ink-soft); }
+.sels__rate--edit input {
+  width: 84px; height: 44px; padding: 0 10px; border-radius: 12px; text-align: right;
+  border: 1.5px solid color-mix(in srgb, var(--ink) 22%, transparent);
+  background: var(--ground-sunken); color: var(--ink); font: inherit; font-size: 15px; font-weight: 600;
+  font-variant-numeric: tabular-nums; outline: none;
+}
+.sels__rate--edit input:focus { border-color: var(--accent); }
+.sels__rate--edit.is-edited input { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--ground-sunken)); }
+.sels__area { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ink-soft); }
+.sels__area input { width: 88px; text-align: right; font-variant-numeric: tabular-nums; }
+.sels__amount { font-size: 15px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sels__remove {
+  width: 44px; height: 44px; border-radius: 50%; border: 0; background: transparent;
+  color: var(--ink-soft); font-size: 22px; line-height: 1; cursor: pointer;
+}
+.sels__remove:hover { background: var(--fill-hover); color: var(--ink); }
+
+.sels__total {
+  display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 4px 16px;
+  padding: 14px 16px; border-radius: 16px; background: var(--ground-tint);
+}
+.sels__total span { font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); }
+.sels__total span em { font-style: normal; font-weight: 400; letter-spacing: 0; text-transform: none; }
+.sels__total b { font-size: 24px; font-variant-numeric: tabular-nums; }
+.sels__total small { grid-column: 1 / -1; font-size: 12.5px; line-height: 1.45; color: var(--ink-soft); }
+
+.sels__fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.sels__fields label { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.sels__fields label span { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); }
+.sels__fields label span em { font-style: normal; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--ink-faint); }
+.sels__from { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--ink-soft); }
+.sels__from b { color: var(--ink); }
+.sels__from button { border: 0; background: none; padding: 0; color: var(--accent-bright, var(--accent)); font: inherit; text-decoration: underline; cursor: pointer; }
+.sels__error { margin: 0; padding: 10px 14px; border-radius: 12px; background: color-mix(in srgb, var(--error) 14%, transparent); color: var(--ink); font-size: 14px; }
+
+.sels__foot { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 24px 20px; border-top: 1px solid var(--line); }
+.sels__ghost, .sels__primary { height: 50px; padding: 0 22px; border-radius: 25px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.sels__ghost { border: 1px solid var(--line-strong); background: transparent; color: var(--ink); }
+.sels__primary { border: 0; background: var(--accent); color: var(--accent-ink); }
+.sels__ghost:hover { background: var(--fill-hover); }
+.sels__primary:hover { filter: brightness(1.06); }
+
+@media (max-width: 640px) {
+  .sels { padding: 0; place-items: end stretch; }
+  .sels__panel { width: 100%; max-height: 94dvh; border-radius: 22px 22px 0 0; }
+  .sels__head { padding: 18px 16px 10px; }
+  .sels__body { padding: 4px 16px 14px; }
+  .sels__formats, .sels__fields { grid-template-columns: 1fr; }
+  .sels__list.is-estimate li { grid-template-columns: 44px minmax(0, 1fr) 44px; row-gap: 8px; }
+  .sels__list.is-estimate .sels__face { width: 44px; height: 44px; }
+  .sels__list.is-estimate .sels__remove { grid-column: 3; grid-row: 1; }
+  .sels__list.is-estimate .sels__rate { grid-column: 1 / 3; grid-row: 2; text-align: left; }
+  .sels__list.is-estimate .sels__area { grid-column: 1 / 3; grid-row: 3; }
+  .sels__list.is-estimate .sels__amount { grid-column: 3; grid-row: 3; }
+  .sels__foot { padding: 12px 16px calc(14px + env(safe-area-inset-bottom)); }
+  .sels__foot button { flex: 1; }
+}
+
+/* ---- the selection bar on the Portfolio wall ---- */
+.selbar {
+  position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 20;
+  display: flex; align-items: center; gap: 12px; max-width: calc(100% - 24px);
+  padding: 10px 10px 10px 20px; border-radius: 34px;
+  border: 1px solid var(--line-strong); background: var(--ground-tint); color: var(--ink);
+  box-shadow: var(--shadow-float);
+  animation: selbar-in .22s ease both;
+}
+.selbar__count { font-size: 15px; white-space: nowrap; }
+.selbar__count b { font-size: 18px; margin-right: 6px; font-variant-numeric: tabular-nums; }
+.selbar__codes { min-width: 0; max-width: 32vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--ink-soft); }
+.selbar button { height: 48px; padding: 0 20px; border-radius: 24px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.selbar__clear { border: 1px solid var(--line-strong); background: transparent; color: var(--ink); }
+.selbar__share { display: inline-flex; align-items: center; gap: 8px; border: 0; background: var(--accent); color: var(--accent-ink); }
+.selbar__clear:hover { background: var(--fill-hover); }
+@keyframes selbar-in { from { opacity: 0; transform: translate(-50%, 12px); } }
+@media (max-width: 640px) { .selbar__codes { display: none; } .selbar { gap: 8px; padding-left: 16px; } .selbar button { padding: 0 16px; } }
+@media (prefers-reduced-motion: reduce) { .selbar { animation: none; } }
+
+/* The body scrolls; nothing in it is squeezed to make room. */
+.sels__body > * { flex-shrink: 0; }

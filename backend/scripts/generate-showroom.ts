@@ -436,10 +436,10 @@ mkdirSync(OUT_DIR, { recursive: true })
 
 if (!reprocess) {
   const status = imageAiStatus()
-  /* Only the 2.x OpenAI models take a 2:1 size; anything else would be
-     cropped or padded into something that is not a panorama at all. */
-  if (status.provider !== 'openai' || !/^gpt-image-(2|[3-9])/.test(status.model ?? '')) {
-    console.error(`Panoramas need an OpenAI gpt-image-2.x model; this is ${status.provider ?? 'nothing'} / ${status.model ?? '—'}.`)
+  /* The 2.x OpenAI models take a 2:1 size; Gemini draws 16:9 and is stretched
+     to 2:1 by the finishing step. The 1.x OpenAI models cannot be used. */
+  if (status.provider !== 'gemini' && (status.provider !== 'openai' || !/^gpt-image-(2|[3-9])/.test(status.model ?? ''))) {
+    console.error(`Panoramas need Nano Banana (Gemini) or an OpenAI gpt-image-2.x model; this is ${status.provider ?? 'nothing'} / ${status.model ?? '—'}.`)
     process.exit(1)
   }
   console.log(`Generating ${rooms.length} panorama(s) with ${status.model} — about a minute each.`)

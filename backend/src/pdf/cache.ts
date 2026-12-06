@@ -51,8 +51,9 @@ async function version(): Promise<string> {
   catalogue — must retire every cached copy too, or clients keep receiving the
   old layout. Bump this whenever generate.js changes its output.
     codes-1  tiles named by product code only
+    codes-5  board cards print the tile's own photograph, not a drawn face
 */
-const LAYOUT = 'codes-4'
+const LAYOUT = 'codes-5'
 
 /**
  * The cache key for one document.

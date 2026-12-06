@@ -114,6 +114,27 @@ authRouter.get('/me', requireAuth, route((req, res) => {
   res.json({ user: req.user })
 }))
 
+/*
+  Your own name and phone number — what the PDFs you share are signed with.
+  A sales person sets these themselves; nothing else about an account is
+  theirs to change.
+*/
+const profileSchema = z.object({
+  name: z.string().min(1, 'A name is required.').max(120).optional(),
+  phone: z.string().max(24).regex(/^$|^\+?[\d\s().-]{6,24}$/, 'That does not look like a phone number.').optional(),
+})
+authRouter.patch('/me', requireAuth, route(async (req, res) => {
+  const input = parseBody(profileSchema, req.body)
+  try {
+    if (input.name) await usersRepo.setName(req.user!.id, input.name)
+    if (input.phone !== undefined) await usersRepo.setPhone(req.user!.id, input.phone)
+  } catch (err) {
+    throw new ApiError(400, (err as Error).message)
+  }
+  const after = (await usersRepo.findById(req.user!.id))!
+  res.json({ user: publicUser(after) })
+}))
+
 const passwordSchema = z.object({
   currentPassword: z.string().min(1).max(200),
   newPassword: z.string().min(1).max(200),
@@ -204,6 +225,8 @@ const createUserSchema = z.object({
   email: identifier,
   password: z.string().min(1, 'Choose a password for them.').max(200),
   name: z.string().min(1, 'A name is required.').max(120),
+  /* Printed, with the name, on the PDFs they share. */
+  phone: z.string().max(24).regex(/^$|^\+?[\d\s().-]{6,24}$/, 'That does not look like a phone number.').optional(),
   role: z.enum(['owner', 'admin']),
 })
 
@@ -231,6 +254,7 @@ const updateUserSchema = z.object({
      could change a role but not correct a typo in the address someone signs
      in with. */
   name: z.string().min(1, 'A name is required.').max(120).optional(),
+  phone: z.string().max(24).regex(/^$|^\+?[\d\s().-]{6,24}$/, 'That does not look like a phone number.').optional(),
   /* The same identifier rule as signup, or an administrator could not correct
      a typo in a USERNAME — only in an address. */
   email: identifier.optional(),
@@ -254,6 +278,7 @@ authRouter.patch('/users/:id', requireAdmin, route(async (req, res) => {
 
   try {
     if (input.name) await usersRepo.setName(id, input.name)
+    if (input.phone !== undefined) await usersRepo.setPhone(id, input.phone)
     if (input.email) await usersRepo.setEmail(id, input.email)
     if (input.role) await usersRepo.setRole(id, input.role)
     if (input.disabled !== undefined) await usersRepo.setDisabled(id, input.disabled)
@@ -270,9 +295,9 @@ authRouter.patch('/users/:id', requireAdmin, route(async (req, res) => {
 
   /* What changed, in words an admin reads — never the password itself. */
   const changes = diff(
-    { name: target.name, username: target.email, role: target.role, disabled: Boolean(target.disabledAt) },
-    { name: after.name, username: after.email, role: after.role, disabled: Boolean(after.disabledAt) },
-    ['name', 'username', 'role', 'disabled'],
+    { name: target.name, phone: target.phone, username: target.email, role: target.role, disabled: Boolean(target.disabledAt) },
+    { name: after.name, phone: after.phone, username: after.email, role: after.role, disabled: Boolean(after.disabledAt) },
+    ['name', 'phone', 'username', 'role', 'disabled'],
   )
   if (input.password) changes.password = ['—', 'set by an admin']
   const action = input.disabled === true ? 'disabled'

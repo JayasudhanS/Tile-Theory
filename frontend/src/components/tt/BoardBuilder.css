@@ -25,8 +25,13 @@
 
 /* The title sits in the middle, as in the drawing; the actions on the right. */
 .bb2 .mhead { padding-bottom: 12px; border-bottom: 0; }
-.bb2 .mhead__left { flex: 1 1 auto; }
-.bb2 .mhead__titles { margin: 0 auto; text-align: center; }
+/* The title keeps its own room. With a full set of actions the row used to be
+   too narrow, the title was squeezed under the first button; now the actions
+   drop to a line of their own instead. */
+.bb2 .mhead { flex-wrap: wrap; row-gap: 10px; }
+.bb2 .mhead__left { flex: 1 1 340px; min-width: 0; }
+.bb2 .mhead__titles { margin: 0 auto; text-align: center; min-width: max-content; }
+.bb2 .mhead__right { flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; }
 .bb2 .mhead__titles::after { left: 50%; transform: translateX(-50%); }
 .bb2 .mhead__title { font-family: var(--font-display); font-size: 28px; font-weight: 500; letter-spacing: .05em; }
 .bb2 .mhead__right { gap: 8px; }
@@ -780,51 +785,19 @@ body.is-dragging-tile, body.is-dragging-tile * { cursor: grabbing !important; us
 }
 .bb2__cropbtn:hover { border-color: var(--accent); color: var(--accent); }
 .bb2__cropbtn.is-on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-.bb2__formats { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-.bb2__formats button {
-  height: 32px;
-  padding: 0 12px;
-  border-radius: var(--r-pill);
-  border: 1px solid var(--bb-edge);
-  background: var(--ground-raised);
-  color: var(--ink);
-  font: inherit;
-  font-size: 12.5px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.bb2__formats button:hover { border-color: var(--accent); }
-.bb2__formats button.is-on { border-color: var(--accent); background: var(--accent-wash); color: var(--accent); }
-.bb2__sizeform { display: flex; align-items: center; gap: 6px; }
-.bb2__sizeform > span { color: var(--ink-faint); font-weight: 600; }
-.bb2__sizeform input, .bb2__sizeform select {
-  height: 38px;
-  border-radius: 10px;
-  border: 1px solid color-mix(in srgb, var(--ink) 22%, transparent);
-  background: var(--ground-raised);
-  color: var(--ink);
-  font: inherit;
-  font-size: 14px;
-}
-.bb2__sizeform input { width: 56px; min-width: 0; padding: 0 6px; text-align: center; }
-.bb2__sizeform select { padding: 0 6px; }
-.bb2__sizeform input:focus, .bb2__sizeform select:focus { outline: none; border-color: var(--accent); }
-.bb2__sizeform button {
-  margin-left: auto;
-  height: 38px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: var(--r-pill);
-  background: var(--accent);
-  color: var(--accent-ink);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-}
-.bb2__sizeform button:hover { background: var(--accent-deep); }
 /* The size as the catalogue states it — the one number that is never rounded. */
 .bb2__exact { margin: 10px 0 0; font-size: 13px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
 .bb2__exact b { font-weight: 700; color: var(--ink); }
 .bb2__exact span { color: var(--ink-faint); }
 .bb2__sizenote { margin: 8px 0 0; font-size: 12px; line-height: 1.45; color: var(--ink-faint); }
+
+/* A tile the user has not placed yet: the chip says so, in the accent colour, until they choose. */
+.bb2__chip span.is-unassigned strong { color: #B4632F; font-style: italic; }
+/* Where this tile goes — the user's choice, never the board order. */
+.bb2__assign { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.bb2__assign select {
+  font: inherit; font-size: 13px; font-weight: 600; color: #2B2D2F;
+  padding: 6px 28px 6px 10px; border-radius: 999px; border: 1px solid rgba(43, 45, 47, .18);
+  background: #FFFDF9; min-height: 34px; max-width: 100%;
+}
+.bb2__assign.is-unassigned select { border-color: #B4632F; color: #B4632F; }

@@ -257,3 +257,33 @@ describe('the tiles used in a mockup', () => {
     expect((await roomIn(m.body.id)).productIds).toEqual([tile])
   })
 })
+
+describe('reading a laid photograph at the right size', () => {
+  it('turns a metro photographed lying down, and splits offset rows', async () => {
+    const { fitRepeat } = await import('../src/ai/mockups.js')
+    /* 75 × 300 metro photographed lying: repeat 683 across, 171 down. */
+    expect(fitRepeat({ px: 683, py: 171, nx: 3, ny: 12 }, 75, 300)).toMatchObject({ w: 300, h: 75, nx: 3, ny: 12 })
+    /* Penny rounds: rows line up every second row, so one repeat holds two. */
+    expect(fitRepeat({ px: 144, py: 256, nx: 14, ny: 8 }, 25, 25)).toMatchObject({ w: 25, h: 25, nx: 14, ny: 16 })
+    /* A plain grid stays as it is. */
+    expect(fitRepeat({ px: 341, py: 683, nx: 6, ny: 3 }, 100, 200)).toMatchObject({ w: 100, h: 200, nx: 6, ny: 3 })
+    /* Nothing that fits: read the old way, one tile upright. */
+    expect(fitRepeat({ px: 300, py: 100, nx: 4, ny: 4 }, 600, 600)).toMatchObject({ w: 600, h: 600, nx: 4, ny: 4 })
+  })
+})
+
+describe('reading the brief for room size and where each tile goes', () => {
+  it('reads "10 x 10" beside "tile 1 for wall" as the room, and places tiles as told', async () => {
+    const { surfacesFromBrief, placementsFor } = await import('../src/ai/mockups.js')
+    const { roomFromBrief } = await import('../src/ai/roomSpec.js')
+    const brief = 'Use these tiles to generate a bedroom with the size of 10 x 10  use tile 1 for wall, tile 2 for floor'
+    expect(roomFromBrief(brief)).toMatchObject({ stated: true, label: '10 × 10 ft', widthM: 3, depthM: 3 })
+    expect(placementsFor(['a', 'b'], {}, surfacesFromBrief(brief, 2)).map((p) => p.surface)).toEqual(['Walls', 'Floor'])
+    expect(surfacesFromBrief('floor: tile 2, walls with tile 1', 2)).toEqual(['Walls', 'Floor'])
+    expect(surfacesFromBrief('tile 2 on the feature wall', 2)).toEqual([undefined, 'Feature wall'])
+    /* Nothing said: board order, as before. */
+    expect(placementsFor(['a', 'b'], {}, surfacesFromBrief('a calm bedroom', 2)).map((p) => p.surface)).toEqual(['Floor', 'Walls'])
+    /* A real tile size is still a tile size. */
+    expect(roomFromBrief('a 10 x 10 ft bathroom with 1 x 1 ft floor tiles').label).toBe('10 × 10 ft')
+  })
+})

@@ -1,3 +1,4 @@
+import { useShareName } from '../components/ShareNameDialog'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { repository } from '../data/repository'
@@ -156,15 +157,19 @@ export function RenderedMockups() {
   }, [goTo])
 
   /* ------------------------------------------------------------ actions */
+  const { ask: askShareName, dialog: shareNameDialog } = useShareName()
   const canDelete = Boolean(current && user && (user.role === 'admin' || current.createdBy === user.id))
 
   function share() {
     if (!current) return
-    const name = current.name || 'Mockup'
-    void shareNow([
-      boardSection(`${name} — the board`, current.productIds),
-      { kind: 'render', renderId: current.id },
-    ], name)
+    const shown = current
+    /* The salesperson names it for the customer: "Kids bedroom", "Modern bathroom". */
+    askShareName('', (name) => {
+      void shareNow([
+        boardSection(name, shown.productIds),
+        { kind: 'render', renderId: shown.id },
+      ], name)
+    })
   }
 
   async function remove() {
@@ -251,6 +256,8 @@ export function RenderedMockups() {
         </button>
       )}
 
+      {shareNameDialog}
+
       {current && detailsOpen && (
         <section id="rm-details" className="mkdet" key={`d-${current.id}`} aria-label={`About ${current.name}`}>
           <div className="mkdet__scroll scroll">
@@ -329,11 +336,21 @@ export function RenderedMockups() {
       {renders.length > 1 && (
         <div className="mkg__pager">
           <button className="mkg__arrow" onClick={() => goTo(index - 1)} disabled={index === 0} aria-label="Previous mockup"><BackIcon /></button>
-          <div className="mkg__pills" role="group" aria-label="Mockup position">
-            {renders.map((r, i) => (
-              <button key={r.id} className={i === index ? 'is-on' : ''} onClick={() => goTo(i)} aria-label={r.name}
-                aria-current={i === index ? 'true' : undefined} />
-            ))}
+          {/* One bar for the whole set, with a gold marker that travels along it as the
+              mockups move — a swipe, an arrow or a tap on the bar all land in the same place. */}
+          <div className="mkg__scrub" role="slider" tabIndex={0} aria-label="Mockup position"
+            aria-valuemin={1} aria-valuemax={renders.length} aria-valuenow={index + 1}
+            aria-valuetext={`${index + 1} of ${renders.length}: ${current?.name ?? ''}`}
+            onClick={(e) => {
+              const box = e.currentTarget.getBoundingClientRect()
+              goTo(Math.min(renders.length - 1, Math.max(0, Math.floor(((e.clientX - box.left) / box.width) * renders.length))))
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowRight') { e.preventDefault(); goTo(index + 1) }
+              if (e.key === 'ArrowLeft') { e.preventDefault(); goTo(index - 1) }
+            }}>
+            <span className="mkg__thumb"
+              style={{ '--n': renders.length, '--p': renders.length > 1 ? index / (renders.length - 1) : 0 } as React.CSSProperties} />
           </div>
           <button className="mkg__arrow" onClick={() => goTo(index + 1)} disabled={index >= renders.length - 1} aria-label="Next mockup"><FwdIcon /></button>
         </div>

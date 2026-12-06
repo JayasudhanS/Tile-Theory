@@ -310,6 +310,8 @@ describe('share links', () => {
     expect(pdf.status).toBe(200)
     expect(pdf.headers['content-type']).toContain('application/pdf')
     expect((pdf.body as Buffer).subarray(0, 5).toString()).toBe('%PDF-')
+    /* Opens in the phone's viewer rather than vanishing into Downloads. */
+    expect(pdf.headers['content-disposition']).toMatch(/^inline;/)
   })
 
   it('show a client a tile by its code — its name appears nowhere on the page', async () => {

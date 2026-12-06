@@ -131,6 +131,15 @@ export const products = sqliteTable('products', {
     .notNull().default(''),
   /** A few words beside it — "next batch 10 Oct", "only 40 boxes left". */
   availabilityNote: text('availability_note').notNull().default(''),
+  /*
+    WHAT THE PHOTOGRAPH SHOWS. 'single' — the picture is ONE tile at its stated
+    size, whatever is printed on it (a 300 mm tile whose face carries a lattice
+    of diamonds is still one 300 mm tile). 'laid' — the picture is several
+    tiles already laid (a sheet of hexagons, a mosaic), and each repeat in it
+    is one tile. Pixels cannot tell a printed lattice from laid tiles, so the
+    admin says which; the AI lays the tile accordingly (ai/mockups.ts).
+  */
+  faceShows: text('face_shows', { enum: ['single', 'laid'] }).notNull().default('single'),
 
   sortOrder: integer('sort_order').notNull().default(0),
   createdAt: text('created_at').notNull(),
@@ -302,6 +311,13 @@ export const renders = sqliteTable('renders', {
   placements: text('placements', { mode: 'json' }).$type<{ surface: string; productId: string; size?: string }[]>().notNull().default([]),
   /** The saved moodboard it came from, if any. */
   boardId: text('board_id'),
+  /*
+    Where else this picture was sent, once: the TTMockup mockup and the TT
+    Virtual Showroom room made from it. Kept so a second tap (or a retried
+    request) cannot make a second copy, and so the app can say "already there".
+  */
+  mockupId: text('mockup_id'),
+  showroomRoomId: text('showroom_room_id'),
   provider: text('provider').notNull().default(''),
   createdBy: text('created_by'),
   createdAt: text('created_at').notNull(),
@@ -361,6 +377,14 @@ export const showroomRooms = sqliteTable('showroom_rooms', {
     once it has finished (status says how).
   */
   stage: text('stage', { enum: ['pending', 'analysing', 'reconstructing', 'validating', 'retrying'] }),
+  /*
+    The room the mockup's tile layout was drawn in, in metres — read from the
+    brief ("10 x 10 ft") or the usual size of such a room. The 360° is drawn in
+    exactly this room, so it holds the same tiles as the flat picture. Null for
+    rooms made before this was kept, or from a client's own photograph: their
+    size is then estimated from the picture.
+  */
+  layoutRoom: text('layout_room', { mode: 'json' }).$type<{ widthM: number; depthM: number; heightM: number } | null>(),
   /** Where it came from: 'moodboard' or 'freestyle', and the board if saved. */
   source: text('source').notNull().default('freestyle'),
   boardId: text('board_id'),
@@ -487,6 +511,20 @@ export const shares = sqliteTable('shares', {
   sections: text('sections', { mode: 'json' }).$type<unknown[]>().notNull().default([]),
   clientName: text('client_name').notNull().default(''),
   projectName: text('project_name').notNull().default(''),
+  /* The customer's contact details, typed by the salesperson before the PDF is made. */
+  clientPhone: text('client_phone').notNull().default(''),
+  clientAddress: text('client_address').notNull().default(''),
+  /*
+    A selection of tiles shared from the Product Portfolio is one of two
+    documents: 'details' — each tile with its specifications and rate — or
+    'estimate' — the amount for each tile over an area in square feet. Empty
+    for every other share (boards, mockups, catalogues), which keep their own
+    layouts.
+  */
+  format: text('format', { enum: ['', 'details', 'estimate'] }).notNull().default(''),
+  /* Who shared it, as they were then: printed on the PDF so the client knows whom to call. */
+  salesName: text('sales_name').notNull().default(''),
+  salesPhone: text('sales_phone').notNull().default(''),
 
   /** Null means it never expires. Set to retire old links. */
   expiresAt: text('expires_at'),
@@ -538,6 +576,8 @@ export const users = sqliteTable('users', {
   id: text('id').primaryKey(),
   email: text('email').notNull().unique(),
   name: text('name').notNull().default(''),
+  /* Printed on every PDF this person shares, beside their name. */
+  phone: text('phone').notNull().default(''),
   passwordHash: text('password_hash').notNull(),
   role: text('role', { enum: ['owner', 'admin'] }).notNull().default('owner'),
   /*

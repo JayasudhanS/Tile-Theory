@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import sharp from 'sharp'
 import { findRepeat, laidSwatch, loadFace, renderStage } from '../src/ai/tileStage.js'
 import { buildPrompt } from '../src/ai/mockups.js'
+import { TILE_RULEBOOK } from '../src/ai/tileRules.js'
 import type { ApiProduct } from '../src/repo/catalogue.js'
 
 /*
@@ -77,9 +78,11 @@ describe('the brief, with a tile layout', () => {
       ],
     })
     expect(prompt).toContain('REFERENCE IMAGE 1 IS THE TILE LAYOUT OF THIS ROOM')
-    expect(prompt).toContain('"Terrazzo Ivory" — reference image 2: on the left, a 1.6 m × 2.4 m patch of it laid at true scale; on the right, a close-up of its real surface at full resolution')
+    expect(prompt).toContain('"Terrazzo Ivory" — reference image 2: left, a 1.6 m × 2.4 m patch laid at true scale; right, its real surface up close')
     expect(prompt).toContain('"Speckle Grey" — reference image 3')
-    expect(prompt).toContain('keep its grid and joint lines exactly where they are')
+    /* The standing grid rule lives in the rulebook (system instruction); the brief says to keep every joint. */
+    expect(prompt).toContain('every tile, joint, colour and spot exactly where it is')
+    expect(TILE_RULEBOOK).toContain('keep the number of tiles, every joint line')
     expect(prompt).toContain('every spot, chip and vein at the size and spacing shown')
   })
 })

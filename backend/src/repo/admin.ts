@@ -67,6 +67,7 @@ export interface ProductInput {
   /** '' until an admin says; see the column in db/schema.ts. */
   availability?: '' | 'in-stock' | 'low-stock' | 'out-of-stock' | 'made-to-order'
   availabilityNote?: string
+  faceShows?: 'single' | 'laid'
 }
 
 /* Endless and random are the only two tags that mean anything downstream, so
@@ -114,6 +115,7 @@ function normaliseProduct(input: ProductInput) {
     priceUnit: input.priceUnit ?? 'panel',
     availability: input.availability ?? '',
     availabilityNote: input.availabilityNote?.trim().slice(0, 120) ?? '',
+    faceShows: input.faceShows ?? 'single',
   }
 }
 

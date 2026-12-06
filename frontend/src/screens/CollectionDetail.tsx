@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom'
 import type { Product } from '../data/types'
 import { repository } from '../data/repository'
 import { useUiStore } from '../store/useUiStore'
@@ -19,7 +19,16 @@ export function CollectionDetail() {
   const [detailId, setDetailId] = useState<string | null>(null)
 
   const collection = repository.getCollection(id)
-  const items = useMemo(() => repository.productsInCollection(id), [id])
+  const everything = useMemo(() => repository.productsInCollection(id), [id])
+  /* SIZE: the formats this collection's tiles come in; arriving from a size-filtered list keeps it. */
+  const [params] = useSearchParams()
+  const [size, setSize] = useState(params.get('size') ?? '')
+  const sizes = useMemo(() => [...new Set(everything.flatMap((p) => [p.size, ...(p.sizes ?? [])]))]
+    .sort((a, b) => parseInt(a, 10) - parseInt(b, 10) || a.localeCompare(b)), [everything])
+  const items = useMemo(
+    () => (size && sizes.includes(size) ? everything.filter((p) => p.size === size || (p.sizes ?? []).includes(size)) : everything),
+    [everything, size, sizes],
+  )
 
   if (!collection) {
     return (
@@ -45,6 +54,17 @@ export function CollectionDetail() {
         backLabel="Collections"
         plain
       />
+
+      {sizes.length > 1 && (
+        <div className="cols__sizes cdet__sizes" role="group" aria-label="Filter by tile size">
+          <button className={!size ? 'is-on' : ''} onClick={() => setSize('')}>All sizes</button>
+          {sizes.map((s) => (
+            <button key={s} className={size === s ? 'is-on' : ''} onClick={() => setSize(size === s ? '' : s)}>
+              {s.replace('x', ' × ')} mm
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="cdet__shelf scroll">
         {rows.map((row, ri) => (

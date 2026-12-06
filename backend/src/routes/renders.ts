@@ -5,12 +5,14 @@ import { route, param, parseBody, notFound, ApiError } from '../http.js'
 import { requireAuth } from '../auth/middleware.js'
 import { processImage } from '../assets/images.js'
 import * as assetsRepo from '../repo/assets.js'
+import { storage } from '../storage/index.js'
 import * as rendersRepo from '../repo/renders.js'
 import * as admin from '../repo/admin.js'
 import * as cache from '../repo/cache.js'
 import { imageAiStatus } from '../ai/imageGen.js'
 import { record, requireReason } from '../activity.js'
 import { enhancerPath } from '../ai/enhance.js'
+import { roomFromBrief } from '../ai/roomSpec.js'
 import * as showroom from '../showroom/studioRooms.js'
 import { makeMockupPicture } from '../ai/mockupPicture.js'
 import type { ApiProduct } from '../repo/catalogue.js'
@@ -108,6 +110,9 @@ const generateSchema = z.object({
   /* Per tile, the format it is laid in for THIS room ("800x800", mm). The owner
      can set one on the board; without it the catalogue's own is used. */
   sizes: z.record(z.string().max(64), z.string().max(40)).optional(),
+  /* Per tile, where the USER put it: Floor, Walls, Feature wall, Left wall, Right wall or Accents.
+     Never inferred from board order; a tile with none (and none in the description) is asked about. */
+  surfaces: z.record(z.string().max(64), z.string().max(40)).optional(),
   /* The preview this one replaces — Regenerate and Swap tiles clear the old one. */
   replaces: z.string().max(64).nullish(),
 })
@@ -140,28 +145,31 @@ rendersRouter.post('/renders/generate', requireAuth, route(async (req, res) => {
   try {
     await tidyDrafts()
 
-    const { asset, generated, enhanced, placements } = await makeMockupPicture({
+    const { asset, generated, enhanced, placements, scale, texture, tiles } = await makeMockupPicture({
       productIds: input.productIds,
       products: products as ApiProduct[],
       description: input.description,
       roomImageKey: input.roomImageKey,
       sizes: input.sizes,
+      surfaces: input.surfaces,
     })
 
-    /* Regenerate / Swap: the preview being replaced goes, if it is still a draft. */
-    if (input.replaces) {
-      const old = await rendersRepo.getRender(input.replaces)
-      if (old && old.status === 'draft' && (old.createdBy === user.id || isAdmin(req))) {
-        await rendersRepo.removeRender(old.id)
-        await assetsRepo.deleteAssetByKey(old.imageKey)
-      }
-    }
-
+    /*
+      EVERY GENERATED PICTURE IS KEPT, in Rendered Mockups, the moment it is
+      made — the owner's rule (Nov 2026). There is no preview to approve or
+      lose: Regenerate and Swap tiles add another picture beside the last
+      one, and anything not wanted is deleted from Rendered Mockups, with a
+      reason, like any other showroom content. (`replaces` is still accepted
+      from older apps and ignored.)
+    */
+    const fallbackName = input.source === 'moodboard' ? 'Moodboard mockup'
+      : input.source === 'iva' ? 'Try IVA Custom mockup' : 'Free Style mockup'
     const draft = await rendersRepo.createDraft({
+      status: 'saved',
       source: input.source,
       imageKey: asset.storageKey,
       roomImageKey: input.roomImageKey ?? null,
-      name: input.name?.trim() ?? '',
+      name: input.name?.trim() || fallbackName,
       description: (input.description ?? '').trim(),
       productIds: input.productIds,
       placements,
@@ -169,7 +177,12 @@ rendersRouter.post('/renders/generate', requireAuth, route(async (req, res) => {
       provider: generated.provider,
       createdBy: user.id,
     })
-    res.status(201).json({ ...draft, sample: generated.provider === 'mock', enhanced: enhanced.enhanced, enhancedBy: enhanced.method })
+    /* `scale`: the room the picture was drawn to and how many floor tiles it holds, for the app to say. */
+    await record(req, {
+      action: 'kept', entityType: 'render', entityId: draft.id,
+      entityName: `${draft.name} · ${input.source === 'moodboard' ? 'Moodboard' : input.source === 'iva' ? 'Try IVA Custom' : 'Free Style'}`,
+    })
+    res.status(201).json({ ...draft, sample: generated.provider === 'mock', enhanced: enhanced.enhanced, enhancedBy: enhanced.method, scale, texture, tiles })
   } finally {
     generating.delete(user.id)
   }
@@ -178,9 +191,17 @@ rendersRouter.post('/renders/generate', requireAuth, route(async (req, res) => {
 /* ----------------------------------------------------------------- approve */
 
 const approveSchema = z.object({
+  /* A new name for the picture in Rendered Mockups. */
   name: z.string().trim().max(160).optional(),
-  category: z.string().trim().max(80).optional(),
-  description: z.string().max(4000).optional(),
+  /*
+    ALSO ADD IT TO TTMOCKUP — optional, a Moodboard's mockup only, admins only.
+    The picture is COPIED there: it stays in Rendered Mockups either way.
+  */
+  ttmockup: z.object({
+    name: z.string().trim().min(1, 'Give the mockup a name.').max(160),
+    category: z.string().trim().min(1, 'Choose a category — Living room, Bathroom, Kitchen…').max(80),
+    description: z.string().max(4000).optional(),
+  }).nullish(),
   /*
     YES TO THE SHOWROOM — asked of the person approving, never assumed. With a
     category it becomes a room in TT Virtual Showroom, its 360° made in the
@@ -209,6 +230,8 @@ async function addToShowroom(
     source: render.source,
     boardId: render.boardId,
     createdBy: req.user!.id,
+    /* Drawn from a tile layout (no client photo): the 360° is drawn in that same room. */
+    layoutRoom: render.roomImageKey ? null : (({ widthM, depthM, heightM }) => ({ widthM, depthM, heightM }))(roomFromBrief(render.description)),
   })
   await record(req, {
     action: 'created', entityType: 'showroom', entityId: room.id,
@@ -238,53 +261,70 @@ rendersRouter.post('/renders/:id/approve', requireAuth, route(async (req, res) =
 
 async function approveRender(req: Request, res: import('express').Response, renderId: string) {
   const input = parseBody(approveSchema, req.body)
-  const render = await rendersRepo.getRender(renderId)
-  if (!render) throw notFound('That preview is gone — generate it again.')
-  if (render.createdBy !== req.user!.id && !isAdmin(req)) throw new ApiError(403, 'That preview belongs to someone else.')
-  if (render.status !== 'draft') throw new ApiError(409, 'That mockup is already saved.')
-  /* Try IVA Custom is the client's own room — not a room for the showroom. */
-  if (input.showroom && render.source === 'iva') {
-    throw new ApiError(400, "A Try IVA Custom mockup is the client's own room, so it does not go into the showroom.")
+  let render = await rendersRepo.getRender(renderId)
+  if (!render) throw notFound('That mockup is gone — generate it again.')
+  if (render.createdBy !== req.user!.id && !isAdmin(req)) throw new ApiError(403, 'That mockup belongs to someone else.')
+  /*
+    A 360° ROOM IN TT VIRTUAL SHOWROOM IS FOR MOODBOARDS ONLY — showroom
+    content, made by admins. Free Style and Try IVA Custom are a salesperson's
+    work with one client: their pictures stay in Rendered Mockups.
+  */
+  if (input.showroom && render.source !== 'moodboard') {
+    throw new ApiError(400, 'Only a Moodboard mockup can become a 360° room in TT Virtual Showroom.')
+  }
+  if (input.showroom && !isAdmin(req)) throw new ApiError(403, 'Only an admin can add a room to TT Virtual Showroom.')
+  if (input.ttmockup && render.source !== 'moodboard') {
+    throw new ApiError(400, 'Only a Moodboard mockup can be added to TTMockup.')
+  }
+  if (input.ttmockup && !isAdmin(req)) throw new ApiError(403, 'Only an admin can add a mockup to TTMockup.')
+
+  /* Older apps approved a preview to keep it. It is already kept; this names it. */
+  if (render.status === 'draft' || (input.name && input.name !== render.name)) {
+    await rendersRepo.markSaved(render.id, input.name || render.name || 'Mockup')
+    render = (await rendersRepo.getRender(renderId))!
   }
 
   /*
-    A MOODBOARD'S MOCKUP GOES TO TTMOCKUP — with the board's tiles as its
-    "tiles used", so its Details and More details work straight away. The
-    render row goes; its picture now belongs to the mockup.
+    TTMOCKUP, when asked: a mockup there with the board's tiles as its "tiles
+    used", so its Details and More details work straight away — holding its
+    OWN copy of the picture, so deleting either leaves the other.
   */
-  if (render.source === 'moodboard') {
-    if (!isAdmin(req)) throw new ApiError(403, 'Only an admin can add a mockup to TTMockup.')
-    if (!input.name) throw new ApiError(400, 'Give the mockup a name.')
-    if (!input.category) throw new ApiError(400, 'Choose a category — Living room, Bathroom, Kitchen…')
+  /* Once each: a mockup or a room that is still there is not made again. */
+  if (input.ttmockup && render.mockupId && cache.getRoom(render.mockupId)) {
+    throw new ApiError(409, 'This picture is already in TTMockup.')
+  }
+  if (input.showroom && render.showroomRoomId && await showroom.getRoom(render.showroomRoomId)) {
+    throw new ApiError(409, 'This picture already has a room in TT Virtual Showroom.')
+  }
+
+  let mockupId: string | null = null
+  if (input.ttmockup) {
+    const original = await storage.get(`${render.imageKey}/full.webp`)
+    if (!original) throw new ApiError(404, 'The picture for that mockup is missing.')
+    const copy = await assetsRepo.recordAsset(
+      await processImage(original, 'room', 'ttmockup-from-render', { minLongSide: 512 }), 'room', 'ttmockup-from-render')
     const room = await admin.createRoom({
-      name: input.name,
-      category: input.category,
-      description: input.description ?? render.description,
+      name: input.ttmockup.name,
+      category: input.ttmockup.category,
+      description: input.ttmockup.description ?? render.description,
       productIds: render.productIds.filter((id) => cache.getProduct(id)),
     })
-    /* Copied into the showroom BEFORE the render row goes — it reads from it. */
-    const showroomRoomId = input.showroom ? await addToShowroom(req, render, input.showroom, input.name) : null
-    await assetsRepo.attachRoomRender(room.id, render.imageKey)
-    await rendersRepo.removeRender(render.id)
+    await assetsRepo.attachRoomRender(room.id, copy.storageKey)
     await cache.refresh()
     await record(req, {
       action: 'created', entityType: 'mockup', entityId: room.id,
       entityName: `${room.name} · ${room.category} (AI, from a moodboard)`,
     })
-    res.json({ destination: 'ttmockup', mockupId: room.id, showroomRoomId })
-    return
+    mockupId = room.id
+    await rendersRepo.setSentTo(render.id, { mockupId })
   }
 
-  const fallback = render.source === 'iva' ? 'Try IVA Custom mockup' : 'Free Style mockup'
-  const saved = await rendersRepo.markSaved(render.id, input.name || render.name || fallback)
-  await record(req, {
-    action: 'kept', entityType: 'render', entityId: render.id,
-    entityName: `${saved?.name ?? fallback} · ${render.source === 'iva' ? 'Try IVA Custom' : 'Free Style'}`,
-  })
   const showroomRoomId = input.showroom
-    ? await addToShowroom(req, render, input.showroom, saved?.name ?? fallback)
+    ? await addToShowroom(req, render, input.showroom, input.ttmockup?.name || render.name || 'Studio room')
     : null
-  res.json({ destination: 'rendered', render: saved, showroomRoomId })
+  if (showroomRoomId) await rendersRepo.setSentTo(render.id, { showroomRoomId })
+  render = (await rendersRepo.getRender(renderId))!
+  res.json({ destination: 'rendered', render: rendersRepo.toApiRender(render), mockupId, showroomRoomId })
 }
 
 /* ------------------------------------------------------------ read, delete */

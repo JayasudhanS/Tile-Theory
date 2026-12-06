@@ -40,7 +40,8 @@ const RECIPES: Record<AssetKind, { name: string; width: number; quality: number 
     card in the gallery deck, and as a small preview in the admin.
   */
   room: [
-    { name: 'full', width: 2400, quality: 82 },
+    /* 4K: a mockup is enhanced to 3840 px (ai/enhance.ts) and shown full screen on a 4K TV as well as an iPad. */
+    { name: 'full', width: 3840, quality: 86 },
     { name: 'card', width: 960, quality: 76 },
     { name: 'preview', width: 480, quality: 70 },
   ],
@@ -68,6 +69,8 @@ const ACCEPTED = new Set(['jpeg', 'png', 'webp', 'avif', 'tiff'])
 export interface ProcessedAsset {
   /** Base key; variants are `${storageKey}/${name}.webp`. */
   storageKey: string
+  /** Milliseconds spent encoding the variants and uploading them to storage — kept apart, so a slow save can be traced to one or the other. */
+  ms?: { encode: number; upload: number }
   mime: string
   bytes: number
   width: number
@@ -167,8 +170,10 @@ export async function processImage(
   const base = `${kind}/${new Date().toISOString().slice(0, 7)}/${randomBytes(8).toString('hex')}`
   const variants: string[] = []
   let totalBytes = 0
+  const ms = { encode: 0, upload: 0 }
 
   for (const recipe of RECIPES[kind]) {
+    const te = Date.now()
     const out = await image
       .clone()
       /* `withoutEnlargement` keeps a small original from being upscaled into
@@ -176,13 +181,17 @@ export async function processImage(
       .resize({ width: recipe.width, withoutEnlargement: true })
       .webp({ quality: recipe.quality })
       .toBuffer()
+    ms.encode += Date.now() - te
+    const tu = Date.now()
     await storage.put(`${base}/${recipe.name}.webp`, out, 'image/webp', { originalName })
+    ms.upload += Date.now() - tu
     variants.push(recipe.name)
     totalBytes += out.length
   }
 
   return {
     storageKey: base,
+    ms,
     mime: 'image/webp',
     bytes: totalBytes,
     width,

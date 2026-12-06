@@ -348,4 +348,11 @@
 .aip__showroom .aip__label { grid-column: 1 / -1; margin: 0; }
 .aip__showroom label { grid-column: 1 / -1; }
 .aip__showroom .aip__quiet { grid-column: 1 / -1; margin: 0; font-size: 13px; line-height: 1.5; color: var(--ink-faint); }
-.aip__figure .aip__enhanced { color: var(--positive, var(--ink-faint)); font-weight: 600; }
+.aip__figure .aip__scale { color: var(--ink-faint); font-variant-numeric: tabular-nums; }
+
+/* An optional extra: a tick box with what it does in a line beneath. */
+.aip__approve .aip__opt { grid-column: 1 / -1; flex-direction: row; align-items: flex-start; gap: 12px; min-height: 44px; cursor: pointer; }
+.aip__approve .aip__opt input { flex: 0 0 auto; width: 24px; height: 24px; margin: 2px 0 0; padding: 0; accent-color: var(--accent); }
+.aip__approve .aip__opt span { display: flex; flex-direction: column; gap: 3px; text-transform: none; letter-spacing: 0; font-weight: 400; }
+.aip__approve .aip__opt span b { font-size: 15px; color: var(--ink); }
+.aip__approve .aip__opt span em { font-style: normal; font-size: 13px; line-height: 1.45; color: var(--ink-soft); }

@@ -39,6 +39,9 @@ export async function listDesigns(kind?: 'moodboard' | 'freestyle') {
   return rows
 }
 
+/** A moodboard's number as everyone says it: TT-MB-001. */
+export const moodboardCode = (n: number) => `TT-MB-${String(n).padStart(3, '0')}`
+
 export async function getDesign(id: string) {
   const [row] = await db.select().from(designs).where(eq(designs.id, id)).limit(1)
   return row
@@ -60,7 +63,7 @@ export async function saveDesign(input: DesignInput) {
     if (existing.origin === 'seed') {
       const copyId = newId('d')
       const row = {
-        id: copyId, kind: input.kind, name: input.name ?? existing.name,
+        id: copyId, kind: input.kind, name: input.name?.trim() || existing.name,
         /* A copy is a new board, so it is a new number. */
         number: input.kind === 'moodboard' ? await nextMoodboardNumber() : null,
         items: input.items, origin: 'owner' as const,
@@ -72,7 +75,7 @@ export async function saveDesign(input: DesignInput) {
     }
     await db.update(designs).set({
       kind: input.kind,
-      name: input.name ?? existing.name,
+      name: input.name?.trim() || existing.name,
       items: input.items,
       clientName: input.clientName ?? existing.clientName,
       projectName: input.projectName ?? existing.projectName,
@@ -81,9 +84,10 @@ export async function saveDesign(input: DesignInput) {
     return (await getDesign(id))!
   }
 
+  const number = input.kind === 'moodboard' ? await nextMoodboardNumber() : null
   const row = {
-    id, kind: input.kind, name: input.name ?? 'Untitled',
-    number: input.kind === 'moodboard' ? await nextMoodboardNumber() : null,
+    id, kind: input.kind, name: input.name?.trim() || (number ? moodboardCode(number) : 'Untitled'),
+    number,
     items: input.items, origin: 'owner' as const,
     clientName: input.clientName ?? null, projectName: input.projectName ?? null,
     createdAt: ts, updatedAt: ts,

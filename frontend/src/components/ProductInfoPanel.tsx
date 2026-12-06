@@ -4,6 +4,7 @@ import { repository } from '../data/repository'
 import { AVAILABILITY_LABEL, type Product } from '../data/types'
 import { TileImage, assetUrl } from './TileImage'
 import './ProductInfoPanel.css'
+import { sizeLabel } from '../data/trayLayout'
 
 /*
   THE TILE, EXAMINED — the Product Portfolio's detail panel (spec §5, §9).
@@ -246,10 +247,8 @@ function PatternTag({ pattern, photos }: { pattern?: string; photos: number }) {
   )
 }
 
-/* 600x1200 → "600 × 1200 mm". */
-function fmtSize(size: string): string {
-  return `${size.replace('x', ' × ')} mm`
-}
+/* 600x1200 → "2 × 4 ft (600 × 1200 mm)": feet first, the showroom's default unit. */
+const fmtSize = sizeLabel
 
 /* The tile's own proportions, so a cell of the run is the shape of the tile
    rather than a shape the panel picked. */

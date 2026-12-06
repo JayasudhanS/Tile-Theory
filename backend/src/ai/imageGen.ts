@@ -1,5 +1,6 @@
 import sharp, { type OverlayOptions } from 'sharp'
 import { recordGeneration } from '../repo/generations.js'
+import { ImageSizeError, SIZE_ORDER, isNative, picturePriceUsd, priceOf, requestedImageSize } from './imageConfig.js'
 
 /*
   IMAGE GENERATION — the one place Tile Theory talks to an image model.
@@ -11,7 +12,9 @@ import { recordGeneration } from '../repo/generations.js'
 
   Chosen in backend/.env, and nothing else in the app knows or cares:
 
-    IMAGE_AI_PROVIDER=gemini   GEMINI_API_KEY=…   (Google — "Nano Banana")
+    IMAGE_AI_PROVIDER=gemini   GEMINI_API_KEY=…   (Google — Nano Banana 2, the default)
+    IMAGE_AI_SIZE=…            Gemini only; 1K (default) | 2K | 4K — price rises with size
+    IMAGE_AI_THINKING=…        Gemini only; unset (default) | minimal | high (billed)
     IMAGE_AI_PROVIDER=openai   OPENAI_API_KEY=…   (OpenAI gpt-image)
     IMAGE_AI_MODEL=…           optional; overrides the default model
     IMAGE_AI_QUALITY=…         optional; low | medium | high | xhigh | max
@@ -53,10 +56,22 @@ export interface ReferenceImage {
   drawn?: boolean
   /** True when the tile's photograph shows it already laid (its own joints and shapes). */
   laid?: boolean
+  /** For ONE tile whose face is printed with a lattice of shapes: how many across and down. */
+  motif?: { nx: number; ny: number }
+  /** For a mosaic sold as a sheet: the size of one piece on it, in mm. */
+  piece?: { w: number; h: number }
+  /** One tile as laid, width across × height up, in mm. */
+  as?: { w: number; h: number }
 }
 
 export interface GenerateRequest {
   prompt: string
+  /*
+    Standing rules for every picture of this kind (ai/tileRules.ts): sent as
+    Gemini's system instruction, and put in front of the prompt for a provider
+    that has none. Kept apart from `prompt` so the brief stays short.
+  */
+  system?: string
   images: ReferenceImage[]
   /** Landscape unless a room photo says otherwise. 2:1 is a 360° panorama. */
   aspect: '2:1' | '16:9' | '3:2' | '4:3' | '1:1' | '3:4' | '2:3'
@@ -69,6 +84,8 @@ export interface GenerateRequest {
   quality?: string
   /** The whole budget for this picture, when it needs longer than a mockup. */
   timeoutMs?: number
+  /* Other paid calls this picture brings with it (the surface-mask call for compositing), in USD, for the cost cap. */
+  extraCostUsd?: number
   /*
     An EDIT MASK (PNG with alpha) for the FIRST reference image: where it is
     transparent the model redraws, everywhere else it keeps the picture. Used to
@@ -87,7 +104,16 @@ export interface Generated {
     responses carry a usage block). Read for cost tracking only; nothing
     about the request depends on it.
   */
-  usage?: { inputTokens?: number; inputImageTokens?: number; inputTextTokens?: number; outputTokens?: number; totalTokens?: number }
+  /** Gemini only: the size actually asked for, after the cost cap (see costCap). */
+  size?: string
+  /** Gemini only: the size IMAGE_AI_SIZE asked for, before the cap — differs from size only when the cap stepped down, and sizeNote says why. */
+  requestedSize?: string
+  sizeNote?: string
+  /** The picture's own pixels as returned, and whether they reach the size asked for (imageConfig.isNative). */
+  outputPx?: { width: number; height: number; native: boolean }
+  /** What this picture was estimated to cost before it was asked for, in USD. */
+  estimatedUsd?: number
+  usage?: { inputTokens?: number; inputImageTokens?: number; inputTextTokens?: number; outputTokens?: number; totalTokens?: number; thinkingTokens?: number; cachedTokens?: number; imageTokens?: number; textTokens?: number }
 }
 
 type Provider = 'gemini' | 'openai' | 'mock'
@@ -103,7 +129,8 @@ type Provider = 'gemini' | 'openai' | 'mock'
   doing once the look of the mockups has been signed off.
 */
 const DEFAULT_MODEL: Record<Provider, string> = {
-  gemini: 'gemini-2.5-flash-image',
+  /* Nano Banana 2 — see the Gemini section for why, and what it costs. */
+  gemini: 'gemini-3.1-flash-image',
   openai: 'gpt-image-2.5-sunburst',
   mock: 'sample',
 }
@@ -235,41 +262,204 @@ async function withRetry<T>(work: () => Promise<T>, deadline: number): Promise<T
 
 /* ------------------------------------------------------------------ Gemini */
 
+/*
+  WHAT MAKES A NANO BANANA 2 MOCKUP ACCURATE — and what it costs.
+
+  The brief is the same one written for gpt-image (ai/mockups.ts and
+  ai/panoramaPrompt.ts): it names every tile, gives its true scale, forbids
+  substitution, and refers to the pictures as "reference image 1, 2, …". What
+  changes is how the references are handed over:
+
+  1. EACH REFERENCE IS LABELLED BY NUMBER, right before its picture.
+     OpenAI receives numbered file names; Gemini receives one list of parts.
+     A "Reference image N — <what it is>" line before each picture is what
+     ties the brief's numbers to the right tile, so the floor tile is never
+     mistaken for the wall tile.
+
+  2. PICTURES FIRST, BRIEF LAST.
+     Google's guidance for several images is to give them before the
+     instruction, so the instruction is read with every picture already seen.
+     Reference image 1 (the tile layout or the client's room) still leads.
+
+  3. IMAGE OUT ONLY, AT 1K.
+     responseModalities ['IMAGE'] — no commentary to pay for. imageSize '1K'
+     (IMAGE_AI_SIZE) is the size this is priced for; the picture is enhanced
+     2x afterwards (ai/enhance.ts), exactly as the OpenAI pictures were.
+
+  4. ASPECT FROM THE MODEL'S OWN LIST.
+     Nano Banana takes a fixed set of ratios. 2:1 (a 360°) is not one, so it
+     asks 16:9 — the nearest — and panorama.ts already resizes every picture
+     to exact 2:1 before it is used.
+
+  Cost at 1K (Google's price list, paid tier, Nov 2026): about $0.067 for the
+  picture, plus well under a cent for the references and brief going in —
+  roughly $0.07 a mockup. IMAGE_AI_THINKING=high lets the model reason longer
+  about a difficult pattern; its thinking is billed, so it is off by default
+  to keep inside that figure.
+*/
+
+/* The ratios Nano Banana accepts; anything else is mapped to the nearest. */
+const GEMINI_ASPECT: Record<GenerateRequest['aspect'], string> = {
+  '2:1': '16:9', '16:9': '16:9', '3:2': '3:2', '4:3': '4:3', '1:1': '1:1', '3:4': '3:4', '2:3': '2:3',
+}
+/* Up to 14 reference images per request. */
+const GEMINI_MAX_REFS = 14
+
+/*
+  THINKING. Off unless IMAGE_AI_THINKING names a level: the tile layout already
+  settles the grid and the scale, so the model has little left to reason about,
+  and thinking is billed and adds seconds to every picture. 'off' / 'none' /
+  'default' all mean "do not send it".
+*/
+const thinkingLevel = () => {
+  const t = process.env.IMAGE_AI_THINKING?.trim().toLowerCase()
+  return !t || /^(off|none|default|0|false|no)$/.test(t) ? null : t
+}
+
+/*
+  THE COST CAP — no picture is asked for that would cost more than
+  IMAGE_AI_MAX_COST_USD (default $0.10, the owner's limit, Nov 2026).
+
+  The price is estimated BEFORE the request from Google's published rates
+  FOR THE MODEL IN USE (ai/imageConfig.ts): a fixed price per output picture
+  by size, plus the inputs (~1,100 tokens per reference picture, ~1 per 4
+  characters of brief and rulebook), plus an allowance for the model's own
+  thinking, plus any other paid call the picture brings (the surface masks).
+  Picture prices are overridable (IMAGE_AI_PRICE_1K / _2K / _4K). When the
+  size asked for (IMAGE_AI_SIZE) would break the cap, the largest size that
+  fits is used instead — logged, and returned as sizeNote so the history shows
+  it; if even 1K does not fit, the request is refused rather than overspent.
+
+  Nano Banana 2 (gemini-3.1-flash-image): a 2K picture alone is ~$0.101, so
+  2K cannot run under a $0.10 cap. Nano Banana 2.1 (gemini-nano-banana-2.1)
+  is $0.0504 a 2K picture, and a 2K mockup estimates at ~$0.09 with its masks.
+*/
+/* Prices per model live in ai/imageConfig.ts (Nano Banana 2.1 is priced differently from Nano Banana 2). */
+/* The model thinks by default even when not asked (seen: up to ~1,700 tokens), billed like text out. */
+/* Allowance for thinking: the model thinks some even when not asked (seen ~1,000–1,900 tokens); a deliberate level other than minimal or low gets more. */
+const THINKING_TOKENS = (asked: boolean) => (asked ? 4000 : 1800)
+const geminiModel = () => process.env.IMAGE_AI_MODEL?.trim() || DEFAULT_MODEL.gemini
+
+export function estimateCost(req: Pick<GenerateRequest, 'prompt' | 'system' | 'images' | 'extraCostUsd'>, size: string, thinking = false, model = geminiModel()): number {
+  const p = priceOf(model)
+  const inTokens = req.images.length * 1100 + Math.ceil(((req.prompt?.length ?? 0) + (req.system?.length ?? 0)) / 4)
+  return picturePriceUsd(model, size) + (inTokens * p.inputPerM) / 1e6 + (THINKING_TOKENS(thinking) * p.textOutPerM) / 1e6 + (req.extraCostUsd ?? 0)
+}
+
+export const maxCostUsd = () => {
+  const v = Number(process.env.IMAGE_AI_MAX_COST_USD)
+  return Number.isFinite(v) && v > 0 ? v : 0.10
+}
+
+function costCap(req: GenerateRequest, wanted: string, thinking: boolean, model: string): { size: string; estimate: number; note?: string } {
+  const cap = maxCostUsd()
+  const order: readonly string[] = SIZE_ORDER
+  const from = Math.max(0, order.indexOf(wanted))
+  for (const size of order.slice(from)) {
+    const estimate = estimateCost(req, size, thinking, model)
+    if (estimate <= cap) {
+      /* Never quiet: a step down is logged AND returned, so the history and any test report show the size asked for and the size used. */
+      const note = size !== wanted ? `IMAGE_AI_SIZE=${wanted} would cost ~${estimateCost(req, wanted, thinking, model).toFixed(3)}, over the ${cap.toFixed(2)} cap — generated at ${size} (~${estimate.toFixed(3)})` : undefined
+      if (note) console.warn(`  cost     : ${note}.`)
+      return { size, estimate, note }
+    }
+  }
+  const least = estimateCost(req, '1K', thinking, model)
+  throw new ImageAiError(`This picture would cost about $${least.toFixed(3)}, over the $${cap.toFixed(2)} limit per image. Use fewer tiles, or raise IMAGE_AI_MAX_COST_USD.`, 400)
+}
+
+/* A model that refuses a system instruction is asked again with the rules in front of the brief. */
+const NO_SYSTEM = new Set<string>()
+/* A model that refuses IMAGE_AI_THINKING's level: asked once more without it, and not sent it again. */
+const NO_THINKING = new Set<string>()
+
 async function gemini(req: GenerateRequest, key: string, model: string, deadline: number): Promise<Generated> {
+  if (req.images.length > GEMINI_MAX_REFS) {
+    throw new ImageAiError(`Nano Banana takes at most ${GEMINI_MAX_REFS} reference pictures; this mockup has ${req.images.length}. Use fewer tiles on the board.`, 400)
+  }
+  /* A model that refused the thinking level asked for is asked again without one (see below). */
+  const thinking = NO_THINKING.has(model) ? null : thinkingLevel()
+  let wanted: string
+  try { wanted = requestedImageSize(model) } catch (err) { if (err instanceof ImageSizeError) throw new ImageAiError(err.message, 400); throw err }
+  const { size, estimate, note } = costCap(req, wanted, Boolean(thinking) && !/^(minimal|low)$/.test(thinking ?? ""), model)
+  const asSystem = Boolean(req.system) && !NO_SYSTEM.has(model)
+  const prompt = req.system && !asSystem ? `${req.system}\n\n---\n\n${req.prompt}` : req.prompt
   const body = {
+    ...(asSystem ? { systemInstruction: { parts: [{ text: req.system }] } } : {}),
     contents: [{
+      role: 'user',
       parts: [
-        { text: req.prompt },
-        ...req.images.map((img) => ({ inline_data: { mime_type: img.mime, data: img.data.toString('base64') } })),
+        ...req.images.flatMap((img, i) => [
+          { text: `Reference image ${i + 1} — ${img.label}:` },
+          { inline_data: { mime_type: img.mime, data: img.data.toString('base64') } },
+        ]),
+        { text: prompt },
       ],
     }],
     generationConfig: {
-      responseModalities: ['TEXT', 'IMAGE'],
-      imageConfig: { aspectRatio: req.aspect },
+      responseModalities: ['IMAGE'],
+      imageConfig: { aspectRatio: GEMINI_ASPECT[req.aspect], imageSize: size },
+      ...(thinking ? { thinkingConfig: { thinkingLevel: thinking } } : {}),
     },
   }
-  const res = await call(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-    body: JSON.stringify(body),
-  }, 'Gemini', deadline)
+  let res: Response
+  try {
+    res = await call(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify(body),
+    }, 'Gemini', deadline)
+  } catch (err) {
+    if (asSystem && err instanceof ImageAiError && err.status === 400 && /system/i.test(err.message) && deadline - Date.now() > MIN_ATTEMPT_MS) {
+      console.warn(`  image ai : ${model} does not take a system instruction — sending the rulebook in the prompt.`)
+      NO_SYSTEM.add(model)
+      return gemini(req, key, model, deadline)
+    }
+    if (thinking && err instanceof ImageAiError && err.status === 400 && /think/i.test(err.message) && deadline - Date.now() > MIN_ATTEMPT_MS) {
+      console.warn(`  image ai : ${model} refused thinkingLevel "${thinking}" — asking without it (its own default).`)
+      NO_THINKING.add(model)
+      return gemini(req, key, model, deadline)
+    }
+    throw err
+  }
 
-  type Part = { text?: string; inlineData?: { mimeType: string; data: string }; inline_data?: { mime_type: string; data: string } }
+  type Part = { text?: string; thought?: boolean; inlineData?: { mimeType: string; data: string }; inline_data?: { mime_type: string; data: string } }
   const json = await res.json() as {
     candidates?: { content?: { parts?: Part[] }; finishReason?: string }[]
     promptFeedback?: { blockReason?: string }
+    usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number; totalTokenCount?: number; cachedContentTokenCount?: number; candidatesTokensDetails?: { modality?: string; tokenCount?: number }[] }
   }
+  const u = json.usageMetadata
+  /* The output split by modality, when Gemini reports it: IMAGE tokens are the picture, TEXT anything else it wrote. */
+  const byModality = (m: string) => u?.candidatesTokensDetails?.filter((d) => d.modality === m).reduce((a, d) => a + (d.tokenCount ?? 0), 0)
+  const usage = u ? {
+    inputTokens: u.promptTokenCount, outputTokens: u.candidatesTokenCount, thinkingTokens: u.thoughtsTokenCount,
+    totalTokens: u.totalTokenCount, cachedTokens: u.cachedContentTokenCount,
+    ...(u.candidatesTokensDetails ? { imageTokens: byModality('IMAGE'), textTokens: byModality('TEXT') } : {}),
+  } : undefined
   const parts = json.candidates?.[0]?.content?.parts ?? []
   const image = parts.map((p) => p.inlineData ?? (p.inline_data && { mimeType: p.inline_data.mime_type, data: p.inline_data.data }))
     .find(Boolean)
   if (!image) {
     const why = json.promptFeedback?.blockReason ?? json.candidates?.[0]?.finishReason
-    const said = parts.map((p) => p.text).filter(Boolean).join(' ').slice(0, 200)
+    const said = parts.filter((p) => !p.thought).map((p) => p.text).filter(Boolean).join(' ').slice(0, 200)
+    /*
+      NO_IMAGE (or no reason at all) is Gemini skipping the picture this once:
+      the same request usually draws on a second try, so it is worth one retry.
+      A safety block or a refusal it explains is not, and is reported as is.
+    */
+    const transient = !json.promptFeedback?.blockReason && (!why || why === 'NO_IMAGE' || why === 'STOP') && !said
     throw new ImageAiError(
       `The AI did not return a picture${why ? ` (${why})` : ''}.${said ? ` It said: “${said}”` : ''} Try rewording the description.`,
+      502, transient,
     )
   }
-  return { data: Buffer.from(image.data, 'base64'), mime: image.mimeType, provider: 'gemini', model }
+  const data = Buffer.from(image.data, 'base64')
+  /* The pixels that came back, checked against the size asked for: a smaller picture is reported as such, never as 2K. */
+  const meta = await sharp(data).metadata().catch(() => null)
+  const outputPx = meta?.width && meta.height ? { width: meta.width, height: meta.height, native: isNative(size, meta.width, meta.height) } : undefined
+  if (outputPx && !outputPx.native) console.warn(`  image ai : asked ${size}, got ${outputPx.width}×${outputPx.height} — smaller than a native ${size} picture.`)
+  return { data, mime: image.mimeType, provider: 'gemini', model, usage, size, requestedSize: wanted, ...(note ? { sizeNote: note } : {}), outputPx, estimatedUsd: estimate }
 }
 
 /* ------------------------------------------------------------------ OpenAI */
@@ -383,8 +573,10 @@ async function openai(
   const size = openaiSize(model, req.aspect, req.megapixels)
   const gpt = isGptImage(model)
 
+  /* gpt-image has no system role: the rulebook goes in front of the brief. */
+  const prompt = req.system ? `${req.system}\n\n---\n\n${req.prompt}` : req.prompt
   const options: Record<string, string> = {
-    model, prompt: req.prompt, size, quality: req.quality ?? openaiQuality(model), n: '1',
+    model, prompt, size, quality: req.quality ?? openaiQuality(model), n: '1',
   }
   if (gpt) {
     /* An empty room is not a moderation risk, and a false positive mid-demo is. */

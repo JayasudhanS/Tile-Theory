@@ -1,6 +1,7 @@
 import { AVAILABILITY_LABEL, type Product } from '../data/types'
 import { TileImage } from './TileImage'
 import './ProductBoard.css'
+import { feet } from '../data/trayLayout'
 
 /*
   A PRODUCT BOARD, as the iPad recording actually draws one (REFERENCE.md §9).
@@ -26,14 +27,17 @@ import './ProductBoard.css'
   FINISH instead — a real field rather than an invented number.
 */
 
-export function ProductBoard({ product, index, onOpen }: {
+export function ProductBoard({ product, index, onOpen, picked, onPick }: {
   product: Product
   index: number
   onOpen: () => void
+  /** Ticked for sharing — and the handler that ticks it. Left out, there is no tick box. */
+  picked?: boolean
+  onPick?: () => void
 }) {
   return (
     <article
-      className="pboard"
+      className={`pboard ${picked ? 'is-picked' : ''}`}
       style={{ animationDelay: `${Math.min(index, 8) * 45}ms` }}
     >
       {/* The two brass hooks it hangs from, wrapped round the rail. */}
@@ -59,7 +63,7 @@ export function ProductBoard({ product, index, onOpen }: {
         </span>
 
         <span className="pboard__spec">
-          <span>{product.size.replace('x', '×')}MM</span>
+          <span>{feet(product.size)}</span>
           <span>Thickness <b>{product.thickness}</b></span>
         </span>
 
@@ -72,6 +76,15 @@ export function ProductBoard({ product, index, onOpen }: {
           )}
         </span>
       </button>
+      {/* The tick box the reference draws in the bottom-left corner: select this tile to share. */}
+      {onPick && (
+        <button className="pboard__pick" role="checkbox" aria-checked={Boolean(picked)} onClick={onPick}
+          aria-label={`${picked ? 'Remove' : 'Select'} ${product.code} ${picked ? 'from' : 'for'} sharing`}>
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M5 12.5l4.5 4.5L19 7.5" />
+          </svg>
+        </button>
+      )}
     </article>
   )
 }

@@ -16,6 +16,8 @@ export interface AuthUser {
   id: string
   email: string
   name: string
+  /** Printed with the name on the PDFs this person shares. */
+  phone?: string
   /** 'admin' = Admin · 'owner' = Sales person. */
   role: 'owner' | 'admin'
 }

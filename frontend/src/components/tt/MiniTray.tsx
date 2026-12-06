@@ -26,7 +26,7 @@ export function MiniTray({ design, max = 8 }: { design: Pick<Design, 'items'>; m
           if (!tile || !r) return null
           return (
             <span key={id} className="mtray__piece" style={{ left: `${r.x}%`, top: `${r.y}%`, width: `${r.w}%`, height: `${r.h}%` }}>
-              <TileImage product={tile} />
+              <TileImage product={tile} sampleSize={r.size || tile.size} />
               <b>{i + 1}</b>
             </span>
           )

@@ -1,6 +1,8 @@
 import { logoDataUri } from '../brand.js'
+import { sizeLabel } from '../ai/tileRules.js'
 import { tileFaceSvg } from '../render/tileFace.js'
 import { foldBoards, tileFacts } from '../share/boards.js'
+import { selectionOf, rupees, tidyNumber } from '../share/selection.js'
 /* Catalogue data now comes from the database, via the in-memory cache. Same
    lookup names, still synchronous — the page markup below is unchanged. */
 import {
@@ -16,15 +18,55 @@ import {
   catalogue at request time, so specs are always current.
 */
 
+const STOCK = { 'in-stock': 'In stock', 'low-stock': 'Low stock', 'out-of-stock': 'Out of stock', 'made-to-order': 'Made to order' }
+
+/* A tile selection from the Product Portfolio: details, or an estimate. Codes only. */
+function renderSelection(sel) {
+  const face = (p) => p.imageKey
+    ? `<img src="/assets/${esc(p.imageKey)}/card.webp" alt="${esc(p.code)}" loading="lazy">`
+    : tileFaceSvg(p, 300)
+  if (sel.format === 'estimate') {
+    return `<section>
+  <div class="skicker">Amount per square foot</div>
+  <h2>Estimate</h2>
+  <div class="est">
+    ${sel.rows.map((r) => `<div class="est-row">
+      <div class="est-face">${face(r.product)}</div>
+      <div class="est-what"><b>${esc(r.product.code)}</b><span>${esc(sizeLabel(r.product.size))} · ${esc(r.product.finish)}</span></div>
+      <div class="est-num"><span>Rate / sq ft</span><b>${r.rate == null ? 'On request' : esc(rupees(r.rate))}</b></div>
+      <div class="est-num"><span>Area</span><b>${r.area == null ? '—' : `${esc(tidyNumber(r.area))} sq ft`}</b></div>
+      <div class="est-num est-amt"><span>Amount</span><b>${r.amount == null ? '—' : esc(rupees(r.amount))}</b></div>
+    </div>`).join('')}
+    <div class="est-total"><span>${sel.partial ? 'Total of the amounts shown' : 'Total'} · ${esc(tidyNumber(sel.totalArea))} sq ft</span><b>${esc(rupees(sel.total))}</b></div>
+  </div>
+  <p class="story">Indicative estimate, not a quotation. Taxes, transport and laying are extra.</p>
+</section>`
+  }
+  return `<section>
+  <div class="skicker">Product details</div>
+  <h2>${sel.rows.length} tile${sel.rows.length === 1 ? '' : 's'} selected for you</h2>
+  <div class="grid">
+    ${sel.rows.map((r) => { const p = r.product; return `<div class="card">
+      <div class="face">${face(p)}</div>
+      <div class="body">
+        <div class="nm">${esc(p.code)}</div>
+        <div class="sp">${esc(p.type)} · ${esc(p.finish)} · ${esc(p.colour)}<br>${esc(sizeLabel(p.size))} · ${esc(p.thickness)}${r.collection ? `<br>${esc(r.collection)}` : ''}${STOCK[p.availability] ? `<br>${esc(STOCK[p.availability])}` : ''}</div>
+        <div class="rate">${esc(r.listed)}</div>
+      </div></div>` }).join('')}
+  </div>
+</section>`
+}
+
 export function renderLandingPage(bundle, { pdfUrl, shareUrl }) {
+  const selection = selectionOf(bundle)
   /* A board and the mockups made from it are one unit, as in the reference
      document; everything else keeps its own section. */
   let boardNo = 0
-  const groups = foldBoards(bundle.sections).map((s) => {
+  const groups = selection ? [] : foldBoards(bundle.sections).map((s) => {
     if (s.kind === 'board') return { ...s, board: true, no: boardNo++, facts: tileFacts(s.productIds, { codeOnly: true }) }
     return resolveSection(s)
   }).filter(Boolean)
-  const productCount = groups.reduce(
+  const productCount = selection ? selection.rows.length : groups.reduce(
     (n, g) => n + (g.board ? g.facts.length : g.products.length), 0)
 
   const LOGO = logoDataUri()
@@ -66,9 +108,10 @@ export function renderLandingPage(bundle, { pdfUrl, shareUrl }) {
   .cd{font-size:11px;color:var(--faint);margin-top:2px}
   .sp{font-size:12px;color:var(--soft);margin-top:6px;line-height:1.5}
   .count{font-size:13px;color:var(--faint);margin-top:4px}
-  .dl{position:fixed;left:0;right:0;bottom:0;padding:14px 20px calc(14px + env(safe-area-inset-bottom));background:rgba(249,248,246,.7);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);border-top:1px solid var(--line)}
-  .dl a{display:flex;align-items:center;justify-content:center;gap:10px;height:58px;border-radius:999px;background:var(--accent);color:#fff;text-decoration:none;font-size:17px;font-weight:600;box-shadow:0 10px 24px -12px rgba(217,116,82,.8);transition:background .16s,transform .16s}
+  .dl{position:fixed;left:0;right:0;bottom:0;padding:14px 20px calc(14px + env(safe-area-inset-bottom));background:rgba(249,248,246,.7);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);border-top:1px solid var(--line);display:flex;gap:10px}
+  .dl a{flex:1;display:flex;align-items:center;justify-content:center;gap:10px;height:58px;border-radius:999px;background:var(--accent);color:#fff;text-decoration:none;font-size:17px;font-weight:600;box-shadow:0 10px 24px -12px rgba(217,116,82,.8);transition:background .16s,transform .16s}
   .dl a:hover{background:var(--accent-deep);transform:translateY(-1px)}
+  .dl a+a{background:transparent;color:var(--accent);border:1.5px solid var(--accent);box-shadow:none}
   .dl a:active{transform:scale(.98)}
   .bd{padding:24px 20px 8px;font-family:"Montserrat",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
   .bd *{font-family:inherit}
@@ -90,6 +133,18 @@ export function renderLandingPage(bundle, { pdfUrl, shareUrl }) {
     .bd-tile{grid-template-columns:1fr 2fr;text-align:left}
     .bd-thumb{margin:0}
   }
+  .card .face img{width:100%;height:100%;object-fit:cover;display:block}
+  .rate{margin-top:6px;font-weight:700;color:var(--ink)}
+  .meta .tel{display:block;color:inherit;font-weight:400;text-decoration:underline}
+  .est{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+  .est-row{display:grid;grid-template-columns:52px 1.4fr 1fr 1fr 1fr;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}
+  .est-face{width:52px;height:52px;border-radius:6px;overflow:hidden}
+  .est-face img,.est-face svg{width:100%;height:100%;object-fit:cover;display:block}
+  .est-what b{display:block;font-size:15px}.est-what span,.est-num span{display:block;font-size:11px;color:var(--faint)}
+  .est-num{text-align:right}.est-num b{font-size:14px}
+  .est-total{display:flex;justify-content:space-between;align-items:baseline;padding:14px 12px;background:var(--ground,#f4f1ec)}
+  .est-total b{font-size:20px}
+  @media (max-width:560px){.est-row{grid-template-columns:44px 1fr 1fr}.est-face{width:44px;height:44px}.est-num{text-align:left}.est-amt{grid-column:2 / -1}}
   footer{padding:26px 20px 10px;color:var(--faint);font-size:12px;line-height:1.6;text-align:center}
 </style></head>
 <body>
@@ -99,13 +154,16 @@ export function renderLandingPage(bundle, { pdfUrl, shareUrl }) {
   ${bundle.subtitle ? `<p class="sub">${esc(bundle.subtitle)}</p>` : ''}
   <div class="meta">
     ${bundle.clientName ? `<div>Client<b>${esc(bundle.clientName)}</b></div>` : ''}
+    ${bundle.clientPhone ? `<div>Client phone<b>${esc(bundle.clientPhone)}</b></div>` : ''}
+    ${bundle.clientAddress ? `<div>Address<b>${esc(bundle.clientAddress)}</b></div>` : ''}
     ${bundle.projectName ? `<div>Project<b>${esc(bundle.projectName)}</b></div>` : ''}
     <div>Date<b>${new Date(bundle.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</b></div>
     <div>Products<b>${productCount}</b></div>
+    ${bundle.salesName ? `<div>Your contact<b>${esc(bundle.salesName)}</b>${bundle.salesPhone ? `<a class="tel" href="tel:${esc(bundle.salesPhone.replace(/[^+\d]/g, ''))}">${esc(bundle.salesPhone)}</a>` : ''}</div>` : ''}
   </div>
 </header>
 
-${groups.map((g) => renderGroup(g, shareUrl)).join('')}
+${selection ? renderSelection(selection) : groups.map((g) => renderGroup(g, shareUrl)).join('')}
 
 <footer>
   Specifications are drawn live from the Tile Theory catalogue.<br>
@@ -113,7 +171,7 @@ ${groups.map((g) => renderGroup(g, shareUrl)).join('')}
   <span style="font-size:11px">${esc(shareUrl)}</span>
 </footer>
 
-<div class="dl"><a href="${pdfUrl}" download>Download PDF</a></div>
+<div class="dl"><a href="${pdfUrl}" target="_blank" rel="noopener">View PDF</a> <a href="${pdfUrl}?download=1" download>Download PDF</a></div>
 </body></html>`
 }
 
@@ -139,7 +197,7 @@ function renderBoard(g, shareUrl) {
 
   const mockups = g.renders.map((r) => {
     const placed = (r.render.placements ?? [])
-      .map((pl) => { const p = getProduct(pl.productId); return p ? `${esc(pl.surface)} — ${esc(p.code)}${pl.size ? ` (${esc(pl.size.replace('x', ' × '))} mm)` : ''}` : null })
+      .map((pl) => { const p = getProduct(pl.productId); return p ? `${esc(pl.surface)} — ${esc(p.code)}${pl.size ? ` (${esc(sizeLabel(pl.size))})` : ''}` : null })
       .filter(Boolean)
       .join(' &nbsp;·&nbsp; ')
     const caption = [placed, r.render.description ? esc(r.render.description) : ''].filter(Boolean).join('<br>')
@@ -174,7 +232,7 @@ function renderGroup(g, shareUrl) {
       <div class="body">
         <div class="nm">${esc(p.code)}</div>
         <div class="cd">${esc(p.code)}</div>
-        <div class="sp">${esc(p.type)} · ${esc(p.finish)}<br>${esc(p.size.replace('x', ' × '))} mm · ${esc(p.thickness)}</div>
+        <div class="sp">${esc(p.type)} · ${esc(p.finish)}<br>${esc(sizeLabel(p.size))} · ${esc(p.thickness)}</div>
       </div></div>`).join('')}
   </div>`}
 </section>`

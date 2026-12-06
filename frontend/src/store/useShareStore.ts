@@ -25,6 +25,8 @@ interface ShareState {
   sections: ShareSection[]
   clientName: string
   projectName: string
+  clientPhone: string
+  clientAddress: string
   result: ShareResult | null
   generating: boolean
   error: string | null
@@ -41,6 +43,8 @@ interface ShareState {
 
   setClientName: (v: string) => void
   setProjectName: (v: string) => void
+  setClientPhone: (v: string) => void
+  setClientAddress: (v: string) => void
   generate: (title: string) => Promise<void>
 
   /*
@@ -50,8 +54,14 @@ interface ShareState {
     happens to hold, so it bypasses the tray: the sections are kept apart in
     `direct`, and the tray is left exactly as it was.
   */
-  direct: { sections: ShareSection[]; title: string } | null
+  direct: { sections: ShareSection[]; title: string; format?: 'details' | 'estimate' } | null
   shareNow: (sections: ShareSection[], title: string) => Promise<void>
+  /*
+    A SELECTION OF TILES from the Product Portfolio, as one of two documents:
+    'details' (each tile's specifications and rate) or 'estimate' (rate per
+    sq ft × the area carried on each section, and a total). Straight to the QR.
+  */
+  shareSelection: (sections: ShareSection[], title: string, format: 'details' | 'estimate') => Promise<void>
 }
 
 const same = (a: ShareSection, b: ShareSection) => {
@@ -67,6 +77,8 @@ const same = (a: ShareSection, b: ShareSection) => {
 
 async function postShare(body: {
   title: string; subtitle: string; sections: ShareSection[]; clientName: string; projectName: string
+  clientPhone?: string; clientAddress?: string
+  format?: 'details' | 'estimate'
 }): Promise<{ ok: true; data: ShareResult } | { ok: false; error: string }> {
   const res = await api<ShareResult>('/api/share', { method: 'POST', body, timeoutMs: 30_000 })
   if (res.ok) return res
@@ -83,6 +95,8 @@ export const useShareStore = create<ShareState>((set, get) => ({
   sections: [],
   clientName: '',
   projectName: '',
+  clientPhone: '',
+  clientAddress: '',
   result: null,
   generating: false,
   error: null,
@@ -105,23 +119,37 @@ export const useShareStore = create<ShareState>((set, get) => ({
 
   setClientName: (clientName) => set({ clientName }),
   setProjectName: (projectName) => set({ projectName }),
+  setClientPhone: (clientPhone) => set({ clientPhone }),
+  setClientAddress: (clientAddress) => set({ clientAddress }),
 
   generate: async (title) => {
-    const { sections, clientName, projectName } = get()
+    const { sections, clientName, projectName, clientPhone, clientAddress } = get()
     if (sections.length === 0) {
       set({ error: 'Nothing selected to share.' })
       return
     }
     set({ generating: true, error: null })
-    const res = await postShare({ title, subtitle: 'Selected during your visit', sections, clientName, projectName })
+    const res = await postShare({ title, subtitle: 'Selected during your visit', sections, clientName, projectName, clientPhone, clientAddress })
     if (res.ok) set({ result: res.data, step: 'qr', generating: false })
     else set({ generating: false, error: res.error })
   },
 
   shareNow: async (sections, title) => {
     set({ open: true, step: 'qr', result: null, error: null, generating: true, direct: { sections, title } })
-    const { clientName, projectName } = get()
-    const res = await postShare({ title, subtitle: 'Made in TT Moodboards', sections, clientName, projectName })
+    const { clientName, projectName, clientPhone, clientAddress } = get()
+    const res = await postShare({ title, subtitle: 'Made in TT Moodboards', sections, clientName, projectName, clientPhone, clientAddress })
+    if (res.ok) set({ result: res.data, generating: false })
+    else set({ generating: false, error: res.error })
+  },
+
+  shareSelection: async (sections, title, format) => {
+    set({ open: true, step: 'qr', result: null, error: null, generating: true, direct: { sections, title, format } })
+    const { clientName, projectName, clientPhone, clientAddress } = get()
+    const res = await postShare({
+      title, sections, clientName, projectName, clientPhone, clientAddress, format,
+      /* No tag line: the document says what it is. */
+      subtitle: '',
+    })
     if (res.ok) set({ result: res.data, generating: false })
     else set({ generating: false, error: res.error })
   },

@@ -172,7 +172,7 @@ describe('the 360° job, end to end', () => {
   it('reports its stage, logs the run with prompt version and scores, and takes a rating', async () => {
     const tile = (await request(app).get('/api/catalogue').set(asAdmin())).body.products[0].id
     const draft = await request(app).post('/api/renders/generate').set(asAdmin())
-      .send({ source: 'freestyle', productIds: [tile], description: 'A bathroom' })
+      .send({ source: 'moodboard', productIds: [tile], surfaces: { [tile]: 'Floor' }, description: 'A bathroom' })
     expect(draft.status).toBe(201)
     const kept = await request(app).post(`/api/renders/${draft.body.id}/approve`).set(asAdmin())
       .send({ showroom: { category: 'Bathroom' } })
@@ -213,4 +213,22 @@ describe('the 360° job, end to end', () => {
     await request(app).delete(`/api/showroom/rooms/${roomId}`).set(asAdmin())
     await request(app).delete(`/api/renders/${draft.body.id}`).set(asAdmin())
   }, 60_000)
+})
+
+describe('a 1K panorama that the enhancer will double', () => {
+  it('counts the 2x enhancement toward the width rule, but still demands 2:1', async () => {
+    const { validatePanorama } = await import('../src/ai/panoramaValidate.js')
+    const sharpLib = (await import('sharp')).default
+    const make = async (w: number, h: number) => {
+      const { data, info } = await sharpLib({ create: { width: w, height: h, channels: 3, background: '#8a7f70' } })
+        .composite([{ input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect x="0" y="${h * 0.6}" width="${w}" height="${h * 0.4}" fill="#3a332c"/><circle cx="${w * 0.3}" cy="${h * 0.4}" r="${h * 0.1}" fill="#d9cfc0"/></svg>`) }])
+        .raw().toBuffer({ resolveWithObject: true })
+      return { data, width: info.width, height: info.height, channels: info.channels }
+    }
+    const small = await make(1376, 688)
+    expect((await validatePanorama({ raw: small })).failures).toContain('projection')
+    expect((await validatePanorama({ raw: small, upscale: 2 })).failures).not.toContain('projection')
+    const wrongShape = await make(1376, 774)
+    expect((await validatePanorama({ raw: wrongShape, upscale: 2 })).failures).toContain('projection')
+  })
 })

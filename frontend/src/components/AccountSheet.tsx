@@ -27,8 +27,8 @@ export function AccountSheet() {
   const push = useToastStore((s) => s.push)
 
   /*
-    The account menu the reference carries: Smart Report · Manage Storage ·
-    All Data Sync · Logout · Delete Account (REFERENCE.md §9). The first two
+    The account menu: Smart Report · Dashboard (admins) · All Data Sync ·
+    Logout · Delete Account. Report and Dashboard
     open a pane in place rather than a route, so closing the sheet still leaves
     the owner exactly where they were in the showroom.
   */
@@ -144,7 +144,10 @@ export function AccountSheet() {
 
             <nav className="acct__links">
               <button onClick={() => setPane('report')}>Smart Report</button>
-              <button onClick={() => setPane('storage')}>Manage Storage</button>
+              {/* Admin only — the AI image counts are not shown to a Sales person. */}
+              {user.role === 'admin' && (
+                <button onClick={() => setPane('dashboard')}>Dashboard</button>
+              )}
               <button onClick={syncAll} disabled={syncing}>
                 {syncing ? 'Fetching records…' : 'All Data Sync'}
               </button>

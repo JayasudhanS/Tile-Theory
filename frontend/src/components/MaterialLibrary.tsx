@@ -4,6 +4,7 @@ import { repository } from '../data/repository'
 import { TileImage } from './TileImage'
 import { useUiStore } from '../store/useUiStore'
 import './MaterialLibrary.css'
+import { feet } from '../data/trayLayout'
 
 /*
   THE MATERIAL LIBRARY (spec §15, diagram §10).
@@ -171,7 +172,7 @@ export function MaterialLibrary({
             >
               <span className="mcardx__img"><TileImage product={p} /></span>
               <span className="mcardx__name">{p.name}</span>
-              <span className="mcardx__meta">{p.size.replace('x', '×')}</span>
+              <span className="mcardx__meta">{feet(p.size)}</span>
             </button>
           ))
         )}

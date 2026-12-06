@@ -1,0 +1,1 @@
+ALTER TABLE `showroom_rooms` ADD `layout_room` text;

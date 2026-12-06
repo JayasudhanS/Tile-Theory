@@ -15,7 +15,7 @@ import type { Design, DesignItem } from './types'
 */
 
 export interface Rect { x: number; y: number; w: number; h: number }
-export interface Piece extends Rect { size: string }
+export interface Piece extends Rect { size: string; surface?: string }
 export interface Layout { ids: string[]; at: Record<string, Piece> }
 
 /* The floor is a touch wider than tall (the tray photo is 1162 × 1132). */
@@ -68,33 +68,29 @@ export function parseSize(size: string): [number, number] | null {
 }
 
 const MM_PER_FT = 304.8
-const MM_PER_IN = 25.4
 
 /** A number as short as it can honestly be: whole, or to two places. */
 const trim = (v: number) => String(Math.round(v * 100) / 100)
 
 /*
-  ONE LENGTH, AS A SHOWROOM WOULD SAY IT — exact unless it is within 2% of a
-  round number.
+  ONE LENGTH IN FEET, AS A SHOWROOM WOULD SAY IT — FEET IS THE DEFAULT UNIT.
 
-  The old label rounded to the nearest HALF foot, which made 800 mm "2.5 ft"
-  (it is 2.62) and a 75 mm mini tile "0.5 ft" (it is 0.25 — twice the size).
-  A salesperson quoting from the tray was quoting the rounding. Now 600 mm is
-  still "2 ft" — it is 1.97, and 2 is what anybody would say — but 800 mm is
-  2.62, and 75 mm is 3 in.
+  Snapped to the nearest quarter foot when it is within 3 % of one, because
+  that is the trade name: 300 mm is "1 ft" (it is 0.98), 600 mm "2 ft", 75 mm
+  "0.25 ft". Anything else is exact to two places, so 800 mm is 2.62 ft and
+  never a flattering 2.5 — a salesperson quotes from this label.
+  (The backend says sizes the same way to the image model: ai/tileRules.ts.)
 */
 function snap(v: number): string {
-  const r = Math.round(v)
-  return r > 0 && Math.abs(v - r) / v <= 0.02 ? String(r) : trim(v)
+  const q = Math.round(v * 4) / 4
+  return q > 0 && Math.abs(v - q) / v <= 0.03 ? String(q) : trim(v)
 }
 
-/** "600x1200" → "2 × 4 ft"; "800x800" → "2.62 × 2.62 ft"; "75x300" → "3 × 12 in". */
+/** "600x1200" → "2 × 4 ft"; "800x800" → "2.62 × 2.62 ft"; "75x300" → "0.25 × 1 ft". */
 export function feet(size: string): string {
   const p = parseSize(size)
   if (!p) return size
   const [a, b] = p
-  /* Under about eleven inches a foot is the wrong unit: 0.25 ft means nothing. */
-  if (Math.min(a, b) < MM_PER_FT * 0.9) return `${snap(a / MM_PER_IN)} × ${snap(b / MM_PER_IN)} in`
   return `${snap(a / MM_PER_FT)} × ${snap(b / MM_PER_FT)} ft`
 }
 
@@ -102,6 +98,12 @@ export function feet(size: string): string {
 export function millimetres(size: string): string {
   const p = parseSize(size)
   return p ? `${p[0]} × ${p[1]} mm` : size
+}
+
+/** "600x1200" → "2 × 4 ft (600 × 1200 mm)": feet first, the exact millimetres beside. */
+export function sizeLabel(size: string): string {
+  const p = parseSize(size)
+  return p ? `${feet(size)} (${millimetres(size)})` : size
 }
 
 /** Reshape a sample to a tile's proportions, keeping its width and its place. */
@@ -129,6 +131,7 @@ export function layoutOf(design: Pick<Design, 'items'>, sizeOf: (id: string) => 
     at[it.productId!] = {
       ...fit({ x: it.x * 100, y: it.y * 100, w: it.w * 100, h: it.h * 100 }),
       size: (it as DesignItem & { size?: string }).size || sizeOf(it.productId!),
+      ...(it.surface ? { surface: it.surface } : {}),
     }
   }
   return { ids, at }
@@ -146,6 +149,7 @@ export function toItems(layout: Layout): DesignItem[] {
       rot: 0, z: i,
       tray: true,
       size: p.size,
+      ...(p.surface ? { surface: p.surface } : {}),
     }
   })
 }

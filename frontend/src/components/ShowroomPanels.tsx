@@ -7,6 +7,7 @@ import { categoriesOf, matches, type RoomRecord } from '../data/showroomSearch'
 import { boardPath, moodboardCode } from '../data/ttMoodboards'
 import { useStudioRooms } from '../data/studioRooms'
 import './ShowroomPanels.css'
+import { sizeLabel } from '../data/trayLayout'
 
 /*
   TWO PANELS FOR TT VIRTUAL SHOWROOM — both for LOOKING, neither for editing.
@@ -207,7 +208,7 @@ export function RoomDetails({ record }: { record: RoomRecord | null }) {
                 <li key={`${pl.surface}-${pl.productId}`}>
                   <b>{pl.surface}</b>
                   <span>{p ? `${p.name} · ${p.code}` : 'A tile no longer in the catalogue'}</span>
-                  {pl.size && <small>{pl.size.replace('x', ' × ')} mm</small>}
+                  {pl.size && <small>{sizeLabel(pl.size)}</small>}
                 </li>
               )
             })}

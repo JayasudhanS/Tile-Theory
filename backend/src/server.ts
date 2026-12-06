@@ -36,6 +36,7 @@ import { securityHeaders, noStore, corsOptions } from './security.js'
 import { checkProductionConfig } from './prodCheck.js'
 import { assertSchemaReady } from './db/ready.js'
 import { face } from './render/fonts.js'
+import { cleanSize, tileSample } from './ai/mockups.js'
 
 /*
   A production server refuses to start on a configuration that would quietly
@@ -121,7 +122,23 @@ app.use('/api/assets', assetsRouter)
   phone through a share page, so a session requirement here would break the
   closing ritual exactly as it would on the share page itself.
 */
+/*
+  THE TRAY SAMPLE — public like the photographs it is drawn from. One tile
+  (or sheet) of the product at the size asked, drawn by the very code that
+  lays it in a mockup (ai/mockups.ts tileSample), so the moodboard and the
+  picture can never disagree about what one tile is. Under /assets, because
+  in production only /assets/* is routed to this server besides the API.
+*/
+app.get('/assets/tile-sample/:id', route(async (req, res) => {
+  const p = cache.getProduct(param(req, 'id'))
+  if (!p) throw notFound('Product not found')
+  const size = cleanSize(req.query.size) ?? p.size
+  const webp = await tileSample(p, size)
+  res.type('image/webp').set('Cache-Control', 'public, max-age=86400').send(webp)
+}))
+
 app.use('/assets', assetFileRouter)
+
 
 /* ------------------------------------------------ the owner's work */
 
@@ -322,7 +339,11 @@ app.post('/api/share', requireAuth, route(async (req, res) => {
     throw new ApiError(429, 'Too many shares created in the last hour.')
   }
 
-  const bundle = await createBundle(input)
+  /* Signed with whoever is sharing, as they are now: the PDF says whom to call. */
+  if (input.format && input.sections.some((s) => s.kind !== 'product')) {
+    throw new ApiError(400, 'A tile selection can only hold tiles.')
+  }
+  const bundle = await createBundle({ ...input, salesName: req.user!.name, salesPhone: req.user!.phone })
   const url = `${PUBLIC_URL}/s/${bundle.id}`
   const qr = await QRCode.toDataURL(url, {
     margin: 1, width: 900, errorCorrectionLevel: 'M',
@@ -378,6 +399,7 @@ app.get('/s/:id/pdf', route(async (req, res) => {
     {
       kind: 'share', id: bundle.id, title: bundle.title, subtitle: bundle.subtitle,
       clientName: bundle.clientName, projectName: bundle.projectName,
+      format: bundle.format, salesName: bundle.salesName, salesPhone: bundle.salesPhone,
       createdAt: bundle.createdAt, sections: bundle.sections,
     },
     async () => {
@@ -397,8 +419,13 @@ app.get('/s/:id/pdf', route(async (req, res) => {
     return
   }
 
+  /*
+    INLINE, so the link opens the PDF in the phone's own viewer. As an
+    attachment, WhatsApp's in-app browser and iOS Safari filed it away as a
+    download and the customer saw "nothing happen". ?download=1 still saves it.
+  */
   res.type('application/pdf')
-     .set('Content-Disposition', `attachment; filename="${slug(bundle.title)}.pdf"`)
+     .set('Content-Disposition', `${req.query.download ? 'attachment' : 'inline'}; filename="${slug(bundle.title)}.pdf"`)
      .set('ETag', etag)
      .set('X-Cache', hit ? 'hit' : 'miss')
      .send(body)

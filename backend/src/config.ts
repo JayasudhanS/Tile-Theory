@@ -43,8 +43,52 @@ export const PORT = Number(process.env.PORT ?? 4000)
   reachable from another device — localhost would be useless. In development we
   detect the LAN address; in production PUBLIC_URL is the deployed origin.
 */
-export const PUBLIC_URL =
-  process.env.PUBLIC_URL?.replace(/\/$/, '') ?? `http://${lanAddress()}:${PORT}`
+export const PUBLIC_URL = publicUrl()
+
+/*
+  A PUBLIC_URL pinned to a PRIVATE address this machine no longer has is a
+  dead link in every QR code and WhatsApp share — the customer's phone opens
+  nothing. That is what happened when the network handed this PC a new address
+  (192.168.1.34 → 10.243.108.174, Nov 2026): every PDF link failed. A pinned
+  private address (also as x.x.x.x.nip.io) is now checked against this
+  machine's own; if it is not one of them, the current LAN address is used and
+  the log says so. A public domain is always trusted as written.
+*/
+function publicUrl(): string {
+  const set = process.env.PUBLIC_URL?.replace(/\/$/, '')
+  const fallback = viaHostname(`http://${lanAddress()}:${PORT}`)
+  if (!set) return fallback
+  let host = ''
+  try { host = new URL(set).hostname } catch { return fallback }
+  const ip = /^(\d+\.\d+\.\d+\.\d+)(\.nip\.io)?$/.exec(host)?.[1]
+  const isPrivate = Boolean(ip && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.)/.test(ip))
+  if (!isPrivate) return viaHostname(set)
+  const mine = Object.values(networkInterfaces()).flat().filter((n) => n?.family === 'IPv4').map((n) => n!.address)
+  if (mine.includes(ip!)) return viaHostname(set)
+  const fixed = set.replace(host, host.endsWith('.nip.io') ? `${lanAddress()}.nip.io` : lanAddress())
+  console.warn(`  config   : PUBLIC_URL ${set} is not this machine any more (it has ${mine.join(', ')}); share links use ${fixed}.` +
+    ' A customer outside this Wi-Fi still cannot open a LAN link — set PUBLIC_URL to a public https address for that.')
+  return viaHostname(fixed)
+}
+
+/*
+  WHATSAPP AND A BARE IP. Pasted into WhatsApp, `http://10.133.22.62:4000/s/abc`
+  becomes tappable for the IP alone — the port and the path are left as plain
+  text, so the customer opens nothing useful. A HOSTNAME is linked whole, so a
+  link whose host is a bare IPv4 address is written as `10.133.22.62.nip.io`
+  (nip.io resolves that name straight back to the address; the phone needs
+  ordinary internet DNS). A real domain, localhost and loopback are left alone.
+*/
+function viaHostname(url: string): string {
+  try {
+    const u = new URL(url)
+    if (!/^\d+\.\d+\.\d+\.\d+$/.test(u.hostname) || u.hostname.startsWith('127.')) return url
+    u.hostname = `${u.hostname}.nip.io`
+    return u.toString().replace(/\/$/, '')
+  } catch {
+    return url
+  }
+}
 
 /*
   Where the iPad APP is served from — which is not always where this API is.

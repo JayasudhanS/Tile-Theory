@@ -123,6 +123,13 @@ const bhattacharyya = (a: Float32Array, b: Float32Array) => { let s = 0; for (le
 export async function validatePanorama(opts: {
   /** The finished panorama's pixels (after seam closing and pole easing). */
   raw: Raw
+  /*
+    How much the enhancement step that follows will enlarge it (2 for the
+    usual 2x). "Wide enough to look around in" is about the picture that is
+    kept, so a 1K Nano Banana panorama — 1376 px, kept at 2752 — passes, while
+    the 2:1 shape is still checked on the pixels as drawn.
+  */
+  upscale?: number
   /** seamScore of the model's own picture, before any finishing. */
   seamRaw?: number | null
   /** The approved picture the 360° was made from. */
@@ -140,7 +147,7 @@ export async function validatePanorama(opts: {
   /* projection */
   const ratio = W / H
   if (Math.abs(ratio - 2) > LIMITS.ratioTolerance * 2) failures.push('projection')
-  if (W < LIMITS.minWidth) failures.push('projection')
+  if (W * Math.max(1, opts.upscale ?? 1) < LIMITS.minWidth) failures.push('projection')
 
   /* blank: pure black, or 16×16 blocks with no variation at all */
   const small = await sharp(raw.data, { raw: { width: W, height: H, channels: C as 3 } })

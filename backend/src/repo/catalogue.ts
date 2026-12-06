@@ -31,6 +31,8 @@ export interface ApiProduct {
   price?: number | null; priceUnit?: string
   /** '' until an admin says; in-stock · low-stock · out-of-stock · made-to-order. */
   availability: string; availabilityNote: string
+  /** 'single': the photo is one tile; 'laid': it shows several tiles laid. */
+  faceShows: 'single' | 'laid'
 }
 
 export interface ApiCollection {
@@ -85,6 +87,7 @@ const toProduct = (r: typeof products.$inferSelect, images: string[] = []): ApiP
   imageKey: r.imageKey, textureKey: r.textureKey, applicationKey: r.applicationKey,
   price: r.price, priceUnit: r.priceUnit,
   availability: r.availability, availabilityNote: r.availabilityNote,
+  faceShows: r.faceShows,
 })
 
 const toCollection = (r: typeof collections.$inferSelect): ApiCollection => ({

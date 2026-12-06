@@ -2,10 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { repository } from '../../data/repository'
 import { assetUrl, TileImage } from '../TileImage'
 import { useSpeech } from '../../hooks/useSpeech'
-import {
-  approveMockup, discardMockup, generateMockup, surfaceFor, type Approved,
-} from '../../data/ttMoodboards'
-import { millimetres } from '../../data/trayLayout'
+import { approveMockup, generateMockup } from '../../data/ttMoodboards'
+import { feet } from '../../data/trayLayout'
 import type { Product, Render, RenderSource } from '../../data/types'
 import './AiMockupPanel.css'
 
@@ -24,20 +22,18 @@ import './AiMockupPanel.css'
               Typed, or spoken with the mic (and read back, to check what was
               heard).
     working   The same tiles, and how long it has been.
-    preview   The picture. Regenerate · Swap tiles · Discard · Approve.
-    approve   (a Moodboard only) name and category for TTMockup.
-    showroom  Add this room to TT Virtual Showroom? Asked of the person
-              approving, never assumed: yes, under a category — and the
-              server makes a matching 360° of the same room — or Not now.
-              (Try IVA Custom is a client's own room, so it is not asked.)
-
-  The decisions live in the footer, so Approve is always bottom right.
-  Each new preview replaces the last on the server, so trying ten versions
-  leaves one draft behind, not ten.
+    result    The picture. It is ALREADY in Rendered Mockups — every generated
+              picture is kept the moment it is made (the owner's rule), so
+              there is nothing to approve and nothing to lose. From here:
+              Regenerate · Swap tiles (each adds another picture) · Share to
+              the customer (the board, its tiles and this picture) · Done.
+    more      A Moodboard only, and only if wanted: also add the picture to
+              TTMockup, and/or make it a 360° room in TT Virtual Showroom.
+              Free Style has neither — its pictures stay in Rendered Mockups.
 */
 
 const EXAMPLES = [
-  'A bright, airy bathroom with a walk-in shower and a wooden vanity',
+  'A bright 10 x 10 ft bathroom with a walk-in shower and a wooden vanity',
   'A modern living room with large windows and a low grey sofa',
   'A warm open kitchen with an island and pendant lights',
   'A calm bedroom with soft evening light',
@@ -46,10 +42,10 @@ const CATEGORY_HINTS = ['Living room', 'Bedroom', 'Kitchen', 'Bathroom', 'Dining
 /* Where a room stands in TT Virtual Showroom. */
 const SHOWROOM_CATEGORIES = ['Living room', 'Bedroom', 'Kitchen', 'Bathroom', 'Dining', 'Outdoor', 'Commercial', 'Other']
 
-type Step = 'describe' | 'working' | 'preview' | 'approve' | 'showroom'
+type Step = 'describe' | 'working' | 'result' | 'more'
 
 export function AiMockupPanel({
-  source, tiles, sizes, roomImageKey, roomPreview, boardId, boardName, onClose, onApproved, panelRef,
+  source, tiles, sizes, roomImageKey, roomPreview, boardId, boardName, onClose, onMade, onSent, onShare, panelRef,
 }: {
   source: RenderSource
   /** The board's tiles, in board order. */
@@ -61,14 +57,26 @@ export function AiMockupPanel({
   boardId?: string | null
   boardName?: string
   onClose: () => void
-  onApproved: (result: Approved) => void
+  /** A picture was generated — it is in Rendered Mockups already. */
+  onMade: (render: Render) => void
+  /** The picture was also added to TTMockup and/or TT Virtual Showroom. */
+  onSent: (sent: { render: Render; mockupId?: string | null; mockupName?: string; showroomRoomId?: string | null }) => void
+  /** Share the board with this picture, straight to the QR. */
+  onShare: (render: Render) => void
   panelRef?: React.Ref<HTMLElement>
 }) {
   const [step, setStep] = useState<Step>('describe')
   const [description, setDescription] = useState('')
   /* Swap tiles rotates this, never the board itself. */
   const [order, setOrder] = useState<string[]>(() => tiles.map((t) => t.id))
-  const [draft, setDraft] = useState<Render | null>(null)
+  /*
+    WHERE EACH TILE WENT — read by the server from the customer's own words
+    ("chessboard marble as a floor tile…"), and shown back here once a picture
+    is made. Swap tiles rotates exactly these; a new description starts over.
+  */
+  const [surfaces, setSurfaces] = useState<Record<string, string>>({})
+  useEffect(() => { setSurfaces({}) }, [description])
+  const [made, setMade] = useState<Render | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [elapsed, setElapsed] = useState(0)
@@ -87,25 +95,27 @@ export function AiMockupPanel({
     else if (panelRef) (panelRef as React.MutableRefObject<HTMLElement | null>).current = el
   }
 
-  /* A Moodboard's mockup becomes a TTMockup mockup, which needs these. */
+  /* The optional extras, a Moodboard's only. */
+  const offersMore = source === 'moodboard'
+  const [toMockup, setToMockup] = useState(false)
   const [mockName, setMockName] = useState(boardName ?? '')
   const [category, setCategory] = useState('')
+  const [toShowroom, setToShowroom] = useState(false)
+  const [roomCategory, setRoomCategory] = useState('')
+  const [roomName, setRoomName] = useState('')
   const categories = useMemo(() => {
     const inUse = [...new Set(repository.allRooms().map((r) => r.category))]
     const seen = new Set(inUse.map((c) => c.toLowerCase()))
     return [...inUse, ...CATEGORY_HINTS.filter((h) => !seen.has(h.toLowerCase()))]
   }, [])
-
-  /* TT Virtual Showroom: the category it would stand under, and its name there. */
-  const [roomCategory, setRoomCategory] = useState('')
-  const [roomName, setRoomName] = useState('')
-  const asksShowroom = source !== 'iva'
+  const inMockup = Boolean(made?.mockupId)
+  const inShowroom = Boolean(made?.showroomRoomId)
 
   const byId = useMemo(() => new Map(tiles.map((t) => [t.id, t])), [tiles])
   const placed: { surface: string; product: Product }[] = []
   order.forEach((id, i) => {
     const product = byId.get(id)
-    if (product) placed.push({ surface: surfaceFor(i), product })
+    if (product) placed.push({ surface: surfaces[id] ?? `T${i + 1}`, product })
   })
 
   /* The format a tile will be drawn at: what was set on the board, else its own. */
@@ -127,7 +137,7 @@ export function AiMockupPanel({
   */
   const inFlight = useRef(false)
 
-  async function run(nextOrder: string[]) {
+  async function run(nextOrder: string[], nextSurfaces: Record<string, string> = surfaces) {
     if (inFlight.current) return
     inFlight.current = true
     setError(null)
@@ -140,73 +150,69 @@ export function AiMockupPanel({
     }
     const res = await generateMockup({
       source, productIds: nextOrder, sizes: chosen, description, roomImageKey, boardId,
-      name: boardName, replaces: draft?.id ?? null,
+      /* Only a Swap sends surfaces (the last picture's, rotated); otherwise the description decides. */
+      ...(Object.keys(nextSurfaces).length ? { surfaces: nextSurfaces } : {}),
+      name: boardName ? `${boardName} — mockup` : undefined,
     }).finally(() => { inFlight.current = false })
     if (!res.ok) {
       setError(res.offline ? 'Cannot reach the Tile Theory server.' : res.error)
-      setStep(draft ? 'preview' : 'describe')
+      setStep(made ? 'result' : 'describe')
       return
     }
     setOrder(nextOrder)
-    setDraft(res.data)
-    setStep('preview')
+    setSurfaces(Object.fromEntries((res.data.placements ?? []).map((p) => [p.productId, p.surface])))
+    setMade(res.data)
+    /* A new picture has not been sent anywhere else yet. */
+    setToMockup(false); setToShowroom(false)
+    setStep('result')
+    onMade(res.data)
   }
 
   useEffect(() => {
-    if (step === 'preview') {
+    if (step === 'result') {
       self.current?.scrollIntoView({ behavior: 'smooth', inline: 'end', block: 'nearest' })
     }
   }, [step])
 
   const regenerate = () => run(order)
-  const swapTiles = () => run([...order.slice(1), order[0]!])
-
-  async function discard() {
-    if (draft) await discardMockup(draft.id)
-    setDraft(null)
-    setStep('describe')
+  /* Swap tiles: each tile takes the NEXT tile's surface — the user's surfaces, rotated, none invented. */
+  const swapTiles = () => {
+    const assigned = order.filter((id) => surfaces[id])
+    if (assigned.length < 2) return run(order)
+    const next = { ...surfaces }
+    assigned.forEach((id, i) => { next[id] = surfaces[assigned[(i + 1) % assigned.length]!]! })
+    return run(order, next)
   }
 
-  const keptName = source === 'moodboard' ? mockName.trim() : (boardName ? `${boardName} — mockup` : '')
+  function openMore() {
+    setError(null)
+    const guess = SHOWROOM_CATEGORIES.find((c) => c.toLowerCase() === category.trim().toLowerCase()) ?? ''
+    if (!roomCategory) setRoomCategory(guess)
+    if (!roomName) setRoomName(mockName.trim() || boardName || 'Studio room')
+    setStep('more')
+  }
 
-  async function approve() {
-    if (!draft) return
-    if (source === 'moodboard' && step === 'preview') { setStep('approve'); return }
-    if (source === 'moodboard' && (!mockName.trim() || !category.trim())) {
+  /* Send it on — to TTMockup, to the showroom, or both. Each happens once. */
+  async function sendOn() {
+    if (!made) return
+    const wantsMockup = toMockup && !inMockup
+    const wantsRoom = toShowroom && !inShowroom
+    if (!wantsMockup && !wantsRoom) { setError('Tick TTMockup, the showroom, or both.'); return }
+    if (wantsMockup && (!mockName.trim() || !category.trim())) {
       setError('Give the mockup a name and a category — TTMockup files it under that category.')
       return
     }
-    /* Then the question: should it join TT Virtual Showroom? */
-    if (asksShowroom && step !== 'showroom') {
-      setError(null)
-      const guess = SHOWROOM_CATEGORIES.find((c) => c.toLowerCase() === category.trim().toLowerCase()) ?? ''
-      if (!roomCategory) setRoomCategory(guess)
-      if (!roomName) setRoomName(keptName || 'Studio room')
-      setStep('showroom')
-      return
-    }
-    await keep(null)
-  }
-
-  /* Approve for real — with the showroom's yes (and its category), or without. */
-  async function keep(showroom: { category: string; name?: string } | null) {
-    if (!draft) return
+    if (wantsRoom && !roomCategory) { setError('Choose where the room goes in the showroom.'); return }
     setBusy(true); setError(null)
-    const res = await approveMockup(draft.id, {
-      ...(source === 'moodboard'
-        ? { name: mockName.trim(), category: category.trim(), description }
-        : { name: keptName || undefined }),
-      showroom,
+    const res = await approveMockup(made.id, {
+      ttmockup: wantsMockup ? { name: mockName.trim(), category: category.trim(), description } : null,
+      showroom: wantsRoom ? { category: roomCategory, name: roomName.trim() || undefined } : null,
     })
     setBusy(false)
     if (!res.ok) { setError(res.error); return }
-    onApproved(res.data)
-  }
-
-  /* Closing with an unapproved preview throws it away rather than leaving it. */
-  async function close() {
-    if (draft && step !== 'working') await discardMockup(draft.id)
-    onClose()
+    setMade(res.data.render)
+    onSent({ render: res.data.render, mockupId: res.data.mockupId, mockupName: mockName.trim(), showroomRoomId: res.data.showroomRoomId })
+    setStep('result')
   }
 
   useEffect(() => {
@@ -214,28 +220,24 @@ export function AiMockupPanel({
       if (e.key !== 'Escape' || step === 'working') return
       /* Typing in the description is not a request to close the panel. */
       if (e.target instanceof Element && e.target.closest('textarea, input')) return
-      void close()
+      onClose()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   })
 
-  const where = source === 'moodboard' ? 'TTMockup' : 'Rendered Mockups'
   const n = placed.length
   const title = step === 'describe' ? 'Describe the room'
     : step === 'working' ? 'Making the mockup…'
-    : step === 'approve' ? 'Save to TTMockup'
-    : step === 'showroom' ? 'Add to TT Virtual Showroom?'
-    : 'Preview'
+    : step === 'more' ? 'Add it somewhere else too?'
+    : 'Your mockup'
   const lede = step === 'describe'
     ? `The AI lays your ${n} tile${n === 1 ? '' : 's'} into it, at the sizes set on the board.`
     : step === 'working'
       ? `Laying ${n} tile${n === 1 ? '' : 's'} into the room.`
-      : step === 'preview'
-        ? 'Happy with it? Approve to keep it, or try another arrangement.'
-        : step === 'showroom'
-          ? `It is kept in ${where} either way. Say yes and it also becomes a room in the showroom, with a 360° view of the same room.`
-          : `Name it and file it — it appears in ${where}.`
+      : step === 'more'
+        ? 'Both are optional. The picture stays in Rendered Mockups whatever you choose.'
+        : 'Saved to Rendered Mockups. Share it with the customer, or try another arrangement.'
 
   return (
     <aside className={`bb2__col aip is-${step}`} ref={setSelf} aria-label="Create a mockup with AI">
@@ -245,100 +247,123 @@ export function AiMockupPanel({
           <h2>{title}</h2>
           <p>{lede}</p>
         </div>
-        <button className="bb2__panelclose" onClick={() => void close()} disabled={step === 'working'}
+        <button className="bb2__panelclose" onClick={onClose} disabled={step === 'working'}
           aria-label="Close the mockup panel">×</button>
       </header>
 
       <div className="aip__scroll scroll">
         {/* THE PICTURE LEADS once there is one: it is what the step is about, and
             on a short screen the tile list under it can scroll out of the way. */}
-        {/* ------------------------------------------------------ preview */}
-        {(step === 'preview' || step === 'approve' || step === 'showroom') && draft && (
+        {(step === 'result' || step === 'more') && made && (
           <section className="aip__sect">
             <figure className="aip__figure">
-              <img src={assetUrl(draft.imageKey, 'full')} alt="The generated mockup" />
-              {draft.sample && <figcaption>Sample — AI is not connected, so this was composed locally.</figcaption>}
-              {!draft.sample && draft.enhanced && (
-                <figcaption className="aip__enhanced">
-                  {draft.enhancedBy === 'realesrgan' ? 'Enhanced 2× with Real-ESRGAN' : 'Enhanced 2× (sharpened)'}
+              <img src={assetUrl(made.imageKey, 'full')} alt="The generated mockup" />
+              {made.sample && <figcaption>Sample — AI is not connected, so this was composed locally.</figcaption>}
+              {/* What it was drawn to — the thing a client asks next ("how many tiles is that?"). */}
+              {!made.sample && made.scale && (
+                <figcaption className="aip__scale">
+                  Room {made.scale.room.label}{made.scale.room.stated ? '' : ' (typical size)'}
+                  {made.scale.floor && (
+                    <> · floor {count(made.scale.floor.across)} × {count(made.scale.floor.deep)} tiles of {feet(made.scale.floor.size)}</>
+                  )}
                 </figcaption>
               )}
             </figure>
+            {step === 'result' && (inMockup || inShowroom) && (
+              <p className="aip__quiet">
+                {[inMockup && 'Also in TTMockup', inShowroom && 'its 360° room is in TT Virtual Showroom (ready in a minute or two)']
+                  .filter(Boolean).join(' · ')}
+              </p>
+            )}
           </section>
         )}
 
-        {step === 'showroom' && (
-          <section className="aip__sect aip__approve aip__showroom">
-            <h3 className="aip__label">Where does it go in the showroom?</h3>
-            <div className="aip__cats" role="radiogroup" aria-label="Showroom category">
-              {SHOWROOM_CATEGORIES.map((c) => (
-                <button type="button" key={c} role="radio" aria-checked={roomCategory === c}
-                  className={roomCategory === c ? 'is-on' : ''} onClick={() => setRoomCategory(c)}>{c}</button>
-              ))}
-            </div>
-            <label>
-              <span>Name in the showroom</span>
-              <input name="showroom-name" autoComplete="off" value={roomName} maxLength={160}
-                onChange={(e) => setRoomName(e.target.value)} placeholder="Calm marble bathroom" />
-            </label>
-            <p className="aip__quiet">
-              The 360° view is made from this picture and the same tiles, then enhanced — it takes a minute
-              or two, and appears in TT Virtual Showroom when it is ready.
-            </p>
-          </section>
-        )}
+        {step === 'more' && (
+          <>
+            <section className="aip__sect aip__approve">
+              <label className="aip__opt">
+                <input type="checkbox" name="to-ttmockup" checked={toMockup || inMockup} disabled={inMockup}
+                  onChange={(e) => setToMockup(e.target.checked)} />
+                <span><b>Add to TTMockup</b><em>{inMockup ? 'Already there.' : 'A copy of the picture, filed under a category, with these tiles as its tiles used.'}</em></span>
+              </label>
+              {toMockup && !inMockup && (
+                <>
+                  <label>
+                    <span>Name in TTMockup</span>
+                    <input name="mockup-name" autoComplete="off" value={mockName} maxLength={160}
+                      onChange={(e) => setMockName(e.target.value)} placeholder="Marble bathroom" />
+                  </label>
+                  <label>
+                    <span>Category</span>
+                    <input name="mockup-category" autoComplete="off" value={category} maxLength={80}
+                      onChange={(e) => setCategory(e.target.value)} placeholder="Bathroom" />
+                  </label>
+                  <div className="aip__cats">
+                    {categories.map((c) => (
+                      <button type="button" key={c} className={category.toLowerCase() === c.toLowerCase() ? 'is-on' : ''}
+                        onClick={() => setCategory(c)}>{c}</button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </section>
 
-        {step === 'approve' && (
-          <section className="aip__sect aip__approve">
-            <label>
-              <span>Name in TTMockup</span>
-              <input name="mockup-name" autoComplete="off" value={mockName} maxLength={160}
-                onChange={(e) => setMockName(e.target.value)} placeholder="Marble bathroom" autoFocus />
-            </label>
-            <label>
-              <span>Category</span>
-              <input name="mockup-category" autoComplete="off" value={category} maxLength={80}
-                onChange={(e) => setCategory(e.target.value)} placeholder="Bathroom" />
-            </label>
-            <div className="aip__cats">
-              {categories.map((c) => (
-                <button type="button" key={c} className={category.toLowerCase() === c.toLowerCase() ? 'is-on' : ''}
-                  onClick={() => setCategory(c)}>{c}</button>
-              ))}
-            </div>
-          </section>
+            <section className="aip__sect aip__approve aip__showroom">
+              <label className="aip__opt">
+                <input type="checkbox" name="to-showroom" checked={toShowroom || inShowroom} disabled={inShowroom}
+                  onChange={(e) => setToShowroom(e.target.checked)} />
+                <span><b>Make a 360° room in TT Virtual Showroom</b><em>{inShowroom ? 'Already there.' : 'The same room with the same tiles, all the way round. It takes a minute or two.'}</em></span>
+              </label>
+              {toShowroom && !inShowroom && (
+                <>
+                  <div className="aip__cats" role="radiogroup" aria-label="Showroom category">
+                    {SHOWROOM_CATEGORIES.map((c) => (
+                      <button type="button" key={c} role="radio" aria-checked={roomCategory === c}
+                        className={roomCategory === c ? 'is-on' : ''} onClick={() => setRoomCategory(c)}>{c}</button>
+                    ))}
+                  </div>
+                  <label>
+                    <span>Name in the showroom</span>
+                    <input name="showroom-name" autoComplete="off" value={roomName} maxLength={160}
+                      onChange={(e) => setRoomName(e.target.value)} placeholder="Calm marble bathroom" />
+                  </label>
+                </>
+              )}
+            </section>
+          </>
         )}
-
 
         {/* ------------------------------------------------ which tile where */}
-        <section className="aip__sect">
-          <h3 className="aip__label">Tiles in this room <em>{n}</em></h3>
-          <ol className="aip__placed" aria-label="Where each tile goes">
-            {roomImageKey && roomPreview && (
-              <li className="aip__room">
-                <img src={roomPreview} alt="" />
-                <span><b>Their room</b><strong>Kept as it is</strong><em>Your photo</em></span>
-              </li>
-            )}
-            {placed.map(({ surface, product }, i) => (
-              <li key={product.id}>
-                <span className="aip__face"><TileImage product={product} /><i>{i + 1}</i></span>
-                <span className="aip__what">
-                  <b>{surface}</b>
-                  <strong>{product.name}</strong>
-                  <em>{millimetres(sizeOf(product))}</em>
-                </span>
-              </li>
-            ))}
-          </ol>
-        </section>
+        {step !== 'more' && (
+          <section className="aip__sect">
+            <h3 className="aip__label">Tiles in this room <em>{n}</em></h3>
+            <ol className="aip__placed" aria-label="Where each tile goes">
+              {roomImageKey && roomPreview && (
+                <li className="aip__room">
+                  <img src={roomPreview} alt="" />
+                  <span><b>Their room</b><strong>Kept as it is</strong><em>Your photo</em></span>
+                </li>
+              )}
+              {placed.map(({ surface, product }, i) => (
+                <li key={product.id}>
+                  <span className="aip__face"><TileImage product={product} /><i>{i + 1}</i></span>
+                  <span className="aip__what">
+                    <b>{surface}</b>
+                    <strong>{product.name}</strong>
+                    <em>{feet(sizeOf(product))}</em>
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
 
         {/* ----------------------------------------------------- describe */}
         {step === 'describe' && (
           <>
             <section className="aip__sect">
               <label className="aip__label" htmlFor="aip-desc">
-                {roomImageKey ? 'What should their room become?' : 'What kind of room, and how should it feel?'}
+                {roomImageKey ? 'What should their room become?' : 'What kind of room, what size, and how should it feel?'}
               </label>
               <div className="aip__field">
                 <textarea
@@ -348,7 +373,9 @@ export function AiMockupPanel({
                   rows={5}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder={roomImageKey ? 'Finish this room as a bright living room with a low sofa' : EXAMPLES[0]}
+                  placeholder={roomImageKey
+                    ? 'Finish this room as a bright living room — chessboard marble on the floor, sand diagonal on the walls'
+                    : 'A 10 x 15 ft bathroom — chessboard marble as the floor, sand diagonal ceramic on the walls, black penny round as a highlighter'}
                   maxLength={1200}
                 />
                 <div className="aip__tools">
@@ -398,46 +425,40 @@ export function AiMockupPanel({
       <footer className="aip__foot">
         {step === 'describe' && (
           <>
-            <button className="aip__ghost" onClick={() => void close()}>Cancel</button>
+            <button className="aip__ghost" onClick={onClose}>Cancel</button>
             <span className="aip__grow" />
             <button className="aip__primary" onClick={() => run(order)} disabled={n === 0}>
               <SparkGlyph /> Generate mockup
             </button>
           </>
         )}
-        {step === 'preview' && (
+        {step === 'result' && made && (
           <>
-            <button className="aip__ghost" onClick={discard}>Discard</button>
+            <button className="aip__ghost" onClick={onClose}>Done</button>
             <span className="aip__grow" />
             <button className="aip__second" onClick={regenerate}><RedoGlyph /> Regenerate</button>
             <button className="aip__second" onClick={swapTiles} disabled={order.length < 2}
               title={order.length < 2 ? 'Add a second tile to the board to swap' : 'Try the tiles in another arrangement'}>
               <SwapGlyph /> Swap tiles
             </button>
-            <button className="aip__primary" onClick={approve} disabled={busy}>
-              <TickGlyph /> Approve
+            {offersMore && !(inMockup && inShowroom) && (
+              <button className="aip__second" onClick={openMore}
+                title="Optional: also add it to TTMockup, or make its 360° room">
+                <PlusGlyph /> TTMockup / 360°
+              </button>
+            )}
+            <button className="aip__primary" onClick={() => onShare(made)}>
+              <ShareGlyph /> Share to customer
             </button>
           </>
         )}
-        {step === 'approve' && (
+        {step === 'more' && (
           <>
-            <button className="aip__ghost" onClick={() => setStep('preview')} disabled={busy}>Back</button>
+            <button className="aip__ghost" onClick={() => { setError(null); setStep('result') }} disabled={busy}>Back</button>
             <span className="aip__grow" />
-            <button className="aip__primary" onClick={approve} disabled={busy}>
-              {busy ? 'Saving…' : asksShowroom ? 'Next' : `Save to ${where}`}
-            </button>
-          </>
-        )}
-        {step === 'showroom' && (
-          <>
-            <button className="aip__ghost" onClick={() => setStep(source === 'moodboard' ? 'approve' : 'preview')} disabled={busy}>Back</button>
-            <span className="aip__grow" />
-            <button className="aip__second" onClick={() => void keep(null)} disabled={busy}>
-              Not now
-            </button>
-            <button className="aip__primary" disabled={busy || !roomCategory}
-              onClick={() => void keep({ category: roomCategory, name: roomName.trim() || undefined })}>
-              {busy ? 'Saving…' : 'Add to showroom'}
+            <button className="aip__primary" disabled={busy || !((toMockup && !inMockup) || (toShowroom && !inShowroom))}
+              onClick={() => void sendOn()}>
+              {busy ? 'Adding…' : <><TickGlyph /> Add</>}
             </button>
           </>
         )}
@@ -447,6 +468,9 @@ export function AiMockupPanel({
   )
 }
 
+/* 10 → "10", 7.33 → "7.3": a tile count, as someone would say it. */
+const count = (v: number) => (Math.abs(v - Math.round(v)) < 0.05 ? String(Math.round(v)) : v.toFixed(1))
+
 const G = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const }
 function MicGlyph() { return <svg viewBox="0 0 24 24" width="17" height="17" {...G}><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg> }
 function SpeakerGlyph() { return <svg viewBox="0 0 24 24" width="17" height="17" {...G}><path d="M4 9.5h3.5L12 5.5v13L7.5 14.5H4z" /><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" /></svg> }
@@ -454,3 +478,5 @@ function SparkGlyph() { return <svg viewBox="0 0 24 24" width="18" height="18" {
 function RedoGlyph() { return <svg viewBox="0 0 24 24" width="17" height="17" {...G}><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3" /><path d="M19.5 4.5v4.2h-4.2" /></svg> }
 function SwapGlyph() { return <svg viewBox="0 0 24 24" width="17" height="17" {...G}><path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5" /></svg> }
 function TickGlyph() { return <svg viewBox="0 0 24 24" width="17" height="17" {...G}><path d="M5 12.5l4.5 4.5L19 7.5" /></svg> }
+function PlusGlyph() { return <svg viewBox="0 0 24 24" width="17" height="17" {...G}><path d="M12 5v14M5 12h14" /></svg> }
+function ShareGlyph() { return <svg viewBox="0 0 24 24" width="17" height="17" {...G}><circle cx="17.5" cy="5.8" r="2.5" /><circle cx="6.5" cy="12" r="2.5" /><circle cx="17.5" cy="18.2" r="2.5" /><path d="M8.8 10.7l6.4-3.6M8.8 13.3l6.4 3.6" /></svg> }

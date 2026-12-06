@@ -29,7 +29,19 @@ type Session = {
 
 export function AccountScreen() {
   const navigate = useNavigate()
-  const { user, status, changePassword, busy, error, clearError, logout } = useAuthStore()
+  const { user, status, changePassword, busy, error, clearError, logout, refreshMe } = useAuthStore()
+  const [phone, setPhone] = useState(user?.phone ?? '')
+  const [contactBusy, setContactBusy] = useState(false)
+  useEffect(() => { setPhone(user?.phone ?? '') }, [user?.phone])
+  async function saveContact(e: React.FormEvent) {
+    e.preventDefault()
+    setContactBusy(true)
+    const res = await api('/api/auth/me', { method: 'PATCH', body: { phone: phone.trim() } })
+    setContactBusy(false)
+    if (!res.ok) { push(res.error); return }
+    await refreshMe()
+    push(phone.trim() ? 'Phone number saved — it will be on the PDFs you share' : 'Phone number removed')
+  }
   const push = useToastStore((s) => s.push)
 
   const [sessions, setSessions] = useState<Session[] | null>(null)
@@ -93,6 +105,24 @@ export function AccountScreen() {
           {user.role === 'admin' && (
             <button className="acs__portal" onClick={() => navigate('/admin')}>Admin portal</button>
           )}
+        </section>
+
+        <section className="acs__card">
+          <h3 className="acs__h">Your contact on shared PDFs</h3>
+          <p className="acs__say">
+            Every PDF you share carries your name ({user.name}) and this phone number, so the
+            client knows whom to call.
+          </p>
+          <form className="adrw__form acs__form" onSubmit={saveContact}>
+            <label className="adrw__field">
+              <span>Phone number</span>
+              <input name="my-phone" autoComplete="tel" inputMode="tel" value={phone} maxLength={24}
+                onChange={(e) => setPhone(e.target.value)} placeholder="e.g. +91 98765 43210" />
+            </label>
+            <button className="btn btn--primary" type="submit" disabled={contactBusy || phone.trim() === (user.phone ?? '')}>
+              {contactBusy ? 'Saving…' : 'Save phone number'}
+            </button>
+          </form>
         </section>
 
         <section className="acs__card">

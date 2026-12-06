@@ -2,7 +2,8 @@ import sharp from 'sharp'
 import { storage } from '../storage/index.js'
 import { tileFaceSvg } from '../render/tileFace.js'
 import { getProduct, getCollection } from '../repo/cache.js'
-import { composeBoard, type BoardTile } from '../render/boardImage.js'
+import { composeBoard, isStrip, type BoardTile } from '../render/boardImage.js'
+import { findRepeat } from '../ai/tileStage.js'
 import type { ApiProduct } from '../repo/catalogue.js'
 
 /*
@@ -162,15 +163,63 @@ export async function tileFace(p: ApiProduct): Promise<Buffer> {
   return sharp(Buffer.from(tileFaceSvg(p, 1024))).png().toBuffer()
 }
 
+/*
+  ONE TILE FOR A STRIP. The board draws a mini format (100 × 300, 75 × 300) as
+  two strips, each standing for ONE tile. A photograph of the tile already
+  laid would fill a strip with a slice across several tiles, cut off at both
+  edges — so for a laid face the strip gets a single tile cut from it: the
+  repeat findRepeat measures, placed on the face's own joint lines, and turned
+  to lie along the strip.
+*/
+export async function oneTileOf(face: Buffer): Promise<Buffer> {
+  const r = await findRepeat(face).catch(() => null)
+  if (!r) return face
+  const { data, info } = await sharp(face).removeAlpha().greyscale().raw().toBuffer({ resolveWithObject: true })
+  const W = info.width, H = info.height
+  const px = Math.round(r.px), py = Math.round(r.py)
+  if (px < 8 || py < 8 || px > W || py > H) return face
+  /* Where the joints fall: the phase whose lines carry the most edge. */
+  const colEdge = new Float64Array(W), rowEdge = new Float64Array(H)
+  for (let y = 0; y < H - 1; y++) for (let x = 0; x < W - 1; x++) {
+    const i = y * W + x
+    colEdge[x] = colEdge[x]! + Math.abs(data[i + 1]! - data[i]!)
+  }
+  const phase = (edge: Float64Array, period: number, n: number) => {
+    let best = 0, at = 0
+    for (let p = 0; p < period; p++) {
+      let s = 0
+      for (let k = p; k < n; k += period) s += edge[k]!
+      if (s > best) { best = s; at = p }
+    }
+    return at
+  }
+  const x0 = phase(colEdge, px, W)
+  /* Rows are measured inside that one column, since columns may be staggered. */
+  const xa = Math.min(W - px, x0)
+  for (let y = 0; y < H - 1; y++) for (let x = xa; x < xa + px; x++) {
+    const i = y * W + x
+    rowEdge[y] = rowEdge[y]! + Math.abs(data[i + W]! - data[i]!)
+  }
+  const y0 = phase(rowEdge, py, H)
+  const left = x0 + px <= W ? x0 : Math.max(0, x0 - px)
+  const top = y0 + py <= H ? y0 : Math.max(0, y0 - py)
+  let tile = sharp(face).extract({ left, top, width: Math.min(px, W - left), height: Math.min(py, H - top) })
+  /* A strip lies across the board; a tall tile is turned to lie with it. */
+  if (py > px) tile = sharp(await tile.toBuffer()).rotate(90)
+  return tile.png().toBuffer()
+}
+
 export async function boardTiles(facts: TileFacts[]): Promise<BoardTile[]> {
   const tiles: BoardTile[] = []
   for (const f of facts) {
+    const face = await tileFace(f.product)
+    const strip = isStrip(f.product.size) && f.product.faceShows === 'laid'
     tiles.push({
       name: f.title,
       surface: f.surface,
       size: f.product.size,
       sizes: f.sizes,
-      face: await tileFace(f.product),
+      face: strip ? await oneTileOf(face) : face,
     })
   }
   return tiles

@@ -10,9 +10,10 @@ import * as cache from '../repo/cache.js'
 import type { ApiProduct } from '../repo/catalogue.js'
 import { generateImage, imageAiStatus, type ReferenceImage } from '../ai/imageGen.js'
 import { laidTile, tileReference } from '../ai/mockups.js'
-import { renderPanoStage, panoRoomFrom, type LaidTile } from '../ai/tileStage.js'
+import { lockPicture } from '../ai/mockupPicture.js'
+import { renderPanoStage, panoRoomFrom, panoRoomOf, type LaidTile } from '../ai/tileStage.js'
 import { finishPanorama, encodeRaw, rollHalf, seamMask, SEAM_REPAIR_PROMPT } from '../ai/panorama.js'
-import { enhanceImage } from '../ai/enhance.js'
+import { enhanceImage, upscalerFor } from '../ai/enhance.js'
 import { analyseRoom, type RoomAnalysis } from '../ai/roomAnalysis.js'
 import { buildPanoramaBrief, PROMPT_VERSION } from '../ai/panoramaPrompt.js'
 import { validatePanorama, VALIDATION_VERSION } from '../ai/panoramaValidate.js'
@@ -137,6 +138,8 @@ export async function createRoom(input: {
   source: string
   boardId: string | null
   createdBy: string
+  /** The room the mockup's layout was drawn in, when it was drawn from one. */
+  layoutRoom?: { widthM: number; depthM: number; heightM: number } | null
 }): Promise<ShowroomRoomRow> {
   const original = await storage.get(`${input.imageKey}/full.webp`)
   if (!original) throw new Error('The approved picture could not be found.')
@@ -156,6 +159,7 @@ export async function createRoom(input: {
     placements: input.placements,
     enhanced: false,
     stage: 'pending',
+    layoutRoom: input.layoutRoom ?? null,
     source: input.source,
     boardId: input.boardId,
     createdBy: input.createdBy,
@@ -190,16 +194,19 @@ export async function retryPanorama(id: string) {
 }
 
 /*
-  Only the 2.x OpenAI image models draw a 2:1 picture; anything else would be
-  cropped or padded into something that is not a panorama at all. The mock
-  provider is let through so the flow can be tried without a key.
+  Which models can draw a 360°. The 2.x OpenAI models take an exact 2:1 size.
+  Gemini (Nano Banana) has no 2:1, so it is asked for 16:9 — the nearest it
+  draws — and finishPanorama stretches every picture to exact 2:1 and closes
+  the wrap seam, as it does for any model. The 1.x OpenAI models take only
+  three fixed sizes and stay refused. The mock provider is let through so the
+  flow can be tried without a key.
 */
-function panoramaProblem(): string | null {
+export function panoramaProblem(): string | null {
   const s = imageAiStatus()
   if (!s.configured) return `AI is not set up. ${s.problem ?? ''}`.trim()
-  if (s.provider === 'mock') return null
+  if (s.provider === 'mock' || s.provider === 'gemini') return null
   if (s.provider !== 'openai' || !/^gpt-image-(2|[3-9])/.test(s.model ?? '')) {
-    return `A 360° room needs an OpenAI gpt-image-2.x model; this server uses ${s.provider ?? 'nothing'} / ${s.model ?? '—'}.`
+    return `A 360° room needs Nano Banana (Gemini) or an OpenAI gpt-image-2.x model; this server uses ${s.provider ?? 'nothing'} / ${s.model ?? '—'}.`
   }
   return null
 }
@@ -322,7 +329,8 @@ async function makePanorama(id: string) {
       }
       const laidOn = new Map<string, LaidTile>()
       for (const p of placed) if (!laidOn.has(p.surface)) laidOn.set(p.surface, (await laidTile(p.product, p.size)).tile)
-      const box = panoRoomFrom(analysis.geometry)
+      /* The mockup's own room when it is known — the same tiles, the same count; otherwise the estimate. */
+      const box = row.layoutRoom ? panoRoomOf(row.layoutRoom) : panoRoomFrom(analysis.geometry)
       const images: ReferenceImage[] = [
         {
           data: await renderPanoStage({ floor: laidOn.get('Floor'), walls: laidOn.get('Walls'), feature: laidOn.get('Feature wall') }, 2048, box),
@@ -336,13 +344,16 @@ async function makePanorama(id: string) {
         },
       ]
       const laid = new Set<string>()
+      const motif = new Map<string, { nx: number; ny: number }>()
       for (const p of placed) {
         const ref = await tileReference(p.product, p.size)
         if (ref.laid) laid.add(p.product.id)
+        if (ref.motif) motif.set(p.product.id, ref.motif)
         images.push(ref)
       }
       const brief = buildPanoramaBrief({
-        category: row.category, description: row.description, analysis, placed, laid, offset: 2,
+        category: row.category, description: row.description, analysis, placed, laid, motif, offset: 2,
+        room: { widthM: box.halfW * 2, depthM: box.halfD * 2, heightM: box.height, known: Boolean(row.layoutRoom) },
       })
       const cost = panoramaCost()
       const params = {
@@ -390,6 +401,8 @@ async function makePanorama(id: string) {
       const floor = laidOn.get('Floor')
       const validation = await validatePanorama({
         raw,
+        /* enhanceImage below always doubles it (up to 7680 px). */
+        upscale: Math.min(2, 7680 / raw.width),
         seamRaw: seamBefore,
         original: flat,
         fovDeg: analysis.geometry.fovDeg,
@@ -416,8 +429,15 @@ async function makePanorama(id: string) {
       /* Enhance and keep. */
       const tf = Date.now()
       const finished = await encodeRaw(raw).png().toBuffer()
-      const enhanced = await enhanceImage(finished, { wrap: true })
-      const processed = await processImage(enhanced.data, 'pano', 'showroom-360', { minLongSide: 2048 })
+      const enhanced = await enhanceImage(finished, { wrap: true, fast: upscalerFor('panorama') === 'fast' })
+      /*
+        The tiles' own detail, put back from their photographs wherever the
+        panorama still shows the layout it was given (ai/tileLock.ts) — at the
+        full size it is kept at, so standing in the room and zooming in shows
+        the real tile, not an upscaler's idea of one.
+      */
+      const locked = enforced ? await lockPicture(enhanced.data, placed, { kind: 'pano', room: box }, { wrap: true }) : null
+      const processed = await processImage(locked?.data ?? enhanced.data, 'pano', 'showroom-360', { minLongSide: 2048 })
       const asset = await assetsRepo.recordAsset(processed, 'pano', 'showroom-360')
       timings.finishing = Date.now() - tf
       timings.total = Date.now() - t0
@@ -435,11 +455,12 @@ async function makePanorama(id: string) {
         status: 'completed',
         panoKey: asset.storageKey,
         timings,
-        validation: { ...validation, enforced, enhancedBy: enhanced.method } as unknown as Record<string, unknown>,
+        validation: { ...validation, enforced, enhancedBy: enhanced.method, tileLock: locked ? { coverage: Math.round(locked.coverage * 1000) / 1000, shiftPx: locked.shift } : null } as unknown as Record<string, unknown>,
       })
       console.log(`  showroom : ${row.name} — 360° ready in ${Math.round(timings.total / 1000)}s ` +
         `(${processed.width}×${processed.height}, seam ${seamAfter.toFixed(2)}, score ${validation.score}, ` +
-        `analysis ${analysis.source}, ${enhanced.enhanced ? `enhanced: ${enhanced.method}` : `not enhanced: ${enhanced.note}`})`)
+        `analysis ${analysis.source}, ${enhanced.enhanced ? `enhanced: ${enhanced.method}` : `not enhanced: ${enhanced.note}`}` +
+        `${locked ? `, tile detail on ${Math.round(locked.coverage * 100)}% of the tiled area` : ''})`)
       return
     } catch (err) {
       const category = err instanceof StageError ? err.category : 'internal'

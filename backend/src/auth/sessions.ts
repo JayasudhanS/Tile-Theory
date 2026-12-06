@@ -29,11 +29,13 @@ export interface AuthedUser {
   id: string
   email: string
   name: string
+  /** Printed with the name on PDFs this person shares; '' until set. */
+  phone: string
   role: 'owner' | 'admin'
 }
 
 export const publicUser = (u: UserRow): AuthedUser => ({
-  id: u.id, email: u.email, name: u.name, role: u.role,
+  id: u.id, email: u.email, name: u.name, phone: u.phone ?? '', role: u.role,
 })
 
 /** Issues a session. The raw token is returned once and never stored. */

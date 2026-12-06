@@ -9,6 +9,7 @@ import { assetUrl } from '../components/TileImage'
 import { AiSearch } from '../components/AiSearch'
 import { ProductBoard } from '../components/ProductBoard'
 import { SearchField, SortSelect, ChevronRight, ChevronDown } from '../components/ui'
+import { SelectionShare } from '../components/SelectionShare'
 import './IPanel.css'
 
 /*
@@ -56,6 +57,15 @@ export function IPanel() {
   const [newOnly, setNewOnly] = useState(false)
   const [aiOn, setAiOn] = useState(false)
   const [openFacet, setOpenFacet] = useState<FacetKey | null>('colour')
+  /*
+    THE TILES TICKED FOR SHARING, in the order they were ticked. They stay
+    ticked while the salesperson filters, searches and scrolls — the point is
+    to gather three tiles from three corners of the range — and are shared on
+    their own, as product details or as an estimate (components/SelectionShare).
+  */
+  const [picked, setPicked] = useState<string[]>([])
+  const [sharing, setSharing] = useState(false)
+  const togglePick = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]))
 
   const catalogueVersion = getCatalogueVersion()
   const total = repository.totalCount()
@@ -133,6 +143,8 @@ export function IPanel() {
   }, [filters, query, sort, catalogueVersion, newOnly, newIds, scopeTiles])
 
   const isFiltered = filters.length > 0 || query.trim().length > 0
+  /* Only tiles still in the showroom: one deleted meanwhile drops out of the selection. */
+  const pickedTiles = useMemo(() => repository.productsIn(picked), [picked, catalogueVersion])
 
   /* Escape closes the filter drawer, the way every other overlay in the app
      already behaves. Bound only while it is open, so it can never swallow an
@@ -246,6 +258,23 @@ export function IPanel() {
                 onPick={toggleFilter}
               />
 
+              {/*
+                SIZE, in plain sight. It was an accordion at the very bottom of
+                the rail, closed, and was asked for as if it did not exist.
+              */}
+              {repository.facetValues('size').length > 0 && (
+                <div className="fblock">
+                  <span className="fblock__label">Size</span>
+                  <div className="fwords">
+                    {repository.facetValues('size').map((v) => (
+                      <button key={v} className={`fword ${isActive('size', v) ? 'is-on' : ''}`} onClick={() => toggleFilter('size', v)}>
+                        {v.replace('x', ' × ')} mm
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {/* Colour reads as swatches — pointing at a colour is faster than
                   reading a list while a client is watching (spec §15). */}
               <div className="fblock">
@@ -312,16 +341,6 @@ export function IPanel() {
                   </div>
                 </div>
               )}
-              <FacetBlock
-                label="Size"
-                facet="size"
-                open={openFacet === 'size'}
-                onToggle={() => setOpenFacet(openFacet === 'size' ? null : 'size')}
-                values={repository.facetValues('size')}
-                isActive={isActive}
-                onPick={toggleFilter}
-                format={(v) => v.replace('x', ' × ') + ' mm'}
-              />
             </div>
 
             <div className="frail__foot">
@@ -426,6 +445,8 @@ export function IPanel() {
                         product={p}
                         index={i}
                         onOpen={() => openProduct(p.id, 'ipanel')}
+                        picked={picked.includes(p.id)}
+                        onPick={presentMode ? undefined : () => togglePick(p.id)}
                       />
                     ))}
                   </div>
@@ -460,8 +481,28 @@ export function IPanel() {
             )}
           </div>
 
+          {/* What is ticked, and the way to send it — pinned over the wall. */}
+          {!presentMode && pickedTiles.length > 0 && (
+            <div className="selbar" role="region" aria-label="Selected tiles">
+              <span className="selbar__count"><b>{pickedTiles.length}</b>selected</span>
+              <span className="selbar__codes">{pickedTiles.map((p) => p.code).join(' · ')}</span>
+              <button className="selbar__clear" onClick={() => setPicked([])}>Clear</button>
+              <button className="selbar__share" onClick={() => setSharing(true)}>
+                <ShareGlyph /> Share selected
+              </button>
+            </div>
+          )}
         </main>
       </div>
+
+      {sharing && (
+        <SelectionShare
+          tiles={pickedTiles}
+          onRemove={togglePick}
+          onClose={() => setSharing(false)}
+          onShared={() => setSharing(false)}
+        />
+      )}
 
       {aiOpen && !presentMode && <AiSearch onClose={() => setAiOpen(false)} />}
     </div>
@@ -544,6 +585,16 @@ function ResetIcon() {
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
       strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
       <path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1" /><path d="M3.2 4.6v4.6h4.6" />
+    </svg>
+  )
+}
+
+function ShareGlyph() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+      strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <circle cx="17.5" cy="5.8" r="2.5" /><circle cx="6.5" cy="12" r="2.5" /><circle cx="17.5" cy="18.2" r="2.5" />
+      <path d="M8.8 10.7l6.4-3.6M8.8 13.3l6.4 3.6" />
     </svg>
   )
 }

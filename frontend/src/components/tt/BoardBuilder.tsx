@@ -7,13 +7,14 @@ import { useUiStore } from '../../store/useUiStore'
 import { useShareStore } from '../../store/useShareStore'
 import { useToastStore } from '../../store/useToastStore'
 import { ModuleHeader } from '../ModuleHeader'
+import { useShareName } from '../ShareNameDialog'
 import { TileImage, assetUrl } from '../TileImage'
 import {
-  aiStatus, boardSection, deleteMoodboard, discardMockup, saveMoodboard, surfaceFor, uploadRoomPhoto,
-  type AiStatus, type Approved,
+  aiStatus, boardSection, deleteMoodboard, discardMockup, numberedName, saveMoodboard, uploadRoomPhoto,
+  type AiStatus,
 } from '../../data/ttMoodboards'
 import {
-  arrange, clamp, feet, fit, layoutOf, millimetres, parseSize, presetRect, reshape, toItems,
+  arrange, clamp, feet, fit, layoutOf, millimetres, presetRect, reshape, sizeLabel, toItems,
   type Layout, type Piece, type Rect,
 } from '../../data/trayLayout'
 import type { ActiveFilter, Design, Product, Render } from '../../data/types'
@@ -92,6 +93,8 @@ export function BoardBuilder({ mode, board, initialTiles, title, onBack, backLab
   const signedIn = useAuthStore((s) => Boolean(s.user))
   const openProduct = useUiStore((s) => s.openProduct)
   const shareNow = useShareStore((s) => s.shareNow)
+  /* A generated picture is shared under a name the salesperson gives it. */
+  const { ask: askShareName, dialog: shareNameDialog } = useShareName()
   const push = useToastStore((s) => s.push)
   const version = getCatalogueVersion()
 
@@ -191,11 +194,6 @@ export function BoardBuilder({ mode, board, initialTiles, title, onBack, backLab
     commit(isStandard(layout) ? arrange(ids, layout.at, sizeOf) : { ids, at: layout.at })
   }
   const setPiece = (id: string, piece: Piece) => commit({ ids: layout.ids, at: { ...layout.at, [id]: piece } })
-  const setSize = (id: string, size: string) => {
-    const r = layout.at[id]
-    if (!r) return
-    setPiece(id, { ...reshape(r, size), size })
-  }
 
   /* ---------------------------------------------------- drag and drop */
   /*
@@ -359,8 +357,8 @@ export function BoardBuilder({ mode, board, initialTiles, title, onBack, backLab
   const [aiOpen, setAiOpen] = useState(false)
   const [addOpen, setAddOpen] = useState(false)
 
-  /* Free Style, on the client's own room: optional, and the AI imagines the
-     room when there is none. */
+  /* On the client's own room, in Moodboards and Free Style alike: optional,
+     and the AI imagines the room when there is none. */
   const [room, setRoom] = useState<{ key: string; url: string } | null>(null)
   const roomInput = useRef<HTMLInputElement>(null)
   async function chooseRoom(file: File | undefined) {
@@ -423,21 +421,31 @@ export function BoardBuilder({ mode, board, initialTiles, title, onBack, backLab
     setAiOpen(true)
   }
 
-  function approved(result: Approved) {
-    setAiOpen(false)
-    if (result.destination === 'rendered') {
-      setResults((r) => [...r, result.render])
-      setPicked((p) => new Set(p).add(result.render.id))
-      push(result.showroomRoomId
-        ? 'Saved to Rendered Mockups — its 360° room for TT Virtual Showroom is being made'
-        : 'Saved to Rendered Mockups')
-    } else {
-      const made = repository.getRoom(result.mockupId)
-      setSent((s) => [...s, { id: result.mockupId, name: made?.name ?? 'Mockup' }])
-      push(result.showroomRoomId
-        ? 'Saved to TTMockup — its 360° room for TT Virtual Showroom is being made'
-        : 'Saved to TTMockup')
+  /* Every generated picture is kept in Rendered Mockups at once, and joins this board's share. */
+  function pictureMade(render: Render) {
+    setResults((r) => [...r.filter((x) => x.id !== render.id), render])
+    setPicked((p) => new Set(p).add(render.id))
+    push('Saved to Rendered Mockups')
+  }
+
+  /* The optional extras, a Moodboard's only: TTMockup and/or a 360° showroom room. */
+  function pictureSent(sent: { render: Render; mockupId?: string | null; mockupName?: string; showroomRoomId?: string | null }) {
+    setResults((r) => r.map((x) => (x.id === sent.render.id ? sent.render : x)))
+    if (sent.mockupId) {
+      const id = sent.mockupId
+      setSent((s) => [...s, { id, name: repository.getRoom(id)?.name ?? sent.mockupName ?? 'Mockup' }])
     }
+    push([sent.mockupId && 'Added to TTMockup', sent.showroomRoomId && 'its 360° room for TT Virtual Showroom is being made']
+      .filter(Boolean).join(' — ') || 'Done')
+  }
+
+  /* Straight to the customer: this board, its tiles, and that picture. */
+  function sharePicture(render: Render) {
+    askShareName('', (name) => {
+      const sections = [boardSection(name, tiles.map((t) => t.id), savedId ?? undefined, toItems(liveLayout()))]
+      sections.push({ kind: 'render', renderId: render.id })
+      void shareNow(sections, name)
+    })
   }
 
   async function removeResult(r: Render) {
@@ -459,12 +467,11 @@ export function BoardBuilder({ mode, board, initialTiles, title, onBack, backLab
   const liveLayout = (): Layout => ({ ids: tiles.map((t) => t.id), at: layout.at })
 
   async function save() {
-    if (!name.trim()) { push('Give the moodboard a name first.'); return }
     if (tiles.length === 0) { push('Put at least one tile on the tray.'); return }
     let reason: string | undefined
     if (savedId) {
       const answer = await askReason({
-        verb: 'edit', what: name.trim(), confirm: 'Save moodboard',
+        verb: 'edit', what: name.trim() || 'this moodboard', confirm: 'Save moodboard',
         quick: ['Added a matching tile', 'Swapped a tile', 'Rearranged the tray', 'Renamed it'],
       })
       if (!answer) return
@@ -475,7 +482,9 @@ export function BoardBuilder({ mode, board, initialTiles, title, onBack, backLab
     setBusy(null)
     if (!res.ok) { push(res.error); return }
     setDirty(false)
-    push(savedId ? 'Moodboard saved' : 'Moodboard saved to Moodboards')
+    push(savedId ? 'Moodboard saved' : `Saved as ${numberedName(res.data)}`)
+    /* Unnamed, the server called it by its number. */
+    if (!name.trim()) setName(res.data.name)
     if (!savedId) {
       setSavedId(res.data.id)
       navigate(`/deco/moodboards/${res.data.id}`, { replace: true })
@@ -484,9 +493,14 @@ export function BoardBuilder({ mode, board, initialTiles, title, onBack, backLab
 
   function share() {
     if (tiles.length === 0) { push('Put some tiles on the tray first.'); return }
-    const sections = [boardSection(boardName || 'Moodboard', tiles.map((t) => t.id), savedId ?? undefined, toItems(liveLayout()))]
-    for (const r of results) if (picked.has(r.id)) sections.push({ kind: 'render', renderId: r.id })
-    void shareNow(sections, boardName || 'Moodboard')
+    const go = (name: string) => {
+      const sections = [boardSection(name, tiles.map((t) => t.id), savedId ?? undefined, toItems(liveLayout()))]
+      for (const r of results) if (picked.has(r.id)) sections.push({ kind: 'render', renderId: r.id })
+      void shareNow(sections, name)
+    }
+    /* Pictures go out under a name the salesperson gives; a plain board keeps its own. */
+    if (mode === 'freestyle' || results.some((r) => picked.has(r.id))) askShareName('', go)
+    else go(boardName || 'Moodboard')
   }
 
   async function remove() {
@@ -525,13 +539,12 @@ export function BoardBuilder({ mode, board, initialTiles, title, onBack, backLab
     <button className="bb2__act bb2__act--primary" onClick={share}><ShareGlyph /> Share</button>
   ) : (
     <>
-      {mode === 'freestyle' && (
-        <button className={`bb2__act bb2__roombtn ${room ? 'is-set' : ''}`} onClick={() => roomInput.current?.click()}
-          disabled={Boolean(busy)}>
-          {room ? <img src={room.url} alt="" /> : <PictureGlyph />}
-          {busy === 'Uploading the room photo…' ? 'Uploading…' : room ? 'Room photo' : 'Add room photo'}
-        </button>
-      )}
+      {/* The client's own room: Moodboards and Free Style alike. */}
+      <button className={`bb2__act bb2__roombtn ${room ? 'is-set' : ''}`} onClick={() => roomInput.current?.click()}
+        disabled={Boolean(busy)}>
+        {room ? <img src={room.url} alt="" /> : <PictureGlyph />}
+        {busy === 'Uploading the room photo…' ? 'Uploading…' : room ? 'Room photo' : 'Add room photo'}
+      </button>
       {made > 0 && (
         <button className="bb2__act" onClick={() => bring(renderCol.current)}>Mockups <em>{made}</em></button>
       )}
@@ -571,6 +584,7 @@ export function BoardBuilder({ mode, board, initialTiles, title, onBack, backLab
   return (
     <div className={`bb2 bb2--${mode} ${readOnly ? 'is-readonly' : ''}`}>
       <ModuleHeader title={title} kicker="TT Moodboards" onBack={onBack} backLabel={backLabel} plain actions={actions} />
+      {shareNameDialog}
       <input ref={roomInput} type="file" accept="image/jpeg,image/png,image/webp" hidden name="iva-room-photo"
         onChange={(e) => { void chooseRoom(e.target.files?.[0]); e.target.value = '' }} />
 
@@ -595,7 +609,7 @@ export function BoardBuilder({ mode, board, initialTiles, title, onBack, backLab
                   value={name}
                   maxLength={120}
                   onChange={(e) => { setName(e.target.value); setDirty(true) }}
-                  placeholder={mode === 'moodboard' ? 'Name this moodboard' : room ? 'Name this room (optional)' : 'Name this board (optional)'}
+                  placeholder={mode === 'moodboard' ? 'Name (optional — numbered TT-MB-001 on save)' : room ? 'Name this room (optional)' : 'Name this board (optional)'}
                   aria-label="Board name"
                 />
                 <PencilGlyph />
@@ -623,13 +637,13 @@ export function BoardBuilder({ mode, board, initialTiles, title, onBack, backLab
                       style={{ left: `${r.x}%`, top: `${r.y}%`, width: `${r.w}%`, height: `${r.h}%` }}
                       onPointerDown={(e) => pressStart(e, t.id, 'move')}
                       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedId(t.id) } }}
-                      aria-label={`${t.name} — ${surfaceFor(i)}, ${feet(saved.size)}`}
+                      aria-label={`T${i + 1} ${t.name}, ${feet(saved.size)}`}
                       aria-pressed={isSel}
                     >
-                      <span className="bb2__pieceface"><TileImage product={t} /></span>
+                      <span className="bb2__pieceface"><TileImage product={t} sampleSize={saved.size} /></span>
                       <span className="bb2__chip">
                         <b>{i + 1}</b>
-                        <span><strong>{surfaceFor(i)}</strong><em>{feet(saved.size)}</em></span>
+                        <span><strong>{t.name}</strong><em>{feet(saved.size)}</em></span>
                       </span>
                       {isSel && cropping && !readOnly && HANDLES.map((hd) => (
                         <span key={hd} className={`bb2__handle bb2__handle--${hd}`}
@@ -672,12 +686,12 @@ export function BoardBuilder({ mode, board, initialTiles, title, onBack, backLab
                 className={`bb2__dot ${detailId === t.id ? 'is-open' : ''}`}
                 onClick={() => openDetail(t.id)}
                 aria-expanded={detailId === t.id}
-                aria-label={`${t.name}, ${surfaceFor(i)} — see its details`}
+                aria-label={`T${i + 1} ${t.name} — see its details`}
               >
                 <span className="bb2__dotface"><TileImage product={t} /><b>{i + 1}</b></span>
                 <span className="bb2__dottext">
                   <strong>{t.name}</strong>
-                  <em>{t.size.replace(/x/i, '×')}</em>
+                  <em>{feet(t.size)}</em>
                 </span>
               </button>
             ))}
@@ -706,7 +720,6 @@ export function BoardBuilder({ mode, board, initialTiles, title, onBack, backLab
                 readOnly={readOnly}
                 cropping={cropping}
                 onCrop={() => setCropping((c) => !c)}
-                onSize={(size) => setSize(detailTile.id, size)}
                 onMove={(by) => move(detailTile.id, by)}
                 onRemove={() => takeOff(detailTile.id)}
                 onMore={() => openProduct(detailTile.id, 'ttmoodboards')}
@@ -727,7 +740,9 @@ export function BoardBuilder({ mode, board, initialTiles, title, onBack, backLab
             boardId={savedId}
             boardName={boardName}
             onClose={() => setAiOpen(false)}
-            onApproved={approved}
+            onMade={pictureMade}
+            onSent={pictureSent}
+            onShare={sharePicture}
           />
         )}
 
@@ -806,6 +821,7 @@ function Shelf({ chosen, version, onPress, onKey, isTarget }: {
   const [finish, setFinish] = useState('')
   const [colour, setColour] = useState('')
   const [collection, setCollection] = useState('')
+  const [size, setSize] = useState('')
   const [open, setOpen] = useState<Set<string>>(new Set())
 
   const options = useMemo(() => ({
@@ -813,6 +829,7 @@ function Shelf({ chosen, version, onPress, onKey, isTarget }: {
     finish: repository.facetValues('finish'),
     colour: repository.facetValues('colour'),
     collection: repository.facetValues('collection'),
+    size: repository.facetValues('size'),
   }), [version])
 
   const list = useMemo(() => {
@@ -821,8 +838,9 @@ function Shelf({ chosen, version, onPress, onKey, isTarget }: {
     if (finish) filters.push({ facet: 'finish', value: finish })
     if (colour) filters.push({ facet: 'colour', value: colour })
     if (collection) filters.push({ facet: 'collection', value: collection })
+    if (size) filters.push({ facet: 'size', value: size })
     return repository.filter(filters, query)
-  }, [query, category, finish, colour, collection, version])
+  }, [query, category, finish, colour, collection, size, version])
 
   /* One shelf per colour family, in the order a showroom hangs them. */
   const families = useMemo(() => {
@@ -836,8 +854,8 @@ function Shelf({ chosen, version, onPress, onKey, isTarget }: {
     return [...by].sort((a, b) => rank(a[0]) - rank(b[0]) || a[0].localeCompare(b[0]))
   }, [list])
 
-  const filtered = Boolean(query || category || finish || colour || collection)
-  const reset = () => { setQuery(''); setCategory(''); setFinish(''); setColour(''); setCollection('') }
+  const filtered = Boolean(query || category || finish || colour || collection || size)
+  const reset = () => { setQuery(''); setCategory(''); setFinish(''); setColour(''); setCollection(''); setSize('') }
 
   return (
     <section className={`bb2__col bb2__shelf ${isTarget ? 'is-target' : ''}`} aria-label="Tiles">
@@ -856,6 +874,7 @@ function Shelf({ chosen, version, onPress, onKey, isTarget }: {
         <Filter label="Finish" value={finish} options={options.finish} onChange={setFinish} />
         <Filter label="Colour" value={colour} options={options.colour} onChange={setColour} />
         <Filter label="Collection" value={collection} options={options.collection} onChange={setCollection} />
+        <Filter label="Size" value={size} options={options.size} onChange={setSize} format={(v: string) => feet(v)} />
         <button className={`bb2__reset ${filtered ? 'is-on' : ''}`} onClick={reset} disabled={!filtered}
           aria-label="Clear the filters" title="Clear the filters"><SlidersGlyph /></button>
       </div>
@@ -910,24 +929,22 @@ function Shelf({ chosen, version, onPress, onKey, isTarget }: {
   )
 }
 
-function Filter({ label, value, options, onChange }: {
+function Filter({ label, value, options, onChange, format }: {
   label: string; value: string; options: string[]; onChange: (v: string) => void
+  format?: (v: string) => string
 }) {
   return (
     <select className={`bb2__filter ${value ? 'is-set' : ''}`} name={`board-filter-${label.toLowerCase()}`}
       value={value} onChange={(e) => onChange(e.target.value)} aria-label={label}>
       <option value="">{label}</option>
-      {options.map((o) => <option key={o} value={o}>{o}</option>)}
+      {options.map((o) => <option key={o} value={o}>{format ? format(o) : o}</option>)}
     </select>
   )
 }
 
 /* ========================================================== selected tile */
 
-type Unit = 'mm' | 'cm' | 'ft'
-const TO_MM: Record<Unit, number> = { mm: 1, cm: 10, ft: 304.8 }
-
-function SelectedTile({ tile, index, count, piece, readOnly, cropping, onCrop, onSize, onMove, onRemove, onMore }: {
+function SelectedTile({ tile, index, count, piece, readOnly, cropping, onCrop, onMove, onRemove, onMore }: {
   tile: Product
   index: number
   count: number
@@ -935,54 +952,15 @@ function SelectedTile({ tile, index, count, piece, readOnly, cropping, onCrop, o
   readOnly: boolean
   cropping: boolean
   onCrop: () => void
-  onSize: (size: string) => void
   onMove: (by: number) => void
   onRemove: () => void
   onMore: () => void
 }) {
   const collection = repository.getCollection(tile.collectionId)?.name ?? '—'
-  const formats = [...new Set([tile.size, ...(tile.sizes ?? [])])].filter((s) => parseSize(s))
-
-  /*
-    The size box: what the sample stands for, in the unit the owner thinks in.
-
-    EXACT, not rounded to a friendly step. It used to show 800 mm as 2.5 ft (it
-    is 2.62), and worse, pressing Apply on that number wrote 762 mm back — the
-    tile changed size by being looked at. Two rules now: the field shows the
-    real value, and a dimension the owner did not touch keeps its exact
-    millimetres however it was displayed.
-  */
-  const [unit, setUnit] = useState<Unit>('ft')
-  const show = (mm: number) => {
-    const v = mm / TO_MM[unit]
-    if (unit === 'mm') return String(Math.round(v))
-    return String(Math.round(v * (unit === 'cm' ? 10 : 100)) / (unit === 'cm' ? 10 : 100))
-  }
-  const current = parseSize(piece.size) ?? parseSize(tile.size) ?? [600, 600]
-  const [w, setW] = useState(() => show(current[0]))
-  const [h, setH] = useState(() => show(current[1]))
-  /* What the fields said when they were last filled in from the real size. */
-  const filled = useRef({ w: show(current[0]), h: show(current[1]) })
-  useEffect(() => {
-    const nw = show(current[0])
-    const nh = show(current[1])
-    filled.current = { w: nw, h: nh }
-    setW(nw)
-    setH(nh)
-  }, [piece.size, unit])
-
-  function apply(e: React.FormEvent) {
-    e.preventDefault()
-    const a = w === filled.current.w ? current[0] : Number(w) * TO_MM[unit]
-    const b = h === filled.current.h ? current[1] : Number(h) * TO_MM[unit]
-    if (!(a > 0 && b > 0)) return
-    const next = `${Math.round(a)}x${Math.round(b)}`
-    if (next !== piece.size) onSize(next)
-  }
 
   const rows: [string, string][] = [
     ['Finish', tile.finish || '—'],
-    ['Size', `${tile.size.replace(/x/i, ' × ')} mm`],
+    ['Size', sizeLabel(tile.size)],
     ['Thickness', tile.thickness || '—'],
     ['Surface', tile.type ? `${tile.type} look` : '—'],
     ['Application', tile.category || 'Floor, Wall'],
@@ -997,7 +975,8 @@ function SelectedTile({ tile, index, count, piece, readOnly, cropping, onCrop, o
         <span>{tile.code}</span>
       </div>
       <div className="bb2__selrole">
-        <span className="bb2__role">{index + 1} · {surfaceFor(index)}</span>
+        {/* Where it goes is said in the room description, by name — never picked here. */}
+        <span className="bb2__role">T{index + 1}</span>
         {!readOnly && (
           <span className="bb2__selacts">
             <button onClick={() => onMove(-1)} disabled={index <= 0} aria-label="Move earlier" title="Move earlier"><ArrowGlyph dir={-1} /></button>
@@ -1016,34 +995,12 @@ function SelectedTile({ tile, index, count, piece, readOnly, cropping, onCrop, o
               <CropGlyph /> {cropping ? 'Done' : 'Crop'}
             </button>
           </div>
-          {formats.length > 0 && (
-            <div className="bb2__formats">
-              {formats.map((f) => (
-                <button key={f} className={piece.size === f ? 'is-on' : ''} onClick={() => onSize(f)}>
-                  {f.replace(/x/i, ' × ')}
-                </button>
-              ))}
-            </div>
-          )}
-          <form className="bb2__sizeform" onSubmit={apply}>
-            <input name="sample-width" inputMode="decimal" autoComplete="off" value={w}
-              onChange={(e) => setW(e.target.value)} aria-label="Width" />
-            <span aria-hidden>×</span>
-            <input name="sample-height" inputMode="decimal" autoComplete="off" value={h}
-              onChange={(e) => setH(e.target.value)} aria-label="Height" />
-            <select name="sample-unit" value={unit} onChange={(e) => setUnit(e.target.value as Unit)} aria-label="Unit">
-              <option value="ft">ft</option>
-              <option value="cm">cm</option>
-              <option value="mm">mm</option>
-            </select>
-            <button type="submit">Apply</button>
-          </form>
           <p className="bb2__exact">
-            Exactly <b>{millimetres(piece.size)}</b>
-            <span> · {feet(piece.size)}</span>
+            Exactly <b>{feet(piece.size)}</b>
+            <span> · {millimetres(piece.size)}</span>
           </p>
           <p className="bb2__sizenote">
-            {cropping ? 'Drag the handles on the tray to crop the sample; drag the sample to move it.' : 'The sample takes this size’s shape. Drag it on the tray to move it.'}
+            {cropping ? 'Drag the handles on the tray to crop the sample; drag the sample to move it.' : 'Drag the sample on the tray to move it.'}
           </p>
         </section>
       )}

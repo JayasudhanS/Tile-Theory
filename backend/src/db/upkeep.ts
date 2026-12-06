@@ -45,4 +45,4 @@ export async function nextMoodboardNumber(): Promise<number> {
 
 /** "MB-007" — how a moodboard's number is written everywhere. */
 export const moodboardCode = (n: number | null | undefined) =>
-  n ? `MB-${String(n).padStart(3, '0')}` : ''
+  n ? `TT-MB-${String(n).padStart(3, '0')}` : ''

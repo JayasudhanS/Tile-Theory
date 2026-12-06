@@ -1,5 +1,6 @@
 import type { ApiProduct } from '../repo/catalogue.js'
 import type { RoomAnalysis } from './roomAnalysis.js'
+import { floorCount } from './roomSpec.js'
 
 /*
   THE 360° BRIEF — built for each room from what its own picture shows.
@@ -27,7 +28,7 @@ import type { RoomAnalysis } from './roomAnalysis.js'
   training: no model learns anything from it.
 */
 
-export const PROMPT_VERSION = 'pano-prompt-2'
+export const PROMPT_VERSION = 'pano-prompt-3'
 
 export interface PanoramaBrief {
   version: string
@@ -65,8 +66,12 @@ export function buildPanoramaBrief(opts: {
   placed: { surface: string; product: ApiProduct; size?: string }[]
   /** Product ids whose photograph shows the tile already laid. */
   laid?: Set<string>
+  /** Tiles whose one face is printed with a lattice of shapes: how many across and down. */
+  motif?: Map<string, { nx: number; ny: number }>
   /** Reference images before the tile swatches (the layout and the photo). */
   offset?: number
+  /** The room the 360° layout is drawn in; `known` when it is the mockup's own room, not an estimate. */
+  room?: { widthM: number; depthM: number; heightM: number; known: boolean }
 }): PanoramaBrief {
   const a = opts.analysis ?? null
   const laid = opts.laid ?? new Set<string>()
@@ -121,8 +126,20 @@ export function buildPanoramaBrief(opts: {
       `${(size ?? product.size).replace(/x/i, ' × ')} mm, ${product.finish} finish. Reproduce its colour, pattern, texture and sheen exactly.` +
       (laid.has(product.id)
         ? ' Its photograph shows it already laid: the tile shape, laying pattern, motif and joints in it ARE the tile — keep them exactly, never re-lay it as plain squares.'
-        : '')),
+        : opts.motif?.has(product.id)
+          ? ` One tile's face is PRINTED with exactly ${opts.motif.get(product.id)!.nx} × ${opts.motif.get(product.id)!.ny} shapes and lines on every tile — that count, no more and no fewer: they are the print, not joints and not separate tiles — joints fall only at the tile's own edges, as in reference image 1. Draw those joints as clearly visible, straight grout lines in the grout colour reference image 1 shows. Never draw one printed shape as a whole tile.`
+          : '')),
+    ...(() => {
+      const r = opts.room
+      const floor = opts.placed.find((p) => p.surface === 'Floor')
+      if (!r || !floor) return []
+      const c = floorCount({ ...r, stated: r.known, label: '' }, floor.size ?? floor.product.size)
+      return c ? [`The room is ${r.widthM} m wide and ${r.depthM} m deep${r.known ? ', the same room as the approved photograph' : ''}: its floor holds exactly ${c.label} of the floor tile, wall to wall, as drawn in reference image 1. Keep that number — do not draw fewer, larger tiles or more, smaller ones.`] : []
+    })(),
     'Tile preservation matters most: the tiles in reference image 1 are the tiles of the finished panorama, at that scale.',
+    'Do not smooth, simplify or re-invent a tile surface: every spot, vein, grain line and joint in reference image 1 stays where it is, in its own colour — only light, shadow and reflection are added on top.',
+    'Under the brightest reflection, highlight or patch of sunlight the tile\'s own pattern, colours and joints stay visible at the same scale; never turn part of a surface into plain or differently patterned tiles because light falls on it.',
+    'Joints between tiles run straight and square to the room — plumb and level on walls, parallel to the walls on the floor — following only the panorama projection, never diagonal or fanning out; a diagonal line printed on a tile stays inside that tile and is never a joint.',
   ].join('\n')
 
   const avoid = [

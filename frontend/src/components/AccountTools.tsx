@@ -1,28 +1,24 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { repository } from '../data/repository'
+import { api } from '../data/apiClient'
 import { useDesignStore } from '../store/useDesignStore'
 import { useShareStore } from '../store/useShareStore'
 import './AccountTools.css'
 
 /*
-  SMART REPORT and MANAGE STORAGE — two of the four items the reference puts in
-  its account menu (REFERENCE.md §9): Smart Report · Manage Storage ·
-  All Data Sync · Logout · Delete Account.
-
-  The recording never opens either one, so nothing here is copied from it. What
-  they are is decided by what a showroom owner would actually want behind those
-  two words, and by what this app can answer TRUTHFULLY:
+  THE ACCOUNT PANES — two of the items in the account menu.
 
   · Smart Report — how deep the catalogue is, what the owner has collected, and
     what is still missing. Every figure is counted live from the repository, so
     the report cannot flatter the app.
-  · Manage Storage — what Tile Theory is holding on THIS iPad and how much of it
-    there is, with the one safe thing to clear. It does not offer to delete
-    designs: those are the owner's work, and the place to delete one is beside
-    the design.
+  · Dashboard — ADMINS ONLY: how many pictures the AI image model has generated
+    (mockups and 360° views alike), today, this week, this month, this year and
+    all time, with the last 30 days and the last 12 months. The numbers come
+    from the server's own generation log (GET /api/admin/generations), which
+    refuses anyone who is not an admin.
 */
 
-export type Pane = 'report' | 'storage'
+export type Pane = 'report' | 'dashboard'
 
 export function AccountPane({ pane, onBack }: { pane: Pane; onBack: () => void }) {
   return (
@@ -30,7 +26,7 @@ export function AccountPane({ pane, onBack }: { pane: Pane; onBack: () => void }
       <button className="atool__back" onClick={onBack}>
         <Chevron /> Account
       </button>
-      {pane === 'report' ? <SmartReport /> : <ManageStorage />}
+      {pane === 'report' ? <SmartReport /> : <Dashboard />}
     </div>
   )
 }
@@ -67,7 +63,7 @@ function SmartReport() {
     WHAT IS MISSING, stated plainly.
 
     A report that only counts what exists is a report that never asks anybody to
-    do anything. These three lines are the difference between a showroom that
+    do anything. These lines are the difference between a showroom that
     looks finished and one that is.
   */
   const gaps: string[] = []
@@ -83,7 +79,7 @@ function SmartReport() {
       <h3 className="atool__title">Smart Report</h3>
       <p className="atool__lede">Counted from the catalogue this iPad is showing right now.</p>
 
-      <div className="atool__grid">
+      <div className="atool__grid atool__grid--4">
         <Figure n={figures.products} label="Products" />
         <Figure n={figures.collections} label="Collections" />
         <Figure n={figures.sizes} label="Panel sizes" />
@@ -91,7 +87,7 @@ function SmartReport() {
         <Figure n={figures.brochures} label="Brochures" />
         <Figure n={figures.films} label="Films" />
         <Figure n={figures.mockups} label="Mockups" />
-        <Figure n={photoShare} label="% photographed" />
+        <Figure n={`${photoShare}%`} label="Photographed" />
       </div>
 
       <h4 className="atool__sub">This showroom</h4>
@@ -112,7 +108,7 @@ function SmartReport() {
   )
 }
 
-function Figure({ n, label }: { n: number; label: string }) {
+function Figure({ n, label }: { n: number | string; label: string }) {
   return (
     <div className="atool__fig">
       <strong>{n}</strong>
@@ -121,94 +117,102 @@ function Figure({ n, label }: { n: number; label: string }) {
   )
 }
 
-/* ----------------------------------------------------------------- storage */
+/* --------------------------------------------------------------- dashboard */
 
-/*
-  Everything Tile Theory writes to this iPad is prefixed, so the list is read off
-  localStorage itself rather than from a hand-kept list of keys that would go
-  stale the first time somebody added one.
-*/
-const PREFIX = 'hybrid.'
-
-interface Held { key: string; label: string; bytes: number; clearable: boolean }
-
-const LABELS: Record<string, string> = {
-  'hybrid.designs.v1': 'Saved boards and designs',
-  'hybrid.favourites': 'Favourites',
-  'hybrid.auth.token': 'Sign-in token',
-  'hybrid.device.id': 'This iPad’s identifier',
+interface GenerationCounts {
+  total: number
+  today: number
+  thisWeek: number
+  thisMonth: number
+  thisYear: number
+  daily: { date: string; count: number }[]
+  monthly: { month: string; count: number }[]
+  timezone: string
+  updatedAt: string
 }
 
-function readStorage(): Held[] {
-  const out: Held[] = []
-  try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i)
-      if (!key || !key.startsWith(PREFIX)) continue
-      const value = localStorage.getItem(key) ?? ''
-      out.push({
-        key,
-        label: LABELS[key] ?? key.slice(PREFIX.length),
-        /* UTF-16 in the store, but a byte count is what anybody reads it as. */
-        bytes: new Blob([value]).size,
-        /* The owner's work and their identity are not "cache" and are not
-           offered here. */
-        clearable: !(key in LABELS),
-      })
-    }
-  } catch { /* private browsing: nothing is held, which is the honest answer */ }
-  return out.sort((a, b) => b.bytes - a.bytes)
-}
+const fmt = (n: number) => n.toLocaleString('en-IN')
+const monthName = (key: string) =>
+  new Date(`${key}-01T00:00:00Z`).toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' })
+const dayName = (key: string) =>
+  new Date(`${key}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
 
-const size = (b: number) => (b < 1024 ? `${b} B` : b < 1024 * 1024 ? `${(b / 1024).toFixed(1)} kB` : `${(b / 1048576).toFixed(2)} MB`)
+function Dashboard() {
+  const [counts, setCounts] = useState<GenerationCounts | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true)
 
-function ManageStorage() {
-  const [held, setHeld] = useState<Held[]>(readStorage)
-  const shareCount = useShareStore((s) => s.sections.length)
-  const clearShare = useShareStore((s) => s.clear)
+  const load = useCallback(async () => {
+    setLoading(true)
+    setError(null)
+    const res = await api<GenerationCounts>('/api/admin/generations')
+    if (res.ok) setCounts(res.data)
+    else setError(res.offline ? 'Cannot reach the Tile Theory server.' : res.error)
+    setLoading(false)
+  }, [])
+  useEffect(() => { void load() }, [load])
 
-  const total = held.reduce((n, h) => n + h.bytes, 0)
+  const peak = counts ? Math.max(1, ...counts.daily.map((d) => d.count)) : 1
+  const months = counts ? [...counts.monthly].reverse() : []
 
   return (
     <div className="atool__body scroll">
-      <h3 className="atool__title">Manage Storage</h3>
+      <h3 className="atool__title">Dashboard</h3>
       <p className="atool__lede">
-        What Tile Theory is holding on this iPad. The catalogue itself ships inside
-        the app, so it costs nothing here and works with no connection at all.
+        Pictures the AI image model has generated — mockups and 360° views, each one counted.
       </p>
 
-      <div className="atool__total">
-        <strong>{size(total)}</strong>
-        <span>held in {held.length} item{held.length === 1 ? '' : 's'}</span>
-      </div>
+      {error && (
+        <p className="atool__error" role="alert">
+          {error} <button className="atool__link" onClick={() => void load()}>Try again</button>
+        </p>
+      )}
+      {!counts && loading && <p className="atool__note">Counting…</p>}
 
-      <ul className="atool__held">
-        {held.map((h) => (
-          <li key={h.key}>
-            <span className="atool__heldname">{h.label}</span>
-            <span className="atool__heldsize">{size(h.bytes)}</span>
-          </li>
-        ))}
-        {held.length === 0 && (
-          <li className="atool__empty">
-            Nothing is stored — this browser is refusing local storage, so work
-            lasts only until the tab closes.
-          </li>
-        )}
-      </ul>
+      {counts && (
+        <>
+          <div className="atool__hero">
+            <strong>{fmt(counts.total)}</strong>
+            <span>images generated, all time</span>
+          </div>
 
-      <h4 className="atool__sub">Free some up</h4>
-      <p className="atool__note">
-        Boards and the sign-in are the owner’s and are never cleared
-        from here — a board is deleted beside the board.
-      </p>
-      <button
-        className="atool__clear"
-        disabled={shareCount === 0}
-        onClick={() => { clearShare(); setHeld(readStorage()) }}
-      >
-        Empty the share tray{shareCount > 0 ? ` (${shareCount})` : ''}
-      </button>
+          <div className="atool__grid atool__grid--2">
+            <Figure n={fmt(counts.today)} label="Today" />
+            <Figure n={fmt(counts.thisWeek)} label="This week" />
+            <Figure n={fmt(counts.thisMonth)} label="This month" />
+            <Figure n={fmt(counts.thisYear)} label="This year" />
+          </div>
+
+          <h4 className="atool__sub">Last 30 days</h4>
+          <div className="atool__bars" role="img"
+            aria-label={`Images generated per day over the last 30 days; busiest day ${peak}`}>
+            {counts.daily.map((d) => (
+              <span key={d.date} className="atool__bar" title={`${dayName(d.date)} — ${d.count}`}>
+                <i style={{ height: `${d.count === 0 ? 3 : Math.max(8, (d.count / peak) * 100)}%` }}
+                  className={d.count === 0 ? 'is-zero' : ''} />
+              </span>
+            ))}
+          </div>
+          <div className="atool__axis">
+            <span>{dayName(counts.daily[0]!.date)}</span>
+            <span>{dayName(counts.daily[counts.daily.length - 1]!.date)}</span>
+          </div>
+
+          <h4 className="atool__sub">By month</h4>
+          <dl className="atool__rows">
+            {months.map((m) => (
+              <div key={m.month}><dt>{monthName(m.month)}</dt><dd>{fmt(m.count)}</dd></div>
+            ))}
+          </dl>
+
+          <p className="atool__note atool__note--foot">
+            Days and months follow {counts.timezone}. Updated {new Date(counts.updatedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}.{' '}
+            <button className="atool__link" onClick={() => void load()} disabled={loading}>
+              {loading ? 'Refreshing…' : 'Refresh'}
+            </button>
+          </p>
+        </>
+      )}
     </div>
   )
 }

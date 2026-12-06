@@ -6,6 +6,7 @@ import { useStudioRooms } from '../data/studioRooms'
 import { TileImage, assetUrl } from './TileImage'
 import type { ShareSection, Design } from '../data/types'
 import './ShareFlow.css'
+import { feet } from '../data/trayLayout'
 
 /*
   SHARE TO CLIENT — PDF DELIVERY (diagram §12).
@@ -36,7 +37,7 @@ export function ShareFlow() {
   const {
     open, step, sections, setStep, closeShare, remove, clear,
     clientName, projectName, setClientName, setProjectName,
-    generate, generating, result, error, direct, shareNow,
+    generate, generating, result, error, direct, shareNow, shareSelection,
   } = useShareStore()
   const presentMode = useUiStore((s) => s.presentMode)
 
@@ -92,7 +93,8 @@ export function ShareFlow() {
       {step === 'qr' && (
         <QrStep result={result} title={title} productTotal={productTotal}
           generating={generating} error={error}
-          onRetry={direct ? () => shareNow(direct.sections, direct.title) : () => generate(title)}
+          onRetry={direct ? () => (direct.format ? shareSelection(direct.sections, direct.title, direct.format) : shareNow(direct.sections, direct.title)) : () => generate(title)}
+          estimate={direct?.format === 'estimate'}
           backLabel={direct ? 'Close' : 'Back to preview'}
           onBack={direct ? closeShare : () => setStep('preview')} onDone={closeShare} />
       )}
@@ -112,6 +114,7 @@ function IncludeStep({ resolved, onRemove, onClear, clientName, projectName, set
   setProjectName: (v: string) => void
   onNext: () => void
 }) {
+  const { clientPhone, clientAddress, setClientPhone, setClientAddress } = useShareStore()
   return (
     <div className="share__body scroll">
       <div className="share__lede">
@@ -177,6 +180,14 @@ function IncludeStep({ resolved, onRemove, onClear, clientName, projectName, set
           <span className="caps">Project name <em>optional</em></span>
           <input name="project-name" autoComplete="off" value={projectName} onChange={(e) => setProjectName(e.target.value)} placeholder="e.g. Lobby refit" />
         </label>
+        <label className="sfield">
+          <span className="caps">Client phone <em>optional</em></span>
+          <input name="client-phone" type="tel" inputMode="tel" autoComplete="off" value={clientPhone} onChange={(e) => setClientPhone(e.target.value)} placeholder="e.g. +91 98765 43210" />
+        </label>
+        <label className="sfield">
+          <span className="caps">Client address <em>optional</em></span>
+          <input name="client-address" autoComplete="off" value={clientAddress} onChange={(e) => setClientAddress(e.target.value)} placeholder="e.g. 12 Lake View Road, Chennai" />
+        </label>
       </div>
 
       <div className="share__foot">
@@ -223,7 +234,7 @@ function PreviewStep({ resolved, title, clientName, projectName, onBack, onGener
               <div className="prev__card" key={p.id}>
                 <div className="prev__face"><TileImage product={p} /></div>
                 <div className="prev__name">{p.name}</div>
-                <div className="prev__spec">{p.code} · {p.size.replace('x', '×')}</div>
+                <div className="prev__spec">{p.code} · {feet(p.size)}</div>
               </div>
             ))}
           </div>
@@ -247,7 +258,8 @@ function PreviewStep({ resolved, title, clientName, projectName, onBack, onGener
 
 /* ---------------- Step 4 — the QR fills the cast screen ---------------- */
 
-function QrStep({ result, title, productTotal, generating, error, onRetry, backLabel, onBack, onDone }: {
+function QrStep({ result, title, productTotal, generating, error, onRetry, backLabel, onBack, onDone, estimate }: {
+  estimate?: boolean
   result: { url: string; qr: string } | null
   title: string
   productTotal: number
@@ -295,7 +307,7 @@ function QrStep({ result, title, productTotal, generating, error, onRetry, backL
       <div className="qr__inner">
         <div className="qr__brand">H Y B R I D</div>
         <h2 className="qr__title">{title}</h2>
-        <p className="qr__sub">{productTotal} product{productTotal === 1 ? '' : 's'} with full specifications</p>
+        <p className="qr__sub">{productTotal} product{productTotal === 1 ? '' : 's'} {estimate ? 'with the amount per square foot' : 'with full specifications'}</p>
 
         <div className="qr__code">
           <img src={result.qr} alt="QR code to open this selection" />

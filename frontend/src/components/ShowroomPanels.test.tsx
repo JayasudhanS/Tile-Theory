@@ -141,9 +141,9 @@ describe('RoomDetails', () => {
 
   it('links a moodboard room to that moodboard, found by its id', () => {
     details(rec({ spaceId: 'studio-1', name: 'Parking', category: 'Other', studio: studio(), board: board(), boardId: 'd-1' }))
-    const link = screen.getByRole('link', { name: /Open moodboard MB-012 Parking in TT Moodboards/ })
+    const link = screen.getByRole('link', { name: /Open moodboard TT-MB-012 Parking in TT Moodboards/ })
     expect(link.getAttribute('href')).toBe('/deco/moodboards/d-1')
-    expect(within(link).getByText('Moodboard MB-012')).toBeTruthy()
+    expect(within(link).getByText('Moodboard TT-MB-012')).toBeTruthy()
   })
 
   it('links a Free Style room to Free Style with that board loaded', () => {

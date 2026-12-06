@@ -1,9 +1,18 @@
 /*
-  The two account panes. They live inside the account sheet's own column, so
-  they inherit its width and only have to own their own rhythm.
+  The two account panes (Smart Report, Dashboard). They live inside the account
+  sheet's own column and OWN THEIR PADDING: the sheet gives the menu its inset
+  through `.acct__body`, but a pane replaces that body, so without an inset of
+  its own the text ran to the very edge of the sheet and the Back pill was cut.
 */
 
-.atool { display: flex; flex-direction: column; min-height: 0; gap: 14px; height: 100%; }
+.atool {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  box-sizing: border-box;
+  min-height: 0;
+  padding: 22px 30px 30px;
+}
 
 .atool__back {
   flex: none;
@@ -11,109 +20,134 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 38px;
-  padding: 0 14px 0 8px;
-  border-radius: 19px;
+  min-height: 40px;
+  padding: 0 16px 0 10px;
+  border-radius: 20px;
   border: 1px solid var(--line);
   background: transparent;
   color: var(--ink-soft);
-  font-size: 13px;
+  font-size: 13.5px;
+  font-weight: 500;
   cursor: pointer;
 }
 .atool__back:hover { background: var(--ground-tint); color: var(--ink); }
 
-.atool__body { flex: 1 1 auto; min-height: 0; overflow-y: auto; text-align: left; }
+.atool__body { flex: 1 1 auto; min-height: 0; text-align: left; padding-right: 2px; }
 
-.atool__title { margin: 0; font-size: 19px; font-weight: 600; color: var(--ink); }
-.atool__lede { margin: 6px 0 16px; font-size: 12.5px; line-height: 1.55; color: var(--ink-faint); }
+.atool__title { margin: 4px 0 0; font-size: 22px; font-weight: 600; letter-spacing: -.01em; color: var(--ink); }
+.atool__lede { margin: 8px 0 22px; font-size: 13px; line-height: 1.55; color: var(--ink-soft); }
 
 .atool__sub {
-  margin: 20px 0 9px;
-  font-size: 10.5px;
-  letter-spacing: .16em;
+  margin: 26px 0 10px;
+  font-size: 11px;
+  letter-spacing: .14em;
   text-transform: uppercase;
   color: var(--ink-faint);
-  font-weight: 600;
+  font-weight: 700;
 }
 
 /* ------------------------------------------------------------ the figures */
 
-.atool__grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
-  gap: 8px;
-}
+.atool__grid { display: grid; gap: 10px; }
+.atool__grid--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.atool__grid--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .atool__fig {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 12px 10px;
-  border-radius: 12px;
+  gap: 4px;
+  min-width: 0;
+  padding: 14px 12px;
+  border-radius: 14px;
   background: var(--ground-tint, rgba(255, 255, 255, .04));
   border: 1px solid var(--line);
 }
 .atool__fig strong {
-  font-size: 22px;
+  font-size: 24px;
   font-weight: 600;
   line-height: 1.05;
   color: var(--accent);
   font-variant-numeric: tabular-nums;
 }
-.atool__fig span { font-size: 11px; color: var(--ink-faint); }
+.atool__fig span {
+  font-size: 11.5px;
+  line-height: 1.25;
+  color: var(--ink-faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
-.atool__rows { margin: 0; display: flex; flex-direction: column; gap: 1px; }
+.atool__rows { margin: 0; display: flex; flex-direction: column; }
 .atool__rows > div {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  padding: 9px 2px;
+  padding: 12px 2px;
   border-bottom: 1px solid var(--line-divider);
 }
-.atool__rows dt { font-size: 13px; color: var(--ink-soft); }
+.atool__rows > div:last-child { border-bottom: 0; }
+.atool__rows dt { font-size: 13.5px; color: var(--ink-soft); }
 .atool__rows dd { margin: 0; font-size: 15px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
 
-.atool__gaps { margin: 0; padding-left: 17px; display: flex; flex-direction: column; gap: 7px; }
-.atool__gaps li { font-size: 12.5px; line-height: 1.55; color: var(--ink-faint); }
+.atool__gaps { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 9px; }
+.atool__gaps li { font-size: 13px; line-height: 1.55; color: var(--ink-soft); }
 
-/* ------------------------------------------------------------ the storage */
+/* -------------------------------------------------------------- dashboard */
 
-.atool__total {
+.atool__hero {
   display: flex;
-  align-items: baseline;
-  gap: 9px;
-  padding: 14px 16px;
-  border-radius: 13px;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 10px;
+  padding: 18px 18px 16px;
+  border-radius: 16px;
+  background: var(--accent-wash, var(--ground-tint));
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+}
+.atool__hero strong { font-size: 38px; font-weight: 600; line-height: 1; color: var(--accent); font-variant-numeric: tabular-nums; }
+.atool__hero span { font-size: 12.5px; color: var(--ink-soft); }
+
+.atool__bars {
+  display: grid;
+  grid-template-columns: repeat(30, minmax(0, 1fr));
+  align-items: end;
+  gap: 3px;
+  height: 92px;
+  padding: 10px 10px 0;
+  border-radius: 12px;
   background: var(--ground-tint, rgba(255, 255, 255, .04));
   border: 1px solid var(--line);
 }
-.atool__total strong { font-size: 26px; font-weight: 600; color: var(--accent); font-variant-numeric: tabular-nums; }
-.atool__total span { font-size: 12.5px; color: var(--ink-faint); }
+.atool__bar { display: flex; align-items: flex-end; height: 100%; padding-bottom: 8px; }
+.atool__bar i { display: block; width: 100%; min-height: 3px; border-radius: 3px 3px 1px 1px; background: var(--accent); }
+.atool__bar i.is-zero { background: color-mix(in srgb, var(--ink) 16%, transparent); }
+.atool__axis { display: flex; justify-content: space-between; margin-top: 7px; font-size: 11.5px; color: var(--ink-faint); }
 
-.atool__held { margin: 14px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
-.atool__held li {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-  padding: 10px 2px;
-  border-bottom: 1px solid var(--line-divider);
+.atool__note { margin: 0; font-size: 12.5px; line-height: 1.55; color: var(--ink-faint); }
+.atool__note--foot { margin-top: 22px; }
+.atool__error {
+  margin: 0 0 14px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--error) 14%, transparent);
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.5;
 }
-.atool__heldname { flex: 1 1 auto; min-width: 0; font-size: 13px; color: var(--ink-soft); }
-.atool__heldsize { flex: none; font-size: 12.5px; color: var(--ink); font-variant-numeric: tabular-nums; }
-.atool__empty { display: block; font-size: 12.5px; line-height: 1.55; color: var(--ink-faint); }
-
-.atool__note { margin: 0 0 12px; font-size: 12px; line-height: 1.55; color: var(--ink-faint); }
-
-.atool__clear {
-  width: 100%;
-  min-height: 46px;
-  border-radius: 23px;
-  border: 1px solid var(--line);
-  background: transparent;
-  color: var(--ink-soft);
-  font-size: 13.5px;
+.atool__link {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
   cursor: pointer;
-  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
-.atool__clear:hover:not(:disabled) { background: var(--ground-tint); color: var(--ink); }
-.atool__clear:disabled { opacity: .45; cursor: default; }
+.atool__link:disabled { opacity: .6; cursor: default; }
+
+@media (max-width: 420px) {
+  .atool { padding: 18px 22px 26px; }
+  .atool__grid--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

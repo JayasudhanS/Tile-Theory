@@ -110,11 +110,11 @@ describe('a deleted tile takes everything built on it', () => {
     const free = await request(app).post('/api/designs').set(asOwner())
       .send({ kind: 'freestyle', name: 'Cascade free', items: [material(tile)] })
 
-    /* A Free Style mockup, approved INTO the showroom by the person who made it. */
-    const draft = await request(app).post('/api/renders/generate').set(asOwner())
-      .send({ source: 'freestyle', productIds: [tile], description: 'A calm bathroom' })
+    /* A Moodboard mockup, sent INTO the showroom by an admin. */
+    const draft = await request(app).post('/api/renders/generate').set(asAdmin())
+      .send({ source: 'moodboard', productIds: [tile], surfaces: { [tile]: 'Floor' }, description: 'A calm bathroom' })
     expect(draft.status).toBe(201)
-    const kept = await request(app).post(`/api/renders/${draft.body.id}/approve`).set(asOwner())
+    const kept = await request(app).post(`/api/renders/${draft.body.id}/approve`).set(asAdmin())
       .send({ name: 'Cascade render', showroom: { category: 'Bathroom', name: 'Cascade room' } })
     expect(kept.status).toBe(200)
     expect(kept.body.destination).toBe('rendered')
@@ -130,7 +130,7 @@ describe('a deleted tile takes everything built on it', () => {
     expect(ready.status, ready.error).toBe('ready')
     expect(ready.panoKey).toBeTruthy()
     expect(ready.category).toBe('Bathroom')
-    expect(ready.createdBy).toBe(ownerId)
+    expect(ready.createdBy).toBeTruthy()
     /* Made without a saved board: the room says so rather than guessing one. */
     expect(ready.boardId ?? null).toBeNull()
     expect(ready.board).toBeNull()
@@ -167,13 +167,13 @@ describe('TT Virtual Showroom rooms', () => {
       .send({ kind: 'moodboard', name: 'Board for a room', items: [material(tile)] })
     designIds.push(board.body.id)
     const draft = await request(app).post('/api/renders/generate').set(asAdmin())
-      .send({ source: 'moodboard', productIds: [tile], description: 'A hall', boardId: board.body.id })
+      .send({ source: 'moodboard', productIds: [tile], surfaces: { [tile]: 'Floor' }, description: 'A hall', boardId: board.body.id })
     const kept = await request(app).post(`/api/renders/${draft.body.id}/approve`).set(asAdmin())
-      .send({ name: 'Board room', category: 'Hall', showroom: { category: 'Other' } })
+      .send({ ttmockup: { name: 'Board room', category: 'Hall' }, showroom: { category: 'Other' } })
     expect(kept.status).toBe(200)
-    /* A second approval of the same preview adds nothing. */
+    /* Asked a second time, nothing more is added. */
     expect((await request(app).post(`/api/renders/${draft.body.id}/approve`).set(asAdmin())
-      .send({ name: 'Board room', category: 'Hall', showroom: { category: 'Other' } })).status).not.toBe(200)
+      .send({ ttmockup: { name: 'Board room', category: 'Hall' }, showroom: { category: 'Other' } })).status).not.toBe(200)
     const room = (await request(app).get('/api/showroom/rooms').set(asAdmin())).body
       .find((r: { id: string }) => r.id === kept.body.showroomRoomId)
     expect(room.boardId).toBe(board.body.id)
@@ -182,15 +182,18 @@ describe('TT Virtual Showroom rooms', () => {
     expect(rooms.filter((r: { name: string }) => r.name === room.name).length).toBe(1)
     await request(app).delete(`/api/showroom/rooms/${room.id}`).set(asAdmin())
     await request(app).delete(`/api/admin/rooms/${kept.body.mockupId}`).set(asAdmin())
+    await request(app).delete(`/api/renders/${draft.body.id}`).set(asAdmin())
   }, 60_000)
 
-  it('is never added unless asked, and a client photo is never added', async () => {
+  it('is never added unless asked, and never from Free Style', async () => {
     const tile = (await request(app).get('/api/catalogue').set(asAdmin())).body.products[0].id
     const before = (await request(app).get('/api/showroom/rooms').set(asOwner())).body.length
     const draft = await request(app).post('/api/renders/generate').set(asOwner())
-      .send({ source: 'freestyle', productIds: [tile], description: 'A kitchen' })
+      .send({ source: 'freestyle', productIds: [tile], surfaces: { [tile]: 'Floor' }, description: 'A kitchen' })
     const kept = await request(app).post(`/api/renders/${draft.body.id}/approve`).set(asOwner()).send({})
     expect(kept.body.showroomRoomId ?? null).toBeNull()
+    expect((await request(app).post(`/api/renders/${draft.body.id}/approve`).set(asOwner())
+      .send({ showroom: { category: 'Kitchen' } })).status).toBe(400)
     expect((await request(app).get('/api/showroom/rooms').set(asOwner())).body.length).toBe(before)
     await request(app).delete(`/api/renders/${draft.body.id}`).set(asOwner())
   })
@@ -199,7 +202,7 @@ describe('TT Virtual Showroom rooms', () => {
     expect((await request(app).get('/api/showroom/rooms')).status).toBe(401)
     const tile = (await request(app).get('/api/catalogue').set(asAdmin())).body.products[0].id
     const draft = await request(app).post('/api/renders/generate').set(asAdmin())
-      .send({ source: 'freestyle', productIds: [tile], description: 'A living room' })
+      .send({ source: 'moodboard', productIds: [tile], surfaces: { [tile]: 'Floor' }, description: 'A living room' })
     const kept = await request(app).post(`/api/renders/${draft.body.id}/approve`).set(asAdmin())
       .send({ showroom: { category: 'Living room' } })
     const roomId = kept.body.showroomRoomId
@@ -219,10 +222,10 @@ describe('sharing a room from TT Virtual Showroom', () => {
     const cat = await request(app).get('/api/catalogue').set(asAdmin())
     const tile = cat.body.products[0] as { id: string; code: string; name: string }
 
-    const draft = await request(app).post('/api/renders/generate').set(asOwner())
-      .send({ source: 'freestyle', productIds: [tile.id], description: 'A calm hall' })
+    const draft = await request(app).post('/api/renders/generate').set(asAdmin())
+      .send({ source: 'moodboard', productIds: [tile.id], surfaces: { [tile.id]: 'Floor' }, description: 'A calm hall' })
     expect(draft.status).toBe(201)
-    const kept = await request(app).post(`/api/renders/${draft.body.id}/approve`).set(asOwner())
+    const kept = await request(app).post(`/api/renders/${draft.body.id}/approve`).set(asAdmin())
       .send({ name: 'Shareable hall', showroom: { category: 'Hall', name: 'Shareable hall room' } })
     expect(kept.status).toBe(200)
     const roomId = kept.body.showroomRoomId as string
@@ -254,7 +257,7 @@ describe('sharing a room from TT Virtual Showroom', () => {
     expect((pdf.body as Buffer).subarray(0, 5).toString()).toBe('%PDF-')
 
     /* Remove the room: it cannot be shared again, and an existing link still opens. */
-    const gone = await request(app).delete(`/api/showroom/rooms/${roomId}`).set(asOwner()).send({})
+    const gone = await request(app).delete(`/api/showroom/rooms/${roomId}`).set(asAdmin()).send({})
     expect(gone.status).toBeLessThan(300)
     const again = await request(app).post('/api/share').set(asOwner())
       .send({ sections: [{ kind: 'showroom', roomId }] })

@@ -147,3 +147,36 @@ command away once the account has credit (`npm run eval:360 -- --generate 8 --co
 - Nothing trains a model. Prompt versions and ratings make results comparable;
   if fine-tuning ever becomes possible it needs consent for any customer image
   and a held-out benchmark first.
+
+## 8. November 2026: room size, tile counts and the tile detail lock
+
+Owner's review: tiles not at the right count for the room, 360° tile textures
+"hallucinated", enhancement slow. What changed (prompt `pano-prompt-3`):
+
+| What | Module | How |
+|---|---|---|
+| Room size from the brief | `ai/roomSpec.ts` | "10 x 10 ft", "12' x 15'", "3.5 by 4 m", "120 sq ft", or bare "10 x 10 room" (feet). Unstated: the usual size of that kind of room. A tile size said in words ("1 x 1 ft tiles") goes on the floor (or wall) tile. |
+| Layout drawn in that room | `ai/tileStage.ts` | `renderStage(…, room)`; the brief states the exact count ("exactly 10 across × 10 deep"). The app shows it under the preview. |
+| The 360° is the same room | `showroom_rooms.layout_room`, `panoRoomOf` | The panorama box is the mockup's own room (not a vision estimate), floor laid from the same corner — same tiles, same count. Migration `0003_layout_room.sql`. |
+| Tile detail lock | `ai/tileLock.ts` | After the model, each tiled surface's fine detail is replaced by the tile's own photograph, projected at the kept size and lit by the generated picture. Acts only where the picture still shows the layout (grid found within a few pixels, tile colour under smooth light); furniture and re-drawn areas are left as generated. No model, no cost: ~3.5 s per mockup, ~6 s per 360°. Logged as `tile detail on N% of the tiled area`; `validation.tileLock` on the run. `TILE_DETAIL_LOCK=off` disables it. |
+| Faster finishing | `ai/enhance.ts` | Mockups were upscaled 2× with Real-ESRGAN (~27 s on the showroom laptop) and then stored at 2400 px. They are now resized straight to 2400 px (<1 s); 360°s still use Real-ESRGAN. `ENHANCE_UPSCALER=realesrgan|fast|auto`. |
+| References | `ai/mockups.ts` | Built in parallel; each tile picture fetched from storage once per generation. |
+
+Verified by `tests/roomScale.test.ts` against simulated model output (soft,
+relit, shifted, furnished). **Not yet measured against live model pictures**:
+the lock's coverage on real generations is the number to watch in the log —
+near 0% means the model is redrawing the grid rather than keeping it.
+
+## 9. November 2026 (2): sharing, moodboards and printed-pattern tiles
+
+| What | Where | Rule |
+|---|---|---|
+| Share selected tiles | `frontend/src/components/SelectionShare.tsx`, `backend/src/share/selection.ts`, `pdf/generate.js` | Tiles are ticked in the Product Portfolio and shared alone as `details` (specifications and rate) or `estimate` (rate per sq ft × area, with a total). Codes only, never names. `shares.format`. |
+| Salesperson on every PDF | `users.phone`, `shares.sales_name` / `sales_phone` | Name and phone are frozen on the share when it is made. A person sets their own number in Account; an admin can set it in Admin → Users. |
+| Size filter | Product Portfolio, TT Collections (list and detail), TT Moodboards tile shelf | The sizes offered are the ones tiles really come in. |
+| Every generated picture is kept | `routes/renders.ts` | A picture goes to Rendered Mockups the moment it is made; Regenerate and Swap add another. TTMockup is optional (a copy), Moodboards only. |
+| 360° rooms | `routes/renders.ts` | Moodboards (admins) only. Free Style never makes one. |
+| Moodboard numbers | `repo/designs.ts` | `TT-MB-001`; a moodboard saved without a name is called by its number. |
+| One tile, or tiles laid | `products.face_shows`, `ai/mockups.ts laidTile` | Default `single`: the photograph is one tile at its stated size, and a lattice printed on it is a pattern, not joints (the brief says so). `laid`: each repeat in the photograph is one tile. Set in Admin → Tiles ("The photo shows"). |
+
+Migrations: `0004_share_formats_phone_face.sql`, `0005_render_sent_to.sql`.

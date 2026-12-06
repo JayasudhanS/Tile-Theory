@@ -2,6 +2,7 @@ import { Router } from 'express'
 import { z } from 'zod'
 import { route, param, parseBody, notFound, ApiError } from '../http.js'
 import { requireAdmin } from '../auth/middleware.js'
+import { generationCounts } from '../repo/generations.js'
 import * as admin from '../repo/admin.js'
 import * as cascade from '../repo/productCascade.js'
 import * as assetsRepo from '../repo/assets.js'
@@ -65,6 +66,16 @@ const conflict = (err: unknown): never => {
   Counts read differently here on purpose (spec §13a rule 4): in the client-facing
   app the number is a range, in the admin area it is a to-do list.
 */
+/*
+  HOW MANY IMAGES THE AI MODEL HAS GENERATED — the Dashboard in the account menu.
+  Counts only (total, today, week, month, year, last 30 days, last 12 months).
+  Admin only, unlike the public endpoint the separate usage dashboard reads.
+*/
+adminRouter.get('/generations', requireAdmin, route(async (_req, res) => {
+  res.set('Cache-Control', 'no-store')
+  res.json(await generationCounts())
+}))
+
 adminRouter.get('/stats', requireAdmin, route(async (_req, res) => {
   res.json(await catalogueStats())
 }))
@@ -106,6 +117,8 @@ const productSchema = z.object({
   /* Whether the showroom can supply it — shown in the Product Portfolio. */
   availability: z.enum(['', 'in-stock', 'low-stock', 'out-of-stock', 'made-to-order']).optional(),
   availabilityNote: z.string().max(120).optional(),
+  /* What the photograph shows: one tile, or several tiles already laid. */
+  faceShows: z.enum(['single', 'laid']).optional(),
 })
 
 /** Includes drafts — this is the only place they are visible. */

@@ -25,14 +25,25 @@ export function ICollections() {
 
   const [search, setSearch] = useState('')
   const q = search.trim().toLowerCase()
+  /*
+    SIZE: only the collections that have a tile in that format. The sizes
+    offered are the ones tiles really come in, largest collections first.
+  */
+  const [size, setSize] = useState('')
+  const sizes = useMemo(() => repository.facetValues('size'), [version])
+  const shown = useMemo(
+    () => (size ? all.filter((c) => repository.productsInCollection(c.id).some((p) => p.size === size || (p.sizes ?? []).includes(size))) : all),
+    [all, size, version],
+  )
 
   const firstMatch = q
-    ? all.findIndex((c) => c.name.toLowerCase().includes(q))
+    ? shown.findIndex((c) => c.name.toLowerCase().includes(q))
     : -1
 
   const cards = useMemo(() =>
-    all.map((c, i) => {
+    shown.map((c, i) => {
       const products = repository.productsInCollection(c.id)
+      const inSize = size ? products.filter((p) => p.size === size || (p.sizes ?? []).includes(size)).length : 0
       const hero = products.find((p) => p.applicationKey)
       const artKey = hero?.applicationKey ?? products[0]?.imageKey
       const matched = q ? c.name.toLowerCase().includes(q) : false
@@ -43,11 +54,13 @@ export function ICollections() {
         logo: LOGOS[i % LOGOS.length],
         title: c.name,
         line: c.story || `${products.length} products`,
-        action: `${products.length} product${products.length === 1 ? '' : 's'}`,
+        action: size
+          ? `${inSize} in ${size.replace('x', ' × ')} mm`
+          : `${products.length} product${products.length === 1 ? '' : 's'}`,
         highlight: matched,
-        onOpen: () => navigate(`/collection/${c.id}`),
+        onOpen: () => navigate(`/collection/${c.id}${size ? `?size=${size}` : ''}`),
       }
-    }), [all, allIds, version, navigate, q])
+    }), [shown, allIds, version, navigate, q, size])
 
   return (
     <div className="cols cols--deck">
@@ -76,15 +89,32 @@ export function ICollections() {
         )}
       </div>
 
+      {sizes.length > 0 && (
+        <div className="cols__sizes" role="group" aria-label="Filter collections by tile size">
+          <button className={!size ? 'is-on' : ''} onClick={() => setSize('')}>All sizes</button>
+          {sizes.map((s) => (
+            <button key={s} className={size === s ? 'is-on' : ''} onClick={() => setSize(size === s ? '' : s)}>
+              {s.replace('x', ' × ')} mm
+            </button>
+          ))}
+        </div>
+      )}
+
       {all.length === 0 ? (
         <div className="cols__zero">
           <strong>No collections yet</strong>
           <span>Collections are created in the admin portal.</span>
         </div>
+      ) : shown.length === 0 ? (
+        <div className="cols__zero">
+          <strong>No collection has a {size.replace('x', ' × ')} mm tile</strong>
+          <span>Choose another size, or All sizes.</span>
+        </div>
       ) : (
         <CardDeck
+          key={size}
           label="Collections"
-          start={Math.min(1, all.length - 1)}
+          start={Math.min(1, shown.length - 1)}
           cards={cards}
           goTo={firstMatch >= 0 ? firstMatch : undefined}
         />

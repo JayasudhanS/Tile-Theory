@@ -88,6 +88,8 @@ export interface Product {
   */
   availability?: Availability
   availabilityNote?: string
+  /** What the photograph shows: one tile (default), or several tiles already laid. */
+  faceShows?: 'single' | 'laid'
 }
 
 export type Availability = '' | 'in-stock' | 'low-stock' | 'out-of-stock' | 'made-to-order'
@@ -199,6 +201,8 @@ export interface DesignItem {
   tray?: boolean
   /** The tile size the sample stands for, in mm: "600x1200". */
   size?: string
+  /** Where the USER put this tile in the room (Floor, Walls, Feature wall, …); absent = not yet said. */
+  surface?: string
 }
 
 export type DesignKind = 'moodboard' | 'freestyle'
@@ -220,7 +224,8 @@ export interface Design {
 /* What the owner chose to include. References only — never copies of product
    data — so the client's page and PDF resolve against the live catalogue. */
 export type ShareSection =
-  | { kind: 'product'; productId: string }
+  /* `areaSqft`: the area this tile is wanted for, in an estimate. */
+  | { kind: 'product'; productId: string; areaSqft?: number; ratePerSqft?: number }
   | { kind: 'collection'; collectionId: string }
   | { kind: 'catalogue'; catalogueId: string }
   /* A TTMockup mockup: the picture and what was said about it. */
@@ -252,14 +257,26 @@ export interface Render {
   /** Which tile the AI was asked to put where. */
   placements: { surface: string; productId: string; size?: string }[]
   boardId: string | null
+  /** The TTMockup mockup and the showroom room made from this picture, if any. */
+  mockupId?: string | null
+  showroomRoomId?: string | null
   provider: string
   createdBy: string | null
   createdAt: string
   /** True when the local SAMPLE generator made it (no AI connected). */
   sample?: boolean
-  /** True when the picture was enhanced on the way in, and how. */
+  /** True when the picture was finished on the way in. Kept for the record; the app does not announce it. */
   enhanced?: boolean
-  enhancedBy?: 'realesrgan' | 'sharpen' | null
+  enhancedBy?: 'realesrgan' | 'sharpen' | 'fast' | null
+  /*
+    What the picture was drawn to, when the AI invented the room: the room's
+    size (from the description, or the usual size of such a room) and how many
+    floor tiles it holds. Absent for a client's own room photo.
+  */
+  scale?: {
+    room: { widthM: number; depthM: number; heightM: number; label: string; stated: boolean }
+    floor: { size: string; across: number; deep: number; total: number } | null
+  } | null
 }
 
 export interface ShareResult {

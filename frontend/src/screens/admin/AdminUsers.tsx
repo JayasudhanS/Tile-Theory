@@ -25,6 +25,7 @@ type User = {
   id: string
   email: string
   name: string
+  phone?: string
   role: 'owner' | 'admin'
   disabledAt: string | null
   lastLoginAt: string | null
@@ -205,6 +206,7 @@ function NewLoginDialog({ onClose, onDone }: { onClose: () => void; onDone: () =
   const push = useToastStore((s) => s.push)
   const [name, setName] = useState('')
   const [username, setUsername] = useState('')
+  const [phone, setPhone] = useState('')
   const [password, setPassword] = useState('')
   const [role, setRole] = useState<Role>('owner')
   const [busy, setBusy] = useState(false)
@@ -216,7 +218,7 @@ function NewLoginDialog({ onClose, onDone }: { onClose: () => void; onDone: () =
     setBusy(true); setError(null)
     const res = await api<User>('/api/auth/users', {
       method: 'POST',
-      body: { name: name.trim(), email: username.trim().toLowerCase(), password, role },
+      body: { name: name.trim(), email: username.trim().toLowerCase(), password, role, ...(phone.trim() ? { phone: phone.trim() } : {}) },
       passwordInBody: true,
     })
     setBusy(false)
@@ -232,6 +234,11 @@ function NewLoginDialog({ onClose, onDone }: { onClose: () => void; onDone: () =
           <span>Full name</span>
           <input name="new-name" autoComplete="off" value={name} onChange={(e) => setName(e.target.value)}
             maxLength={120} required autoFocus />
+        </label>
+        <label className="adrw__field">
+          <span>Phone number <em>printed on the PDFs they share</em></span>
+          <input name="new-phone" autoComplete="off" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)}
+            maxLength={24} placeholder="e.g. +91 98765 43210" />
         </label>
         <label className="adrw__field">
           <span>Username</span>
@@ -270,12 +277,13 @@ function UserDialog({ user, isMe, lastAdmin, onClose, onChanged }: {
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState(user.name)
   const [email, setEmail] = useState(user.email)
+  const [phone, setPhone] = useState(user.phone ?? '')
   const [role, setRole] = useState(user.role)
   const [error, setError] = useState<string | null>(null)
   const [settingPassword, setSettingPassword] = useState(false)
   const [newPassword, setNewPassword] = useState('')
 
-  useEffect(() => { setName(user.name); setEmail(user.email); setRole(user.role) }, [user])
+  useEffect(() => { setName(user.name); setEmail(user.email); setPhone(user.phone ?? ''); setRole(user.role) }, [user])
 
   const run = async (label: string, fn: () => Promise<{ ok: boolean; error?: string }>) => {
     setBusy(label); setError(null)
@@ -358,11 +366,11 @@ function UserDialog({ user, isMe, lastAdmin, onClose, onChanged }: {
       {editing ? (
         <form className="adrw__form" onSubmit={async (e) => {
           e.preventDefault()
-          const body = { name: name.trim(), email: email.trim().toLowerCase(), role }
-          if (body.name === user.name && body.email === user.email && body.role === user.role) {
+          const body = { name: name.trim(), email: email.trim().toLowerCase(), role, phone: phone.trim() }
+          if (body.name === user.name && body.email === user.email && body.role === user.role && body.phone === (user.phone ?? '')) {
             setEditing(false); return
           }
-          const reason = await ask('edit', 'Save changes', ['Name spelled wrong', 'New role', 'New username'])
+          const reason = await ask('edit', 'Save changes', ['Name spelled wrong', 'New role', 'New username', 'New phone number'])
           if (!reason) return
           const ok = await run('save', async () => {
             const res = await patch(body, reason)
@@ -373,6 +381,10 @@ function UserDialog({ user, isMe, lastAdmin, onClose, onChanged }: {
           <label className="adrw__field">
             <span>Full name</span>
             <input name="edit-name" autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} required />
+          </label>
+          <label className="adrw__field">
+            <span>Phone number <em>printed on the PDFs they share</em></span>
+            <input name="edit-phone" autoComplete="off" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={24} placeholder="e.g. +91 98765 43210" />
           </label>
           {/* An account signs in with a username OR an address, so this cannot
               be type="email" — that would refuse to submit a username. */}

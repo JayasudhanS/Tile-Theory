@@ -16,7 +16,7 @@ import { getToken } from './apiClient'
   client waits, and a dropped connection never empties the showroom.
 
   The snapshot is a GENERATED artifact — never hand-edited. The catalogue is
-  authored once, in backend/src/data/catalogue.js.
+  authored once, in backend/src/repo/catalogue.ts.
 */
 
 /*

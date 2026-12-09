@@ -1,9 +1,9 @@
-import { db } from './client.js'
+import { db } from '../../src/db/client.js'
 import {
   collections, products, catalogues, catalogueProducts,
   videos, videoProducts, rooms, designs,
   favourites,
-} from './schema.js'
+} from '../../src/db/schema.js'
 import { sql } from 'drizzle-orm'
 
 // The original generators become one-time seed data. After this runs, the
@@ -13,9 +13,9 @@ import {
   products as seedProducts,
   catalogues as seedCatalogues,
   videos as seedVideos,
-} from '../data/catalogue.js'
-import { rooms as seedRooms } from '../data/rooms.js'
-import { seededMoodboards } from '../data/boards.js'
+} from './catalogue.js'
+import { rooms as seedRooms } from './rooms.js'
+import { seededMoodboards } from './boards.js'
 
 /*
   Seeds an empty database from the bundled sample catalogue.

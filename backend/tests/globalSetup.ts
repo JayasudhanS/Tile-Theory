@@ -40,7 +40,7 @@ export async function setup() {
     })
 
   run(['drizzle-kit', 'push', '--force'])
-  run(['tsx', 'src/db/seed.ts'])
+  run(['tsx', 'tests/fixtures/seed.ts'])
 }
 
 export async function teardown() {

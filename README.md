@@ -30,7 +30,7 @@ catalogues, QR codes and PDFs need it.
 cd backend
 npm install
 npm run db:push     # create tables (first run)
-npm run db:seed     # load the sample catalogue (first run)
+# add real tiles, collections and films in the admin portal (no sample data is loaded)
 npm run dev
 
 # 2. frontend →  http://localhost:5173
@@ -178,7 +178,7 @@ not look its best until they do (spec §29):
 | Asset | Where it goes |
 |---|---|
 | Product photography + surface close-ups | replaces `frontend/src/components/TileImage.tsx` output |
-| Catalogue videos | `backend/assets/videos/` (filenames listed in `catalogue.js`) |
+| Catalogue videos | `backend/assets/videos/` (filenames recorded per film in the database) |
 | 360° room photographs + surface masks | Stage 4, iMockup |
 | Panel composition images | Stage 3, iMerchandise |
 

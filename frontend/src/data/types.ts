@@ -1,7 +1,7 @@
 /*
   Tile Theory shared data model — ONE catalogue, referenced everywhere.
 
-  These types mirror the backend contract exactly (backend/src/data/catalogue.js).
+  These types mirror the backend contract exactly (backend/src/repo/catalogue.ts).
   A "Material" in DECO COVER is not a new entity: it is a Product playing a
   placeable role. Every module resolves back to these types so a rename or spec
   change propagates once and shows everywhere (spec §14 rule 1).

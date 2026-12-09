@@ -1,32 +1,3 @@
-import livingPano from '../assets/showroom/living.webp'
-import livingTvPano from '../assets/showroom/living-tv.webp'
-import kitchenPano from '../assets/showroom/kitchen.webp'
-import kitchenIslandPano from '../assets/showroom/kitchen-island.webp'
-import bedroomPano from '../assets/showroom/bedroom.webp'
-import bedroomWindowPano from '../assets/showroom/bedroom-window.webp'
-import bathroomPano from '../assets/showroom/bathroom.webp'
-import livingCard from '../assets/showroom/living-card.webp'
-import kitchenCard from '../assets/showroom/kitchen-card.webp'
-import bedroomCard from '../assets/showroom/bedroom-card.webp'
-import bathroomCard from '../assets/showroom/bathroom-card.webp'
-import lobbyPano from '../assets/showroom/showroom-lobby.webp'
-import galleryPano from '../assets/showroom/showroom-gallery.webp'
-import livingWingPano from '../assets/showroom/showroom-living-wing.webp'
-import kitchenWingPano from '../assets/showroom/showroom-kitchen-wing.webp'
-import bedroomWingPano from '../assets/showroom/showroom-bedroom-wing.webp'
-import livingPanoHd from '../assets/showroom/living-hd.webp'
-import livingTvPanoHd from '../assets/showroom/living-tv-hd.webp'
-import kitchenPanoHd from '../assets/showroom/kitchen-hd.webp'
-import kitchenIslandPanoHd from '../assets/showroom/kitchen-island-hd.webp'
-import bedroomPanoHd from '../assets/showroom/bedroom-hd.webp'
-import bedroomWindowPanoHd from '../assets/showroom/bedroom-window-hd.webp'
-import bathroomPanoHd from '../assets/showroom/bathroom-hd.webp'
-import lobbyPanoHd from '../assets/showroom/showroom-lobby-hd.webp'
-import galleryPanoHd from '../assets/showroom/showroom-gallery-hd.webp'
-import livingWingPanoHd from '../assets/showroom/showroom-living-wing-hd.webp'
-import kitchenWingPanoHd from '../assets/showroom/showroom-kitchen-wing-hd.webp'
-import bedroomWingPanoHd from '../assets/showroom/showroom-bedroom-wing-hd.webp'
-import showroomCard from '../assets/showroom/showroom-lobby-card.webp'
 
 /*
   TT VIRTUAL SHOWROOM — a flagship showroom, one home inside it, twelve places
@@ -102,129 +73,18 @@ export interface ShowroomRoom {
   entry: string
 }
 
-export const SHOWROOM_ROOMS: ShowroomRoom[] = [
-  {
-    id: 'living', name: 'Living Room', card: livingCard, entry: 'living',
-    line: 'Polished ivory large-format floor and a stone-look TV feature wall.',
-  },
-  {
-    id: 'kitchen', name: 'Kitchen', card: kitchenCard, entry: 'kitchen',
-    line: 'Polished light-grey floor tiles under a white herringbone backsplash.',
-  },
-  {
-    id: 'bedroom', name: 'Bedroom', card: bedroomCard, entry: 'bedroom',
-    line: 'Wood-look porcelain planks and a soft stone-look feature wall.',
-  },
-  {
-    id: 'bathroom', name: 'Bathroom', card: bathroomCard, entry: 'bathroom',
-    line: 'Calacatta marble-look walls over a charcoal stone-look floor.',
-  },
-]
+export const SHOWROOM_ROOMS: ShowroomRoom[] = []
 
 /* The building the rooms are shown in — the front door, not one of the rooms. */
 export const SHOWROOM_HALL: ShowroomRoom = {
-  id: 'showroom', name: 'Showroom', card: showroomCard, entry: 'showroom-lobby',
+  id: 'showroom', name: 'Showroom', card: '', entry: 'showroom-lobby',
   line: 'A reception rotunda, the Tiles Collection gallery and three wings of room collections.',
 }
 
 /* Everywhere you can be, in the order the room bar shows it. */
 export const ALL_SPACES: ShowroomRoom[] = [SHOWROOM_HALL, ...SHOWROOM_ROOMS]
 
-export const VIEWPOINTS: Viewpoint[] = [
-  /*
-    THE FLAGSHIP. Reception is the hub; every other place is one opening away
-    from it, and the wings' displays lead on into the rooms they were drawn
-    after. Arrows sit on the floor just in front of each opening or display.
-  */
-  {
-    id: 'showroom-lobby', room: 'showroom', name: 'Reception', src: lobbyPano, hd: lobbyPanoHd, facing: 0.5,
-    hotspots: [
-      { to: 'showroom-living-wing', u: 0.165, v: 0.59 },
-      { to: 'showroom-gallery', u: 0.34, v: 0.58 },
-      { to: 'showroom-kitchen-wing', u: 0.65, v: 0.58 },
-      { to: 'showroom-bedroom-wing', u: 0.83, v: 0.59 },
-    ],
-  },
-  {
-    id: 'showroom-gallery', room: 'showroom', name: 'Tiles Collection', src: galleryPano, hd: galleryPanoHd, facing: 0.5,
-    hotspots: [
-      { to: 'showroom-lobby', u: 0, v: 0.62 },
-    ],
-  },
-  {
-    id: 'showroom-living-wing', room: 'showroom', name: 'Living & Dining', src: livingWingPano, hd: livingWingPanoHd, facing: 0.5,
-    hotspots: [
-      { to: 'living', u: 0.23, v: 0.61 },
-      { to: 'showroom-lobby', u: 0, v: 0.62 },
-    ],
-  },
-  {
-    id: 'showroom-kitchen-wing', room: 'showroom', name: 'Kitchen & Bath', src: kitchenWingPano, hd: kitchenWingPanoHd, facing: 0.5,
-    hotspots: [
-      { to: 'kitchen', u: 0.21, v: 0.61 },
-      { to: 'bathroom', u: 0.82, v: 0.61 },
-      { to: 'showroom-lobby', u: 0, v: 0.62 },
-    ],
-  },
-  {
-    id: 'showroom-bedroom-wing', room: 'showroom', name: 'Bedroom Suites', src: bedroomWingPano, hd: bedroomWingPanoHd, facing: 0.5,
-    hotspots: [
-      { to: 'bedroom', u: 0.18, v: 0.61 },
-      { to: 'showroom-lobby', u: 0, v: 0.62 },
-    ],
-  },
-  {
-    id: 'living', room: 'living', name: 'Centre', src: livingPano, hd: livingPanoHd, facing: 0.5, compass: 'living',
-    hotspots: [
-      { to: 'living-tv', u: 0.5, v: 0.66 },
-      { to: 'kitchen', u: 0.243, v: 0.6 },
-      { to: 'bedroom', u: 0.768, v: 0.6 },
-    ],
-  },
-  {
-    id: 'living-tv', room: 'living', name: 'TV wall', src: livingTvPano, hd: livingTvPanoHd, facing: 0.5, compass: 'living',
-    hotspots: [
-      { to: 'living', u: 0, v: 0.68 },
-      { to: 'kitchen', u: 0.194, v: 0.6 },
-      { to: 'bedroom', u: 0.804, v: 0.6 },
-    ],
-  },
-  {
-    id: 'kitchen', room: 'kitchen', name: 'Centre', src: kitchenPano, hd: kitchenPanoHd, facing: 0.5, compass: 'kitchen',
-    hotspots: [
-      { to: 'kitchen-island', u: 0.25, v: 0.66 },
-      { to: 'living', u: 0.9, v: 0.6 },
-    ],
-  },
-  {
-    id: 'kitchen-island', room: 'kitchen', name: 'By the ovens', src: kitchenIslandPano, hd: kitchenIslandPanoHd, facing: 0.5, compass: 'kitchen',
-    hotspots: [
-      { to: 'kitchen', u: 0.75, v: 0.66 },
-      { to: 'living', u: 0.88, v: 0.59 },
-    ],
-  },
-  {
-    id: 'bedroom', room: 'bedroom', name: 'Centre', src: bedroomPano, hd: bedroomPanoHd, facing: 0.5, compass: 'bedroom',
-    hotspots: [
-      { to: 'bedroom-window', u: 0.29, v: 0.66 },
-      { to: 'living', u: 0.125, v: 0.6 },
-      { to: 'bathroom', u: 0.85, v: 0.6 },
-    ],
-  },
-  {
-    id: 'bedroom-window', room: 'bedroom', name: 'By the window', src: bedroomWindowPano, hd: bedroomWindowPanoHd, facing: 0.5, compass: 'bedroom',
-    hotspots: [
-      { to: 'bedroom', u: 0.7, v: 0.66 },
-      { to: 'bathroom', u: 0.8, v: 0.6 },
-    ],
-  },
-  {
-    id: 'bathroom', room: 'bathroom', name: 'Centre', src: bathroomPano, hd: bathroomPanoHd, facing: 0.5,
-    hotspots: [
-      { to: 'bedroom', u: 0.215, v: 0.6 },
-    ],
-  },
-]
+export const VIEWPOINTS: Viewpoint[] = []
 
 const byId = new Map(VIEWPOINTS.map((v) => [v.id, v]))
 

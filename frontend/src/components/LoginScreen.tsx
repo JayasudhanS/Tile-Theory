@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { useAuthStore } from '../store/useAuthStore'
 import { refreshCatalogue } from '../data/repository'
-import heroImg from '../assets/showroom/showroom-hero.webp'
 import './LoginScreen.css'
 
 /*
@@ -31,7 +30,7 @@ export function LoginScreen() {
 
   return (
     <main className="login">
-      <img className="login__bg" src={heroImg} alt="" aria-hidden />
+      
       <div className="login__veil" aria-hidden />
 
       <form className="login__card" onSubmit={submit} aria-label="Sign in to Tile Theory">

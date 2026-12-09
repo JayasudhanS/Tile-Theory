@@ -1,12 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ComponentType } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ModuleHeader } from '../components/ModuleHeader'
-import heroImg from '../assets/showroom/showroom-hero.webp'
-import zoneLobby from '../assets/showroom/zone-lobby.webp'
-import zoneGallery from '../assets/showroom/zone-gallery.webp'
-import zoneLiving from '../assets/showroom/zone-living-wing.webp'
-import zoneKitchen from '../assets/showroom/zone-kitchen-wing.webp'
-import zoneBedroom from '../assets/showroom/zone-bedroom-wing.webp'
 import { useUiStore } from '../store/useUiStore'
 import { useAuthStore } from '../store/useAuthStore'
 import { useToastStore } from '../store/useToastStore'
@@ -93,11 +87,11 @@ export function VirtualShowroom() {
   panorama (backend/scripts/pano-view.py) and the glyph from its signage.
 */
 const ZONES: Record<string, { card: string; Icon: ComponentType }> = {
-  'showroom-lobby': { card: zoneLobby, Icon: PersonGlyph },
-  'showroom-gallery': { card: zoneGallery, Icon: TilesGlyph },
-  'showroom-living-wing': { card: zoneLiving, Icon: SofaGlyph },
-  'showroom-kitchen-wing': { card: zoneKitchen, Icon: BathGlyph },
-  'showroom-bedroom-wing': { card: zoneBedroom, Icon: BedGlyph },
+  'showroom-lobby': { card: '', Icon: PersonGlyph },
+  'showroom-gallery': { card: '', Icon: TilesGlyph },
+  'showroom-living-wing': { card: '', Icon: SofaGlyph },
+  'showroom-kitchen-wing': { card: '', Icon: BathGlyph },
+  'showroom-bedroom-wing': { card: '', Icon: BedGlyph },
 }
 
 function ShowroomOverview() {
@@ -145,7 +139,7 @@ function ShowroomOverview() {
             </div>
           </div>
           <button className="vsr__heropic" onClick={() => enter(hero)} aria-label="Enter the showroom at reception">
-            <img src={heroImg} alt="" aria-hidden />
+            
             <span className="vsr__herobadge"><span aria-hidden>360°</span> Reception · walk in</span>
           </button>
         </section>

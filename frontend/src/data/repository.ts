@@ -112,7 +112,10 @@ export async function refreshCatalogue(): Promise<boolean> {
     })
     if (!res.ok) return false
     const fresh = (await res.json()) as Partial<CatalogueData>
-    if (!Array.isArray(fresh.products) || fresh.products.length === 0) return false
+    /* An empty catalogue is a real answer — a new showroom, or every tile
+       removed — and must be believed, or no collection made before the first
+       tile ever appears, and no tile can be added without one. */
+    if (!Array.isArray(fresh.products)) return false
 
     const merged = { ...data }
     for (const key of Object.keys(data) as (keyof CatalogueData)[]) {

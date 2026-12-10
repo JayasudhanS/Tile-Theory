@@ -5,7 +5,7 @@ import { findRepeat, laidSwatch, loadFace, renderStage, sizeOf, stageFrame, STAG
 import { floorCount, wallCount, type RoomSpec } from './roomSpec.js'
 import type { ApiProduct } from '../repo/catalogue.js'
 import type { GenerateRequest, ReferenceImage } from './imageGen.js'
-import { isSheet, patternKind, patternRule, sizeLabel } from './tileRules.js'
+import { inferTileSize, isSheet, patternKind, patternRule, scaleAnchors, sizeLabel } from './tileRules.js'
 import { refinedFace, toReferenceJpeg } from './refineReference.js'
 import { surfacesFromNames, type NamedTile, type Said } from './promptPlacement.js'
 
@@ -358,14 +358,28 @@ export function buildPrompt(opts: {
   laidAs?: Record<string, { w: number; h: number }>
   /** The room the layout was drawn in (ai/roomSpec.ts): its size, and so the exact tile counts. */
   room?: RoomSpec
+  /** A tile photo's long side over its short side — how a tile with no size is told apart (plank, 1:2, square). */
+  faceAspect?: Record<string, number>
 }): string {
   const offset = opts.hasRoom || opts.stage ? 2 : 1
   const drawn = new Set(opts.drawnTiles ?? [])
   const laid = new Set(opts.laidTiles ?? [])
 
-  const tiles = opts.placed.map(({ surface, product, size: chosen }, i) => {
-    /* The size chosen for this room wins over the catalogue's own. */
-    const size = chosen ?? product.size
+  /*
+    EVERY TILE'S SIZE, ONCE. The size chosen for this room wins over the
+    catalogue's own; a tile with neither gets the standard format for its kind
+    and surface (tileRules.inferTileSize), and the brief says so — it no longer
+    falls back silently to 600 × 600.
+  */
+  const resolved = opts.placed.map(({ surface, product, size: chosen }) => {
+    const given = chosen ?? product.size
+    if (sizeOf(given)) return { size: given, inferred: null as string | null }
+    const guess = inferTileSize(product, surface, opts.description, opts.faceAspect?.[product.id])
+    return { size: guess.size, inferred: guess.why }
+  })
+
+  const tiles = opts.placed.map(({ surface, product }, i) => {
+    const size = resolved[i]!.size
     const as = opts.laidAs?.[product.id]
     const dims: [number, number] = as ? [as.w, as.h] : sizeOf(size) ?? [600, 600]
     /* Counted the way it is LAID, so the brief and the layout name the same number of courses. */
@@ -413,8 +427,12 @@ export function buildPrompt(opts: {
           : []
       })(),
       `   What it is: ${what}; ${unit}.`,
+      resolved[i]!.inferred
+        ? `   Size: not given in the catalogue — laid as ${sizeLabel(size)}, ${resolved[i]!.inferred}. Keep exactly that size on every ${word}.`
+        : `   Size: ${sizeLabel(size)}, as stated — locked: keep this exact proportion and size, never stretched or cropped to another shape.`,
       `   How it is built — ${patternRule(kind, dims, facts, product.colour)}`,
       `   Scale: ${scale}`,
+      ...(piece ? [] : [`   Scale anchors: ${scaleAnchors(dims, surface)}.`]),
       `   ${fidelity}`,
     ].join('\n')
   })
@@ -466,12 +484,12 @@ export function buildPrompt(opts: {
     const on = (s: string) => opts.placed.some((p) => p.surface === s)
     const lines: string[] = []
     const done = new Set<string>()
-    opts.placed.forEach(({ surface, product, size: chosen }, i) => {
+    opts.placed.forEach(({ surface, product }, i) => {
       /* Tiles laid together on one surface are counted once, by its cell. */
       if (done.has(surface)) return
       done.add(surface)
       const as = opts.laidAs?.[product.id]
-      const dims = as ? [as.w, as.h] as const : sizeOf(chosen ?? product.size) ?? [600, 600] as const
+      const dims = as ? [as.w, as.h] as const : sizeOf(resolved[i]!.size) ?? [600, 600] as const
       const laid = `${dims[0]}x${dims[1]}`
       const name = `T${i + 1} "${product.name}", ${dims[0]} × ${dims[1]} mm`
       const wall = (spanM: number) => `${n((spanM * 1000) / dims[0])} along it × ${n((r.heightM * 1000) / dims[1])} from floor to ceiling`

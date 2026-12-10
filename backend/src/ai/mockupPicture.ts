@@ -7,13 +7,13 @@ import { generateImage, imageAiStatus, ImageAiError, type ReferenceImage, type G
 import { buildPrompt, resolvePlacements, roomReference, stageReference, surfacesFor, tileReference } from './mockups.js'
 import { aiUpscaleMinScale, enhanceImage, upscalerFor } from './enhance.js'
 import { floorCount, roomFromBrief, tileSizeFromBrief, type RoomSpec } from './roomSpec.js'
-import { renderLayers, type StageLayers, type StageRoom, type StageSurfaces, type StageView } from './tileStage.js'
+import { renderLayers, sizeOf, type StageLayers, type StageRoom, type StageSurfaces, type StageView } from './tileStage.js'
 import { keepHistory } from './history.js'
 import { compositeTiles, repaintAt, type PaintPlan } from './tileComposite.js'
 import { surfaceMasks, labelKindName, type SurfaceMasks } from './surfaceMasks.js'
 import { costFromUsage } from './imageConfig.js'
 import { lockTiles } from './tileLock.js'
-import { tileRulebook } from './tileRules.js'
+import { inferTileSize, tileRulebook } from './tileRules.js'
 
 /*
   ONE MOCKUP PICTURE, MADE — the work behind POST /api/renders/generate,
@@ -358,7 +358,12 @@ export async function makeMockupPicture(input: {
   /* 3:2, the proportion the reference visualisations are made in and the one
      a share lays out best; a room photo overrides it with its own shape. */
   let aspect: GenerateRequest['aspect'] = '3:2'
-  const placed = placements.map((pl, i) => ({ surface: pl.surface, product: products[i]!, size: pl.size }))
+  /* A tile with no readable size is laid at the standard size for its kind and surface — the layout and the brief draw the same one. */
+  const placed = placements.map((pl, i) => {
+    const product = products[i]!
+    const size = pl.size ?? (sizeOf(product.size) ? undefined : inferTileSize(product, pl.surface, input.description ?? '').size)
+    return { surface: pl.surface, product, size }
+  })
   /*
     THE ROOM'S SIZE comes from the brief (ai/roomSpec.ts) — "10 x 10 ft" — or
     is the usual size of that kind of room. The layout is drawn in exactly

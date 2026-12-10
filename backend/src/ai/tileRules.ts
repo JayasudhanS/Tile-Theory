@@ -43,14 +43,14 @@ const rulebook = (a5: string) => [
   'A. FIDELITY — never break these',
   'A1. Use only the tiles listed in the brief. Never substitute, recolour, restyle, simplify or "improve" a tile, and never add a tile design.',
   'A2. Copy each tile from its own reference image: colour, veining, print, texture and sheen. Its left panel shows its true scale and repeat; its right panel shows its real surface up close.',
-  'A3. Keep each tile\'s SHAPE: squares stay square, rectangles keep their proportion and direction, circles stay circles, hexagons stay hexagons.',
+  'A3. Keep each tile\'s SHAPE and SIZE: the size in the brief is locked. Squares stay square, rectangles keep their proportion and direction, circles stay circles, hexagons stay hexagons. Never stretch a square tile into a rectangle, never crop a plank or rectangle into a square, never scale a tile to fit a wall.',
   'A4. The DESIGN of a tile belongs to the tile: a printed lattice, a speckle, a vein or a chip keeps its size and count PER TILE as in the reference. Never enlarge or shrink the design relative to the tile, never redraw it as a different motif, never smooth it into a plain colour.',
   a5,
   'A6. PATTERN CONTINUITY: the design runs across the grout lines exactly as the reference repeats it, tile after tile — never stretched, mirrored, rotated or restarted mid-surface.',
   '',
   'B. SCALE AND GRID',
   'B1. When reference image 1 is a tile layout, it is drawn to exact scale: keep the number of tiles, every joint line, the course direction and the bond exactly where they are. Never enlarge, shrink, re-grid or re-pattern a tile.',
-  'B2. Grout joints are thin (about 2 mm), even and continuous. On walls they are perfectly level and plumb; on floors they run parallel to the walls; they follow only the room\'s perspective. They never curve, wobble, fan out, stop halfway, or run through the middle of a tile.',
+  'B2. Grout joints are crisp, continuous lines 2–3 mm wide around every tile, narrowing naturally as the tiles recede. On walls they are perfectly level and plumb; on floors they run parallel to the walls; they follow only the room\'s perspective. They never curve, wobble, fan out, stop halfway, or run through the middle of a tile.',
   'B3. A line PRINTED on a tile belongs to the print: it stays inside its tile, in the print\'s colour. It is never a joint, and a joint is never drawn along it.',
   'B4. Mosaic chips and penny rounds are tiny — many to a foot. Draw them as a fine, even pattern at the scale shown, never as large tiles.',
   'B5. Where furniture hides part of a surface, the grid continues on the same lines where the surface shows again.',
@@ -60,6 +60,10 @@ const rulebook = (a5: string) => [
   'B9. THE GRID COMES ONLY FROM REFERENCE IMAGE 1. The joints between tiles are exactly the lines drawn there — the same number, at the same spacing, in the same places. Lines, blocks, chips, veins or smaller squares PRINTED INSIDE a tile\'s own reference are that tile\'s face: they repeat inside every tile and never become joints, so a tile is never drawn smaller, or more numerous, than reference image 1 draws it.',
   'B10. LARGE FORMATS: a tile or slab longer than about 1 m (a 2100 × 900 mm plank, a 1200 × 1200 mm slab) shows only a few joints across a whole room. Keep exactly those few, as long straight lines; never fill the surface with a finer grid of small tiles, planks or parquet blocks.',
   'B11. Reference image 1 shows each tile\'s real joints as its strongest, most even lines. Draw them at the true grout width and colour of the product (thin and fine), but in exactly those places.',
+  'B12. PERSPECTIVE: every joint converges on the room\'s own vanishing points and lies in the plane of its floor or wall. Never paste a flat, front-on texture onto an angled surface.',
+  'B13. A MODULAR GRID, never one stretched picture: the tile is repeated unit by unit across the surface. A STONE, MARBLE or other VEINED tile with a random face shows a different part of its veining on neighbouring tiles, so the surface never looks stamped; a tile whose design runs on (A6) continues it unchanged.',
+  'B14. EDGE CUTS: full tiles run to the room\'s edges and end in cleanly cut part-tiles along skirtings, corners, door frames and drain falls. Never shrink or stretch tiles to make them fit an edge.',
+  'B15. SCALE ANCHORS: check every tiled surface against the real objects in the room — a standard doorway is 900 mm wide and about 2100 mm high, a ceiling 2700–3000 mm, a kitchen counter 850–900 mm. The brief gives each tile\'s count against these; the tiles must read at that real size beside them.',
   '',
   'C. LIGHT',
   'C1. Light, reflections and shadows lie ON TOP of the tiles. Under the brightest glare the pattern and joints stay visible, at the same scale as everywhere else.',
@@ -78,6 +82,7 @@ const rulebook = (a5: string) => [
   'D4. Furniture and fittings are real-world sized for the room and sit firmly on the floor with contact shadows; nothing floats, bends or melts into a wall.',
   'D5. A commercial catalogue photograph: tack-sharp from front to back (no depth-of-field blur), straight lines straight (no fisheye or barrel distortion), clean and uncluttered.',
   'D6. No text, lettering, logos, watermarks, people or pets.',
+  'D8. KEEP CLAUSE: lay each tile only on the surface the brief gives it (floor, a wall, a feature wall, a backsplash). Keep the room\'s dimensions, ceiling height, window and door openings, furniture footprints and the camera\'s focal length unchanged, and keep the real specular reflections, roughness and the ambient-occlusion shadows that furniture casts onto the tiles.',
   'D7. TILE ZONES. A tile the brief gives to a ZONE is laid in that zone only, never moved to the floor or a whole wall: a SKIRTING (base tile, baseboard) is one row of pieces about 100 mm high at the foot of every wall, its joints in line with the floor joints and a thin joint along its top; SHOWER WALLS are only the walls inside the shower enclosure, from the floor to about 2.1 m, ending in a straight line at the screen; a BACKSPLASH is only the strip of wall above a countertop, up to about 600 mm, as long as the counter. Walls outside a zone keep their own tile, or plain paint when the brief gives them none. Where reference image 1 draws a zone, the zone is exactly there and that size: build its fixtures to fit it (the shower tray, glass and mixer in the drawn shower corner; the countertop and basin directly under the drawn splashback, as long as it) — never move or stretch the tiles to fit fixtures placed elsewhere.',
   '',
   'E. BEFORE YOU FINISH, CHECK',
@@ -206,4 +211,87 @@ export function patternRule(kind: PatternKind, size: [number, number], facts: Fa
     default:
       return `PLAIN FACE: an even ${colour ? colour.toLowerCase() + ' ' : ''}surface with only the subtle variation in the reference. The joints are what show the tile size — keep them.`
   }
+}
+
+/* ------------------------------------------------------- size when none given */
+
+/*
+  A TILE WITH NO SIZE STILL GETS A REAL ONE.
+
+  Every catalogue tile should carry its size, but a missing or unreadable one
+  used to fall back silently to 600 × 600 — a mosaic or a plank drawn as a
+  big square. Instead the standard format for that kind of tile on that
+  surface is chosen, and the brief SAYS which, so the scale is locked:
+
+    plank / wood-look (or a face 4:1 and longer)   200 × 1200 mm
+    mosaic, metro, subway, a backsplash or accent  75 × 150 (metro, subway) or 100 × 300 mm
+    a 1:2 face                                     600 × 1200 on floors and feature walls,
+                                                   300 × 600 on other walls
+    a square face                                  300 × 300 on a bathroom floor,
+                                                   600 × 600 everywhere else
+
+  `aspect` is the reference photo's long side over its short side, when known.
+*/
+export function inferTileSize(
+  p: Pick<ApiProduct, 'name' | 'type' | 'description'>,
+  surface: string,
+  brief: string,
+  aspect?: number,
+): { size: string; why: string } {
+  const words = `${p.name} ${p.type} ${p.description ?? ''}`.toLowerCase()
+  const wet = /bath|wash ?room|toilet|shower|powder room|wet ?room/.test(brief.toLowerCase())
+  const isWall = /wall|shower|backsplash/i.test(surface)
+  if (/plank|wood|timber|oak|walnut|teak|parquet/.test(words) || (aspect ?? 0) >= 4) {
+    return { size: '200x1200', why: 'the standard plank (wood-look) format' }
+  }
+  if (/subway|metro/.test(words)) return { size: '75x150', why: 'the standard metro (subway) format' }
+  if (/mosaic|penny|hexagon|chip/.test(words) || surface === 'Backsplash' || surface === 'Accents' || surface === 'Highlight') {
+    return { size: '100x300', why: 'the standard backsplash and accent-strip format' }
+  }
+  if (aspect && aspect >= 1.6 && aspect < 4) {
+    return surface === 'Floor' || surface === 'Feature wall'
+      ? { size: '600x1200', why: 'the standard 2 × 4 ft format for floors and feature walls' }
+      : { size: '300x600', why: 'the standard 1 × 2 ft wall format' }
+  }
+  if (surface === 'Floor' && wet) return { size: '300x300', why: 'the standard 1 × 1 ft wet bathroom floor format' }
+  return { size: '600x600', why: isWall ? 'the standard 2 × 2 ft format' : 'the standard 2 × 2 ft floor format' }
+}
+
+/* -------------------------------------------------------- spatial anchors */
+
+/* 1.5, 3, 2.2 — one decimal, none when whole. */
+const dec = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(1))
+const floor1 = (v: number) => Math.floor(v * 10 + 1e-9) / 10
+const ceil1 = (v: number) => Math.ceil(v * 10 - 1e-9) / 10
+
+/** A share of a whole as words: "two-thirds", "half", else a percentage. */
+function share(part: number, whole: number): string {
+  const r = part / whole
+  const named: [number, string][] = [[1 / 4, 'a quarter'], [1 / 3, 'a third'], [1 / 2, 'half'], [2 / 3, 'two-thirds'], [3 / 4, 'three-quarters']]
+  for (const [v, w] of named) if (Math.abs(r - v) < 0.02) return w
+  return `about ${Math.round(r * 100)}%`
+}
+
+/*
+  THE TILE AGAINST THINGS EVERYONE KNOWS THE SIZE OF.
+
+  A model judges scale from the room, not from millimetres — so each tile's
+  size is restated against a 900 mm doorway, a 2.7–3 m ceiling and an
+  850–900 mm kitchen counter. `dims` is the tile as laid: width across, height up.
+*/
+export function scaleAnchors(dims: [number, number], surface: string): string {
+  const [w, h] = dims
+  const lines: string[] = []
+  lines.push(w > 900
+    ? `a single tile is wider than a standard 900 mm doorway`
+    : `exactly ${dec(Math.round((900 / w) * 10) / 10)} tiles span the width of a standard 900 mm doorway`)
+  const onWall = /wall|shower|backsplash|highlight|accent/i.test(surface) || surface === 'Floor and walls'
+  if (onWall) {
+    const unit = h >= w ? 'full tiles' : 'courses'
+    lines.push(`stack ${dec(floor1(2700 / h))} to ${dec(ceil1(3000 / h))} ${unit} from floor to a 2.7–3 m ceiling`)
+    lines.push(h >= 900
+      ? `one tile is taller than an 850–900 mm kitchen counter`
+      : `one ${h} mm tile reaches ${share(h, 900)} of the height of an 850–900 mm kitchen counter`)
+  }
+  return lines.join('; ')
 }

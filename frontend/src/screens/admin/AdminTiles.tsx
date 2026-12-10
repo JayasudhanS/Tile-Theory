@@ -558,7 +558,8 @@ function TileEditor({ tile, facets, collections, onClose, onDone, onCollectionAd
   }
 
   /* ---- a new collection, without leaving the form ---- */
-  const [addingCollection, setAddingCollection] = useState(false)
+  /* With no collection at all yet, the form opens straight on naming one. */
+  const [addingCollection, setAddingCollection] = useState(collections.length === 0)
   const [newCollection, setNewCollection] = useState('')
   const [collectionBusy, setCollectionBusy] = useState(false)
 
@@ -657,6 +658,13 @@ function TileEditor({ tile, facets, collections, onClose, onDone, onCollectionAd
   async function save(e: React.FormEvent) {
     e.preventDefault()
     setError(null)
+
+    /* A tile lives in a collection: say so plainly instead of letting the server refuse it. */
+    if (!form.collectionId || !collections.some((c) => c.id === form.collectionId)) {
+      setError('Choose a collection for this tile, or add a new one with “+ New collection…”.')
+      if (collections.length === 0) setAddingCollection(true)
+      return
+    }
 
     const price = form.price.trim() === '' ? null : Number(form.price)
     if (price !== null && (!Number.isFinite(price) || price < 0)) {
@@ -835,7 +843,9 @@ function TileEditor({ tile, facets, collections, onClose, onDone, onCollectionAd
                     <button type="button" onClick={addCollection} disabled={!newCollection.trim() || collectionBusy}>
                       {collectionBusy ? 'Adding…' : 'Add'}
                     </button>
-                    <button type="button" className="ted__ghost" onClick={() => setAddingCollection(false)}>Cancel</button>
+                    {collections.length > 0 && (
+                      <button type="button" className="ted__ghost" onClick={() => setAddingCollection(false)}>Cancel</button>
+                    )}
                   </div>
                 ) : (
                   <select autoComplete="off"
@@ -847,6 +857,8 @@ function TileEditor({ tile, facets, collections, onClose, onDone, onCollectionAd
                     }}
                     required
                   >
+                    {/* A real empty choice, so picking "+ New collection…" is always a change. */}
+                    <option value="" disabled>Choose a collection…</option>
                     {collections.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                     <option value="__new">+ New collection…</option>
                   </select>

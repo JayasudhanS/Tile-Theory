@@ -129,8 +129,8 @@ type Provider = 'gemini' | 'openai' | 'mock'
   doing once the look of the mockups has been signed off.
 */
 const DEFAULT_MODEL: Record<Provider, string> = {
-  /* Nano Banana 2 — see the Gemini section for why, and what it costs. */
-  gemini: 'gemini-3.1-flash-image',
+  /* Nano Banana 3 — prices in ai/imageConfig.ts. IMAGE_AI_MODEL overrides it. */
+  gemini: 'gemini-nano-banana-3',
   openai: 'gpt-image-2.5-sunburst',
   mock: 'sample',
 }

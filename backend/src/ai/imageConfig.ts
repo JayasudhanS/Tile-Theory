@@ -21,6 +21,11 @@
   image-output rate. These are list prices applied to the token counts Gemini
   reports; they are not an invoice.
 
+    Nano Banana 3 (gemini-nano-banana-3, released 8 Dec 2026 — the default):
+      input $1.50; text and thinking out $7.50; images out $30.00 — 1K 1,120
+      tokens ($0.0336), 2K 1,680 ($0.0504), 4K 3,767 ($0.113), 8K 11,340
+      ($0.3402; an upscale size this pipeline never asks for). Batch is half
+      price, but the app does not use the Batch API.
     Nano Banana 2.1 (gemini-nano-banana-2.1): input $1.50; text and thinking
       out $7.50; images out $30.00 — 1K 1,120 tokens ($0.0336), 2K 1,680
       ($0.0504), 4K 3,780 ($0.113).
@@ -46,6 +51,7 @@ export interface ImagePrice {
 }
 
 export const IMAGE_PRICES: Record<string, ImagePrice> = {
+  'gemini-nano-banana-3': { inputPerM: 1.5, textOutPerM: 7.5, imageOutPerM: 30, imageTokens: { '1K': 1120, '2K': 1680, '4K': 3767, '8K': 11340 } },
   'gemini-nano-banana-2.1': { inputPerM: 1.5, textOutPerM: 7.5, imageOutPerM: 30, imageTokens: { '1K': 1120, '2K': 1680, '4K': 3780 } },
   'gemini-3.1-flash-image': { inputPerM: 0.5, textOutPerM: 3, imageOutPerM: 60, imageTokens: { '512': 747, '1K': 1120, '2K': 1680, '4K': 2520 } },
 }

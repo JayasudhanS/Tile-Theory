@@ -411,13 +411,13 @@ describe('the Nano Banana 2 request', () => {
     process.env.GEMINI_API_KEY = 'g-test'
   }
 
-  it('defaults to gemini-3.1-flash-image at 1K, picture only, no billed thinking', async () => {
+  it('defaults to gemini-nano-banana-3 at 1K, picture only, no billed thinking', async () => {
     withGemini()
     stubGemini()
 
     const out = await generateImage({ prompt: 'a room', images: [ref('tile Salina')], aspect: '3:2' })
 
-    expect(call!.url).toContain('/models/gemini-3.1-flash-image:generateContent')
+    expect(call!.url).toContain('/models/gemini-nano-banana-3:generateContent')
     const cfg = call!.body.generationConfig
     expect(cfg.imageConfig).toEqual({ aspectRatio: '3:2', imageSize: '1K' })
     expect(cfg.responseModalities).toEqual(['IMAGE'])
@@ -475,7 +475,7 @@ describe('the Nano Banana 2 request', () => {
   it('reports itself as not set up while the key is empty', () => {
     process.env.IMAGE_AI_PROVIDER = 'gemini'
     process.env.GEMINI_API_KEY = ''
-    expect(imageAiStatus()).toMatchObject({ configured: false, provider: 'gemini', model: 'gemini-3.1-flash-image' })
+    expect(imageAiStatus()).toMatchObject({ configured: false, provider: 'gemini', model: 'gemini-nano-banana-3' })
   })
 })
 

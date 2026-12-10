@@ -65,6 +65,20 @@ describe('the $0.10 per-image cap', () => {
   })
 })
 
+describe('Nano Banana 3 — the default model', () => {
+  it('prices a picture at Google’s Nano Banana 3 rates', () => {
+    expect(picturePriceUsd('gemini-nano-banana-3', '1K')).toBeCloseTo(0.0336, 4)
+    expect(picturePriceUsd('gemini-nano-banana-3', '2K')).toBeCloseTo(0.0504, 4)
+    expect(picturePriceUsd('gemini-nano-banana-3', '4K')).toBeCloseTo(0.1130, 3)
+    expect(picturePriceUsd('gemini-nano-banana-3', '8K')).toBeCloseTo(0.3402, 4)
+  })
+
+  it('fits a 2K mockup under the $0.10 cap', () => {
+    gemini('gemini-nano-banana-3'); process.env.IMAGE_AI_SIZE = '2K'
+    expect(estimateCost(mockup, '2K', false, 'gemini-nano-banana-3')).toBeLessThanOrEqual(0.10)
+  })
+})
+
 describe('Nano Banana 2.1 — its own prices, native 2K', () => {
   it('prices a picture from Google’s Nano Banana 2.1 rates, not Nano Banana 2’s', () => {
     expect(picturePriceUsd('gemini-nano-banana-2.1', '1K')).toBeCloseTo(0.0336, 4)
